@@ -70,6 +70,40 @@ export default function Home() {
   useEffect(() => {
     if (!firestore) return;
 
+    // One-time check to seed categories if the collection is empty
+    const seedCategories = async () => {
+      const categoriesCol = collection(firestore, 'categories');
+      const snapshot = await getDocs(categoriesCol);
+      if (snapshot.empty) {
+        console.log('No categories found. Seeding default categories...');
+        const batch = writeBatch(firestore);
+        const defaultCategories = [
+          { id: 'general', name: 'General' },
+          { id: 'students', name: 'Students' },
+          { id: 'teachers', name: 'Teachers' },
+          { id: 'loved_ones', name: 'Loved Ones' },
+        ];
+        defaultCategories.forEach(category => {
+          const docRef = doc(firestore, 'categories', category.id);
+          batch.set(docRef, { name: category.name });
+        });
+        try {
+          await batch.commit();
+          toast({ title: 'Success', description: 'Default categories have been created.' });
+        } catch (error) {
+          console.error('Error seeding categories:', error);
+          toast({
+            title: 'Error',
+            description: 'Could not create default categories.',
+            variant: 'destructive',
+          });
+        }
+      }
+    };
+
+    seedCategories();
+
+
     const categoriesQuery = query(collection(firestore, 'categories'), orderBy('name', 'asc'));
     const unsubscribeCategories = onSnapshot(categoriesQuery, (snapshot) => {
       const categoriesData: Category[] = [];
