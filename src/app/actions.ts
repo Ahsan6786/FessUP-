@@ -34,31 +34,30 @@ export async function submitConfession(prevState: any, formData: FormData) {
     status: "pending",
   };
 
-  const collectionRef = collection(db, "confessions");
-  addDoc(collectionRef, confessionData)
-    .then(() => {
-      revalidatePath('/');
-    })
-    .catch(async (serverError) => {
-      console.error(serverError);
+  try {
+    const collectionRef = collection(db, "confessions");
+    await addDoc(collectionRef, confessionData);
+    revalidatePath('/');
+  } catch (serverError: any) {
       const permissionError = new FirestorePermissionError({
-        path: collectionRef.path,
+        path: 'confessions',
         operation: 'create',
         requestResourceData: confessionData,
       });
       errorEmitter.emit('permission-error', permissionError);
-    });
+      // Re-throw to inform the user of the failure while debugging
+      throw permissionError;
+  }
   
   return { message: "Confession submitted for review! It will appear once approved.", errors: {} };
 }
 
 export async function getCategories(): Promise<Category[]> {
+    const categoriesCollection = collection(db, "categories");
     try {
-        const categoriesCollection = collection(db, "categories");
         const categoriesSnapshot = await getDocs(categoriesCollection);
         
         if (categoriesSnapshot.empty) {
-            console.log("No categories found, seeding default categories...");
             const batch = writeBatch(db);
             const defaultCategories = [
                 { name: 'Students' },
@@ -71,37 +70,21 @@ export async function getCategories(): Promise<Category[]> {
                 const docRef = doc(collection(db, "categories"));
                 batch.set(docRef, cat);
             });
-            await batch.commit()
-            .catch(async (serverError) => {
-                const permissionError = new FirestorePermissionError({
-                    path: 'categories', // Simplified path for batch write
-                    operation: 'create',
-                    requestResourceData: defaultCategories,
-                });
-                errorEmitter.emit('permission-error', permissionError);
-                // We still throw to be caught by the outer try/catch and return defaults
-                throw serverError;
-            });
+            
+            await batch.commit();
             
             const newSnapshot = await getDocs(categoriesCollection);
             return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Category));
         }
         return categoriesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Category));
     } catch (error: any) {
-        // Only emit permission error if it hasn't been emitted already
-        if (!(error instanceof FirestorePermissionError)) {
-             errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: 'categories',
-                operation: 'list'
-             }));
-        }
-
-        console.error("Error fetching or seeding categories: ", error);
-        // Fallback to default categories on any error
-        return [
-            { id: '1', name: 'Students' }, { id: '2', name: 'Teachers' }, { id: '3', name: 'Loved Ones' },
-            { id: '4', name: 'College Life' }, { id: '5', name: 'General' }
-        ];
+        const operation = error.message.includes('commit') ? 'create' : 'list';
+        const permissionError = new FirestorePermissionError({
+            path: 'categories',
+            operation: operation
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw permissionError;
     }
 }
 
@@ -135,12 +118,17 @@ export async function getGroupedConfessions(): Promise<Record<string, { category
             Object.entries(grouped).filter(([_, value]) => value.confessions.length > 0)
         );
 
-    } catch (error) {
-        console.error("Error fetching confessions: ", error);
-         errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: 'confessions',
-            operation: 'list'
-         }));
-        return {};
+    } catch (error: any) {
+        // If the error came from getCategories, it's already been handled.
+        if (error instanceof FirestorePermissionError) {
+            throw error;
+        }
+
+        const permissionError = new FirestorePermissionError({
+           path: 'confessions',
+           operation: 'list'
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw permissionError;
     }
 }

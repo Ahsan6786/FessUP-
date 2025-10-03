@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useTransition, useRef } from 'react';
+import { useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -15,31 +15,20 @@ import {
 import { submitConfession } from '@/app/actions';
 import type { Category } from '@/lib/types';
 import { Label } from './ui/label';
+import { useActionState } from 'react';
 
 const initialState = {
   message: '',
   errors: {},
 };
 
-function SubmitButton() {
-  const [isPending, startTransition] = useTransition();
-  return (
-    <Button type="submit" className="w-full" disabled={isPending}>
-      {isPending ? 'Submitting...' : 'Confess Anonymously'}
-    </Button>
-  );
-}
-
 export function ConfessionForm({ categories, onFormSubmit }: { categories: Category[]; onFormSubmit: () => void }) {
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
-  const [isPending, startTransition] = useTransition();
-  const [errors, setErrors] = useState<any>({});
-
-  const handleSubmit = async (formData: FormData) => {
-    startTransition(async () => {
-      const result = await submitConfession(null, formData);
-      if (result.message) {
+  
+  const [state, formAction, isPending] = useActionState(async (prevState: any, formData: FormData) => {
+    const result = await submitConfession(prevState, formData);
+     if (result.message) {
         if (Object.keys(result.errors ?? {}).length === 0) {
           toast({
             title: "Success!",
@@ -47,21 +36,20 @@ export function ConfessionForm({ categories, onFormSubmit }: { categories: Categ
           });
           onFormSubmit();
           formRef.current?.reset();
-          setErrors({});
         } else {
           toast({
             title: "Oops!",
             description: result.message,
             variant: "destructive",
           });
-          setErrors(result.errors);
         }
       }
-    });
-  };
+      return result;
+  }, initialState);
+
 
   return (
-    <form ref={formRef} action={handleSubmit} className="grid gap-4 py-4">
+    <form ref={formRef} action={formAction} className="grid gap-4 py-4">
       <div className="grid gap-2">
         <Label htmlFor="text">Your Confession</Label>
         <Textarea
@@ -71,7 +59,7 @@ export function ConfessionForm({ categories, onFormSubmit }: { categories: Categ
           rows={5}
           required
         />
-        {errors?.text && <p className="text-sm font-medium text-destructive">{errors.text[0]}</p>}
+        {state.errors?.text && <p className="text-sm font-medium text-destructive">{state.errors.text[0]}</p>}
       </div>
       <div className="grid gap-2">
         <Label htmlFor="categoryId">Category</Label>
@@ -87,7 +75,7 @@ export function ConfessionForm({ categories, onFormSubmit }: { categories: Categ
             ))}
           </SelectContent>
         </Select>
-        {errors?.categoryId && <p className="text-sm font-medium text-destructive">{errors.categoryId[0]}</p>}
+        {state.errors?.categoryId && <p className="text-sm font-medium text-destructive">{state.errors.categoryId[0]}</p>}
       </div>
       <Button type="submit" className="w-full" disabled={isPending}>
         {isPending ? 'Submitting...' : 'Confess Anonymously'}
