@@ -21,10 +21,11 @@ service cloud.firestore {
                     && request.resource.data.status == 'pending'
                     && request.resource.data.createdAt == request.time;
 
-      // Anyone can GET a single confession that has been approved
+      // Anyone can read a single approved confession directly
       allow get: if resource.data.status == 'approved';
 
-      // Anyone can LIST confessions. The client-side query must filter for status == 'approved'.
+      // Anyone can query the confessions collection.
+      // The client-side code is responsible for filtering for 'approved' status.
       allow list: if true;
 
       // No one can update or delete from the client
