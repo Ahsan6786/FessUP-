@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import {
   collection,
   serverTimestamp,
@@ -57,8 +57,9 @@ interface Category {
   name: string;
 }
 
-export default function CollegeConfessionsPage({ params }: { params: { collegeId: string } }) {
-  const { collegeId } = params;
+export default function CollegeConfessionsPage() {
+  const params = useParams();
+  const collegeId = params.collegeId as string;
   const [confessions, setConfessions] = useState<Confession[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [newConfession, setNewConfession] = useState('');
