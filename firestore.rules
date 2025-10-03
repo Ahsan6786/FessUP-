@@ -1,118 +1,93 @@
 /**
  * @fileOverview
- * This ruleset enforces a role-based access control model with a focus on administrative control over college and category data,
- * user-owned profiles, and confession moderation. Colleges and their associated categories are intended to be managed by
- * administrators. Regular users can create their profiles and submit confessions. Confessions require approval before being
- * publicly visible.
+ * This ruleset enforces a hierarchical data model with colleges, categories, confessions, and users.
  *
  * Data Structure:
- * - /colleges/{collegeId}: College information.
- * - /colleges/{collegeId}/categories/{categoryId}: Categories for confessions within a college.
- * - /colleges/{collegeId}/confessions/{confessionId}: Confessions submitted to a specific college.
- * - /users/{userId}: User profiles.
+ * - /colleges/{collegeId}: Stores college information.
+ * - /colleges/{collegeId}/categories/{categoryId}: Stores confession categories for a specific college.
+ * - /colleges/{collegeId}/confessions/{confessionId}: Stores confessions for a specific college.
+ * - /users/{userId}: Stores user information.
  *
  * Key Security Decisions:
- * - College and Category creation, updates, and deletion are NOT allowed by default (requires an admin role, which isn't currently defined).
- * - Confessions can be created by anyone, but listing requires approval.
- * - Users can only read and write their own profile data.
- * - Data validation is relaxed in this prototyping phase.
- *
- * Denormalization for Authorization:
- *   No denormalization is used in this version.
- * Structural Segregation:
- *   Private user data is stored under /users/{userId}, separate from public college data.
+ * - Users can only read and write their own user documents.
+ * - Colleges, categories, and confessions are publicly readable.
+ * - Only authenticated users can create confessions.
+ * - Confession approval status cannot be modified via client-side rules.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to college documents. Colleges cannot be created, updated, or deleted.
+     * @description Allows anyone to read college information, but restricts writes.
      * @path /colleges/{collegeId}
-     * @allow get, list: if true;
-     * @deny create, update, delete: if false;
-     * @principle Colleges cannot be created, updated, or deleted via client.
+     * @allow (get, list) Anyone can read college information.
+     * @deny (create, update, delete) No one can create, update, or delete colleges through client-side rules.
+     * @principle Public read access with restricted writes.
      */
     match /colleges/{collegeId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get, list: if true;
+      allow create, update, delete: if false;
     }
 
     /**
-     * @description Controls access to confession categories within a college. Categories cannot be created, updated, or deleted.
+     * @description Allows anyone to read confession categories for a specific college, but restricts writes.
      * @path /colleges/{collegeId}/categories/{categoryId}
-     * @allow get, list: if true;
-     * @deny create, update, delete: if false;
-     * @principle Categories cannot be created, updated, or deleted via client.
+     * @allow (get, list) Anyone can read category information.
+     * @deny (create, update, delete) No one can create, update, or delete categories through client-side rules.
+     * @principle Public read access with restricted writes.
      */
     match /colleges/{collegeId}/categories/{categoryId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get, list: if true;
+      allow create, update, delete: if false;
     }
 
     /**
-     * @description Controls access to confessions within a college. Anyone can create a confession. Listing is public.
+     * @description Allows anyone to read confessions for a specific college. Only authenticated users can create confessions. Updates and deletes are disallowed.
      * @path /colleges/{collegeId}/confessions/{confessionId}
-     * @allow get, list: if true;
-     * @allow create: if isSignedIn();
-     * @deny update, delete: if false;
-     * @principle Allows anyone to create a confession but no one to update or delete.
+     * @allow (get, list) Anyone can read confession information.
+     * @allow (create) Authenticated users can create confessions. The 'id' field in the request data must match the 'confessionId' path parameter.
+     * @deny (update, delete) No one can update or delete confessions through client-side rules.
+     * @deny (create) Creation is denied if the 'id' in the request data doesn't match the 'confessionId' path.
+     * @principle Public read access with authenticated creation and restricted updates/deletes.
      */
     match /colleges/{collegeId}/confessions/{confessionId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if isSignedIn();
-      allow update: if false;
-      allow delete: if false;
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.id == confessionId;
+      allow update, delete: if false;
     }
 
     /**
-     * @description Controls access to user documents. Users can only read and write their own data.
+     * @description Allows a user to read and write their own user document.
      * @path /users/{userId}
-     * @allow get, list: if isOwner(userId);
-     * @allow create: if isOwner(userId);
-     * @allow update: if isExistingOwner(userId);
-     * @allow delete: if isExistingOwner(userId);
-     * @principle Enforces user-ownership for user profiles.
+     * @allow (get, list) A user can read their own user document.
+     * @allow (create) A user can create their own user document. The 'id' field in the request data must match the 'userId' path parameter.
+     * @allow (update) A user can update their own user document. The 'id' field in the request data must remain unchanged.
+     * @allow (delete) A user can delete their own user document.
+     * @deny (get, list) Access is denied if the 'userId' does not match the authenticated user's ID.
+     * @deny (create) Creation is denied if the 'id' in the request data doesn't match the 'userId' path.
+     * @deny (update) Updating is denied if the 'id' field is changed.
+     * @principle Enforces document ownership for user data.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(userId);
     }
+  }
 
-    /**
-     * @description Checks if the request is made by a signed-in user.
-     * @return {boolean} True if the user is signed in, false otherwise.
-     */
-    function isSignedIn() {
-      return request.auth != null;
-    }
+  // Helper functions
+  function isSignedIn() {
+    return request.auth != null;
+  }
 
-    /**
-     * @description Checks if the authenticated user ID matches the provided user ID.
-     * @param {string} userId The user ID to compare against the authenticated user ID.
-     * @return {boolean} True if the user IDs match, false otherwise.
-     */
-    function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
+  function isOwner(userId) {
+    return request.auth.uid == userId;
+  }
 
-    /**
-     * @description Checks if the authenticated user is the owner of the existing document.
-     * @param {string} userId The user ID to compare against the authenticated user ID.
-     * @return {boolean} True if the user IDs match and the resource exists, false otherwise.
-     */
     function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
+    return isOwner(userId) && resource != null;
   }
 }
