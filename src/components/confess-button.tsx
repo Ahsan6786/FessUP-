@@ -32,7 +32,7 @@ export function ConfessButton() {
         <DialogHeader>
           <DialogTitle>Share Your Secret</DialogTitle>
           <DialogDescription>
-            Your confession is completely anonymous. It will be reviewed before publishing.
+            Your confession is completely anonymous and will be posted immediately.
           </DialogDescription>
         </DialogHeader>
         {isLoading || !categories ? (

@@ -30,14 +30,14 @@ export async function submitConfession(prevState: any, formData: FormData) {
     text: validatedFields.data.text,
     categoryId: validatedFields.data.categoryId,
     createdAt: serverTimestamp(),
-    status: "pending",
+    status: "approved",
   };
 
   try {
     const collectionRef = collection(db, "confessions");
     await addDoc(collectionRef, confessionData);
     revalidatePath('/');
-    return { message: "Confession submitted for review! It will appear once approved.", errors: {} };
+    return { message: "Your confession has been posted!", errors: {} };
   } catch (serverError: any) {
       const permissionError = new FirestorePermissionError({
         path: 'confessions',
