@@ -1,53 +1,24 @@
 /**
  * @file Firestore Security Rules
- * @description This ruleset enforces a strict user-ownership model for user data and allows public read access to colleges, categories and confessions.
- *
- * Data Structure:
- * - /colleges/{collegeId}: Stores college information (publicly readable).
- * - /categories/{categoryId}: Stores confession categories (publicly readable).
- * - /colleges/{collegeId}/confessions/{confessionId}: Stores confessions for a specific college (publicly readable).
- * - /users/{userId}: Stores user information (owner-only access).
+ * @description This ruleset enforces a public-read, owner-write model for colleges, categories, and confessions.
+ * All data is organized under top-level collections (/colleges, /categories) or college-specific subcollections (/colleges/{collegeId}/confessions).
  *
  * Key Security Decisions:
- * - Users can only read and write their own user data.
- * - Colleges, Categories and Confessions are publicly readable to facilitate browsing.
- * - Users cannot be listed.
+ * - Users can only read their own user documents.
+ * - Listing of user documents is disallowed for privacy.
+ * - Colleges and Categories are publicly readable.
+ * - Confessions can be created by any logged-in user in any college.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Grants owner-only access to user documents.
-     * @path /users/{userId}
-     * @allow (create) User with ID 'user_abc' can create their own profile.
-     *   - auth.uid: 'user_abc'
-     *   - request.resource.data.id: 'user_abc'
-     * @allow (get, update, delete) User with ID 'user_abc' can read/update/delete their own profile.
-     *   - auth.uid: 'user_abc'
-     *   - resource.data.id: 'user_abc'
-     * @deny (create) User with ID 'user_abc' cannot create a profile for another user.
-     *   - auth.uid: 'user_abc'
-     *   - request.resource.data.id: 'user_def'
-     * @deny (get, update, delete) User with ID 'user_abc' cannot read/update/delete another user's profile.
-     *   - auth.uid: 'user_abc'
-     *   - resource.data.id: 'user_def'
-     * @principle Enforces document ownership for writes and reads.
-     */
-    match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId) && request.resource.data.id == request.auth.uid;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description Grants public read access to college documents.
+     * @description Allows anyone to read college data, but restricts creation, updates, and deletion.
      * @path /colleges/{collegeId}
-     * @allow (get, list) Any user can read college information.
-     * @deny (create, update, delete) No one can create, update, or delete college documents.
-     * @principle Allows public read access, but restricts write access.
+     * @allow (get, list)
+     * @deny (create) User with no auth attempts to create a college.
+     * @principle Public read, owner-only writes.
      */
     match /colleges/{collegeId} {
       allow get, list: if true;
@@ -55,11 +26,11 @@ service cloud.firestore {
     }
 
     /**
-     * @description Grants public read access to category documents.
+     * @description Allows anyone to read category data, but restricts creation, updates, and deletion.
      * @path /categories/{categoryId}
-     * @allow (get, list) Any user can read category information.
-     * @deny (create, update, delete) No one can create, update, or delete category documents.
-     * @principle Allows public read access, but restricts write access.
+     * @allow (get, list)
+     * @deny (create) User with no auth attempts to create a category.
+     * @principle Public read, owner-only writes.
      */
     match /categories/{categoryId} {
       allow get, list: if true;
@@ -67,27 +38,52 @@ service cloud.firestore {
     }
 
     /**
-     * @description Grants public read access to confession documents within a college.
+     * @description Allows any logged-in user to create confessions, but restricts updates and deletion to authenticated users.
      * @path /colleges/{collegeId}/confessions/{confessionId}
-     * @allow (get, list) Any user can read confessions for a college.
-     * @deny (create, update, delete) No one can create, update, or delete confessions.
-     * @principle Allows public read access, but restricts write access.
+     * @allow (create) Authenticated user creates a confession.
+     * @deny (update) Unauthenticated user attempts to update a confession.
+     * @principle Authenticated users can create, but no updates or deletion allowed.
      */
     match /colleges/{collegeId}/confessions/{confessionId} {
       allow get, list: if true;
-      allow create, update, delete: if false;
+      allow create: if isSignedIn();
+      allow update, delete: if false;
     }
 
-    function isSignedIn() {
-      return request.auth != null;
+    /**
+     * @description Allows a user to read their own user document, and create their own user document.
+     * @path /users/{userId}
+     * @allow (get) User requests their own profile data.
+     * @allow (create) User creates their profile when signing up.
+     * @deny (get) User attempts to read another user's profile.
+     * @deny (create) User attempts to create a profile with an ID that doesn't match their own.
+     * @principle Enforces user-ownership.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId);
+      allow update: if false;
+      allow delete: if false;
     }
+  }
 
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
+  // ----- Helper functions -----
 
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
+  /**
+   * @description Checks if the request is authenticated.
+   * @return {bool} True if the request has a valid auth token, false otherwise.
+   */
+  function isSignedIn() {
+    return request.auth != null;
+  }
+
+  /**
+   * @description Checks if the user ID matches the authenticated user's ID.
+   * @param {string} userId The user ID to compare against.
+   * @return {bool} True if the user ID matches the authenticated user's ID, false otherwise.
+   */
+  function isOwner(userId) {
+    return request.auth.uid == userId;
   }
 }
