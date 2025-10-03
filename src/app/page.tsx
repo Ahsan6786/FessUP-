@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import {
   collection,
   serverTimestamp,
@@ -9,8 +9,6 @@ import {
   onSnapshot,
   Timestamp,
   doc,
-  writeBatch,
-  getDocs,
 } from 'firebase/firestore';
 import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -70,8 +68,9 @@ export default function Home() {
   useEffect(() => {
     if (!firestore) return;
 
+    setAreCategoriesLoading(true);
     const categoriesQuery = query(collection(firestore, 'categories'), orderBy('name', 'asc'));
-    const unsubscribeCategories = onSnapshot(categoriesQuery, 
+    const unsubscribeCategories = onSnapshot(categoriesQuery,
       (snapshot) => {
         const categoriesData: Category[] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Category));
         setCategories(categoriesData);
@@ -81,13 +80,14 @@ export default function Home() {
         console.error('Error fetching categories:', error);
         toast({
           title: 'Error',
-          description: 'Could not fetch categories. Ensure they exist in the database.',
+          description: 'Could not fetch categories. Please ensure they are created in the database.',
           variant: 'destructive',
         });
         setAreCategoriesLoading(false);
       }
     );
 
+    setIsLoading(true);
     const confessionsQuery = query(collection(firestore, 'confessions'), orderBy('createdAt', 'desc'));
     const unsubscribeConfessions = onSnapshot(
       confessionsQuery,
@@ -112,15 +112,14 @@ export default function Home() {
       unsubscribeConfessions();
     };
   }, [firestore, toast]);
-  
 
   const handleDelete = async (confessionId: string) => {
     if (!firestore || !user) return;
-    
+
     const confessionToDelete = confessions.find(c => c.id === confessionId);
     if (confessionToDelete?.authorId !== user.uid) {
-        toast({ title: "Error", description: "You can only delete your own confessions.", variant: "destructive" });
-        return;
+      toast({ title: "Error", description: "You can only delete your own confessions.", variant: "destructive" });
+      return;
     }
 
     const docRef = doc(firestore, 'confessions', confessionId);
@@ -159,7 +158,7 @@ export default function Home() {
     }
 
     setIsSubmitting(true);
-    
+
     if (!firestore) return;
 
     try {
@@ -203,7 +202,7 @@ export default function Home() {
         <CardContent>
           {user ? (
             <form onSubmit={handleSubmit} className="space-y-4">
-               <div className="space-y-2">
+              <div className="space-y-2">
                 <Label htmlFor="category">Category</Label>
                 <Select onValueChange={setSelectedCategory} value={selectedCategory} disabled={noCategoriesExist || areCategoriesLoading}>
                   <SelectTrigger id="category">
@@ -218,7 +217,7 @@ export default function Home() {
                   </SelectContent>
                 </Select>
                 {noCategoriesExist && (
-                    <p className="text-xs text-muted-foreground">An admin needs to create categories in the database first.</p>
+                  <p className="text-xs text-muted-foreground">No categories found. An admin needs to create them in the database.</p>
                 )}
               </div>
               <Textarea
@@ -235,15 +234,15 @@ export default function Home() {
             </form>
           ) : (
             <div className="text-center p-4 border-2 border-dashed rounded-lg">
-                <p className="text-muted-foreground mb-4">Please log in or sign up to share a confession.</p>
-                <div className="flex justify-center gap-4">
-                    <Button asChild>
-                        <Link href="/login">Login</Link>
-                    </Button>
-                    <Button asChild variant="secondary">
-                        <Link href="/signup">Sign Up</Link>
-                    </Button>
-                </div>
+              <p className="text-muted-foreground mb-4">Please log in or sign up to share a confession.</p>
+              <div className="flex justify-center gap-4">
+                <Button asChild>
+                  <Link href="/login">Login</Link>
+                </Button>
+                <Button asChild variant="secondary">
+                  <Link href="/signup">Sign Up</Link>
+                </Button>
+              </div>
             </div>
           )}
         </CardContent>
@@ -270,15 +269,15 @@ export default function Home() {
                   <p className="text-xs text-muted-foreground">
                     {confession.createdAt
                       ? formatDistanceToNow(confession.createdAt.toDate(), {
-                          addSuffix: true,
-                        })
+                        addSuffix: true,
+                      })
                       : 'just now'}
                   </p>
-                   <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
+                  <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
                 </div>
               </CardContent>
               {user && user.uid === confession.authorId && (
-                 <AlertDialog>
+                <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button
                       variant="ghost"
