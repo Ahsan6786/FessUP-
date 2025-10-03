@@ -21,7 +21,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { formatDistanceToNow } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Heart, MessageCircle, Bookmark as BookmarkIcon, Trash2 } from 'lucide-react';
+import { Heart, MessageCircle, Bookmark as BookmarkIcon, Trash2, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { CommentSheet } from '@/components/CommentSheet';
@@ -177,6 +177,9 @@ export default function BookmarksPage() {
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-8">
+      <Button variant="ghost" onClick={() => router.back()} className="mb-4">
+        <ArrowLeft className="mr-2 h-4 w-4" /> Back
+      </Button>
       <h1 className="text-3xl font-bold mb-8">My Bookmarks</h1>
       <div className="space-y-6">
         {isLoading ? (

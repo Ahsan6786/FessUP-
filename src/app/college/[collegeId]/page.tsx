@@ -45,7 +45,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Heart, MessageCircle, Bookmark } from 'lucide-react';
+import { Plus, Heart, MessageCircle, Bookmark, ArrowLeft } from 'lucide-react';
 import { CommentSheet } from '@/components/CommentSheet';
 
 
@@ -265,6 +265,9 @@ export default function CollegeConfessionsPage() {
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-8">
+       <Button variant="ghost" onClick={() => router.back()} className="mb-4">
+        <ArrowLeft className="mr-2 h-4 w-4" /> Back
+      </Button>
       <div className="mb-8 flex justify-between items-center">
         <h2 className="text-2xl font-bold tracking-tight text-foreground">
           Recent Confessions

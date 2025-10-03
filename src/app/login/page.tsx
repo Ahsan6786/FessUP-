@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -77,7 +78,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="container flex items-center justify-center py-12">
+    <div className="container flex flex-col items-center justify-center py-12">
+       <div className="w-full max-w-sm mb-4">
+        <Button variant="ghost" onClick={() => router.back()}>
+          <ArrowLeft className="mr-2 h-4 w-4" /> Back
+        </Button>
+      </div>
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Login</CardTitle>
@@ -118,7 +124,7 @@ export default function LoginPage() {
             Don't have an account?
            </p>
            <Button asChild variant="outline">
-                <Link href="/">
+                <Link href="/signup">
                     Sign Up
                 </Link>
            </Button>
