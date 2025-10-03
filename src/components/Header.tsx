@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Button } from './ui/button';
 import { useUser, useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams, usePathname } from 'next/navigation';
 import { Ghost, LogOut } from 'lucide-react';
 import {
   DropdownMenu,
@@ -22,11 +22,23 @@ export default function Header() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const router = useRouter();
+  const params = useParams();
+  const pathname = usePathname();
   const [college, setCollege] = useState<string | null>(null);
 
   useEffect(() => {
-    setCollege(localStorage.getItem('selectedCollege'));
-  }, [user]);
+    const collegeIdFromParams = params.collegeId as string;
+    const collegeIdFromStorage = localStorage.getItem('selectedCollege');
+
+    if (collegeIdFromParams) {
+      setCollege(collegeIdFromParams);
+      if (collegeIdFromParams !== collegeIdFromStorage) {
+         localStorage.setItem('selectedCollege', collegeIdFromParams);
+      }
+    } else {
+       setCollege(collegeIdFromStorage);
+    }
+  }, [pathname, params.collegeId, user]);
 
   const handleLogout = async () => {
     if (auth) {
