@@ -25,6 +25,7 @@ export default function CollegeSelectionPage() {
     const collegeRef = doc(firestore, 'colleges', collegeId);
     
     // Create the college document if it doesn't exist, with contextual error handling
+    // The merge option is handled by default in the non-blocking helper.
     setDocumentNonBlocking(collegeRef, { name: collegeName }, { merge: true });
 
     localStorage.setItem('selectedCollege', collegeId);
