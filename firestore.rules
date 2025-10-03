@@ -1,101 +1,93 @@
 /**
- * @fileoverview Firestore Security Rules for the Confession app.
- *
- * Core Philosophy:
- * This ruleset prioritizes secure data access based on user roles and data ownership.
- * Colleges and Categories are publicly readable, while Confessions are scoped to a specific college and
- * access is restricted based on approval status. User data is private and only accessible to the owning user.
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a strict user-ownership model for user data and allows public read access to colleges, categories and confessions.
  *
  * Data Structure:
- * - /colleges/{collegeId}: Stores college information. Publicly readable.
- * - /categories/{categoryId}: Stores shared confession categories. Publicly readable.
- * - /colleges/{collegeId}/confessions/{confessionId}: Stores confessions for a specific college. Access control is based on approval status.
- * - /users/{userId}: Stores user information. Private to each user.
+ * - /colleges/{collegeId}: Stores college information (publicly readable).
+ * - /categories/{categoryId}: Stores confession categories (publicly readable).
+ * - /colleges/{collegeId}/confessions/{confessionId}: Stores confessions for a specific college (publicly readable).
+ * - /users/{userId}: Stores user information (owner-only access).
  *
  * Key Security Decisions:
- * - Colleges and Categories are readable by all users, including unauthenticated users.
- * - Confessions can only be created, updated, or deleted by authorized college personnel (not implemented in this prototype but intended for future implementation via a role-based system).
- * - User listing is explicitly denied for privacy.
+ * - Users can only read and write their own user data.
+ * - Colleges, Categories and Confessions are publicly readable to facilitate browsing.
+ * - Users cannot be listed.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Grants read access to colleges, but restricts write access.
-     * @path /colleges/{collegeId}
-     * @allow get, list: Authenticated or unauthenticated user can read the college.
-     * @allow create: Never allowed.
-     * @allow update: Never allowed.
-     * @allow delete: Never allowed.
-     * @principle Allows public read access to college information.
-     */
-    match /colleges/{collegeId} {
-      allow get, list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
-    }
-
-    /**
-     * @description Grants read access to categories, but restricts write access.
-     * @path /categories/{categoryId}
-     * @allow get, list: Authenticated or unauthenticated user can read the category.
-     * @allow create: Never allowed.
-     * @allow update: Never allowed.
-     * @allow delete: Never allowed.
-     * @principle Allows public read access to confession categories.
-     */
-    match /categories/{categoryId} {
-      allow get, list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
-    }
-
-    /**
-     * @description Controls access to confessions within a specific college.
-     * @path /colleges/{collegeId}/confessions/{confessionId}
-     * @allow get, list: Any user can read/list confessions.
-     * @allow create: Only allowed.
-     * @allow update: Not allowed.
-     * @allow delete: Not allowed.
-     */
-    match /colleges/{collegeId}/confessions/{confessionId} {
-        allow get, list: if true;
-        allow create: if isSignedIn();
-        allow update: if false;
-        allow delete: if false;
-    }
-
-    /**
-     * @description Controls access to user-specific data.
+     * @description Grants owner-only access to user documents.
      * @path /users/{userId}
-     * @allow get: Only the owner can read their own data.
-     * @allow list: Never allowed.
-     * @allow create: Only the user themselves can create their profile.
-     * @allow update: Only the owner can update their own data.
-     * @allow delete: Only the owner can delete their own data.
-     * @principle Enforces strict user-ownership for all user data.
+     * @allow (create) User with ID 'user_abc' can create their own profile.
+     *   - auth.uid: 'user_abc'
+     *   - request.resource.data.id: 'user_abc'
+     * @allow (get, update, delete) User with ID 'user_abc' can read/update/delete their own profile.
+     *   - auth.uid: 'user_abc'
+     *   - resource.data.id: 'user_abc'
+     * @deny (create) User with ID 'user_abc' cannot create a profile for another user.
+     *   - auth.uid: 'user_abc'
+     *   - request.resource.data.id: 'user_def'
+     * @deny (get, update, delete) User with ID 'user_abc' cannot read/update/delete another user's profile.
+     *   - auth.uid: 'user_abc'
+     *   - resource.data.id: 'user_def'
+     * @principle Enforces document ownership for writes and reads.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == request.auth.uid;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(userId);
     }
 
+    /**
+     * @description Grants public read access to college documents.
+     * @path /colleges/{collegeId}
+     * @allow (get, list) Any user can read college information.
+     * @deny (create, update, delete) No one can create, update, or delete college documents.
+     * @principle Allows public read access, but restricts write access.
+     */
+    match /colleges/{collegeId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Grants public read access to category documents.
+     * @path /categories/{categoryId}
+     * @allow (get, list) Any user can read category information.
+     * @deny (create, update, delete) No one can create, update, or delete category documents.
+     * @principle Allows public read access, but restricts write access.
+     */
+    match /categories/{categoryId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Grants public read access to confession documents within a college.
+     * @path /colleges/{collegeId}/confessions/{confessionId}
+     * @allow (get, list) Any user can read confessions for a college.
+     * @deny (create, update, delete) No one can create, update, or delete confessions.
+     * @principle Allows public read access, but restricts write access.
+     */
+    match /colleges/{collegeId}/confessions/{confessionId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
     function isSignedIn() {
-        return request.auth != null;
+      return request.auth != null;
     }
 
     function isOwner(userId) {
-      return request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
 
     function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
+      return isOwner(userId) && resource != null;
     }
   }
 }
