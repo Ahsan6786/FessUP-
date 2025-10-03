@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   collection,
   serverTimestamp,
@@ -9,6 +9,8 @@ import {
   onSnapshot,
   Timestamp,
   doc,
+  writeBatch,
+  getDocs,
 } from 'firebase/firestore';
 import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -53,6 +55,14 @@ interface Category {
   name: string;
 }
 
+const DEFAULT_CATEGORIES = [
+    { name: 'General', description: 'Confessions that don\'t fit into other categories.' },
+    { name: 'Students', description: 'Confessions related to student life.' },
+    { name: 'Teachers', description: 'Confessions about teachers and faculty.' },
+    { name: 'Loved Ones', description: 'Confessions about romantic interests and crushes.' },
+];
+
+
 export default function Home() {
   const [confessions, setConfessions] = useState<Confession[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -67,7 +77,32 @@ export default function Home() {
   useEffect(() => {
     if (!firestore) return;
 
-    setIsLoading(true);
+    const seedCategories = async () => {
+        const categoriesCollection = collection(firestore, 'categories');
+        const snapshot = await getDocs(categoriesCollection);
+        if (snapshot.empty) {
+            console.log("No categories found, seeding database...");
+            const batch = writeBatch(firestore);
+            DEFAULT_CATEGORIES.forEach(category => {
+                const docRef = doc(categoriesCollection);
+                batch.set(docRef, { 
+                    name: category.name,
+                    description: category.description,
+                    createdAt: serverTimestamp()
+                });
+            });
+            try {
+                await batch.commit();
+                 toast({ title: "Welcome!", description: "Initial categories have been created." });
+            } catch (error) {
+                console.error("Error seeding categories:", error);
+                toast({ title: "Error", description: "Could not initialize categories.", variant: "destructive" });
+            }
+        }
+    };
+    
+    seedCategories();
+
     const categoriesQuery = query(collection(firestore, 'categories'), orderBy('name', 'asc'));
     const unsubscribeCategories = onSnapshot(categoriesQuery, 
       (snapshot) => {
@@ -273,7 +308,7 @@ export default function Home() {
                 </div>
               </CardContent>
               {user && user.uid === confession.authorId && (
-                <AlertDialog>
+                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button
                       variant="ghost"
@@ -311,5 +346,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
