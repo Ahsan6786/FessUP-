@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   collection,
   serverTimestamp,
@@ -40,6 +40,8 @@ import {
 } from "@/components/ui/select"
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
 
 interface Confession {
   id: string;
@@ -62,6 +64,7 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(true);
   const [areCategoriesLoading, setAreCategoriesLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeTab, setActiveTab] = useState('all');
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
@@ -162,36 +165,32 @@ export default function Home() {
 
     if (!firestore) return;
 
-    try {
-      addDocumentNonBlocking(collection(firestore, 'confessions'), {
-        text: newConfession,
-        createdAt: serverTimestamp(),
-        authorId: user.uid,
-        categoryId: selectedCategory,
-      });
+    addDocumentNonBlocking(collection(firestore, 'confessions'), {
+      text: newConfession,
+      createdAt: serverTimestamp(),
+      authorId: user.uid,
+      categoryId: selectedCategory,
+    });
 
-      setNewConfession('');
-      setSelectedCategory('');
-      toast({
-        title: 'Success!',
-        description: 'Your confession has been posted.',
-      });
-    } catch (error)
-    {
-      console.error('Error adding document: ', error);
-      toast({
-        title: 'Error',
-        description: 'Could not post your confession.',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+    setNewConfession('');
+    setSelectedCategory('');
+    toast({
+      title: 'Success!',
+      description: 'Your confession has been posted.',
+    });
+    setIsSubmitting(false);
   };
 
   const getCategoryName = (categoryId: string) => {
     return categories.find(cat => cat.id === categoryId)?.name || 'General';
   }
+
+  const filteredConfessions = useMemo(() => {
+    if (activeTab === 'all') {
+      return confessions;
+    }
+    return confessions.filter(c => c.categoryId === activeTab);
+  }, [activeTab, confessions]);
 
   const noCategoriesExist = !areCategoriesLoading && categories.length === 0;
 
@@ -219,7 +218,7 @@ export default function Home() {
                   </SelectContent>
                 </Select>
                 {noCategoriesExist && (
-                  <p className="text-xs text-muted-foreground">No categories found. An admin needs to create them in the database.</p>
+                  <p className="text-xs text-muted-foreground">No categories found. An admin needs to create them in the Firebase console.</p>
                 )}
               </div>
               <Textarea
@@ -251,68 +250,90 @@ export default function Home() {
       </Card>
 
       <div className="space-y-6">
-        <h2 className="text-2xl font-bold tracking-tight text-foreground">
+        <h2 className="text-2xl font-bold tracking-tight text-foreground mb-4">
           Recent Confessions
         </h2>
-        {isLoading || isUserLoading ? (
-          <div className="space-y-4">
-            <Skeleton className="h-24 w-full rounded-lg" />
-            <Skeleton className="h-24 w-full rounded-lg" />
-            <Skeleton className="h-24 w-full rounded-lg" />
-          </div>
-        ) : confessions.length > 0 ? (
-          confessions.map((confession) => (
-            <Card key={confession.id} className="break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl">
-              <CardContent className="p-6">
-                <p className="text-card-foreground/90 whitespace-pre-wrap">
-                  {confession.text}
-                </p>
-                <div className="flex justify-between items-center mt-4">
-                  <p className="text-xs text-muted-foreground">
-                    {confession.createdAt
-                      ? formatDistanceToNow(confession.createdAt.toDate(), {
-                        addSuffix: true,
-                      })
-                      : 'just now'}
-                  </p>
-                  <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
-                </div>
-              </CardContent>
-              {user && user.uid === confession.authorId && (
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="absolute top-2 right-2 h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
-                      aria-label="Delete confession"
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        This action cannot be undone. This will permanently delete your confession. Do you really want to delete it?
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={() => handleDelete(confession.id)}>
-                        Continue
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              )}
-            </Card>
-          ))
+
+        {areCategoriesLoading ? (
+          <Skeleton className="h-10 w-full" />
         ) : (
-          <div className="text-center py-10">
-            <p className="text-muted-foreground">No confessions yet. Be the first!</p>
-          </div>
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 md:grid-cols-4">
+              <TabsTrigger value="all">All</TabsTrigger>
+              {categories.map((category) => (
+                <TabsTrigger key={category.id} value={category.id}>
+                  {category.name}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         )}
+
+        <div className="mt-6 space-y-6">
+          {isLoading || isUserLoading ? (
+            <div className="space-y-4">
+              <Skeleton className="h-24 w-full rounded-lg" />
+              <Skeleton className="h-24 w-full rounded-lg" />
+              <Skeleton className="h-24 w-full rounded-lg" />
+            </div>
+          ) : filteredConfessions.length > 0 ? (
+            filteredConfessions.map((confession) => (
+              <Card key={confession.id} className="break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl">
+                <CardContent className="p-6">
+                  <p className="text-card-foreground/90 whitespace-pre-wrap">
+                    {confession.text}
+                  </p>
+                  <div className="flex justify-between items-center mt-4">
+                    <p className="text-xs text-muted-foreground">
+                      {confession.createdAt
+                        ? formatDistanceToNow(confession.createdAt.toDate(), {
+                          addSuffix: true,
+                        })
+                        : 'just now'}
+                    </p>
+                    <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
+                  </div>
+                </CardContent>
+                {user && user.uid === confession.authorId && (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="absolute top-2 right-2 h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                        aria-label="Delete confession"
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This action cannot be undone. This will permanently delete your confession. Do you really want to delete it?
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => handleDelete(confession.id)}>
+                          Continue
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
+              </Card>
+            ))
+          ) : (
+            <div className="text-center py-10">
+              <p className="text-muted-foreground">
+                {activeTab === 'all'
+                  ? 'No confessions yet. Be the first!'
+                  : `No confessions in this category yet.`}
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
