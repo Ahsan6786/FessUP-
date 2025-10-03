@@ -9,10 +9,8 @@ import {
   onSnapshot,
   Timestamp,
   doc,
-  getDocs,
-  writeBatch,
 } from 'firebase/firestore';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -20,7 +18,6 @@ import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Trash2 } from 'lucide-react';
-import { addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 import {
   AlertDialog,
@@ -70,65 +67,28 @@ export default function Home() {
   useEffect(() => {
     if (!firestore) return;
 
-    // One-time check to seed categories if the collection is empty
-    const seedCategories = async () => {
-      const categoriesCol = collection(firestore, 'categories');
-      const snapshot = await getDocs(categoriesCol);
-      if (snapshot.empty) {
-        console.log('No categories found. Seeding default categories...');
-        const batch = writeBatch(firestore);
-        const defaultCategories = [
-          { id: 'general', name: 'General' },
-          { id: 'students', name: 'Students' },
-          { id: 'teachers', name: 'Teachers' },
-          { id: 'loved_ones', name: 'Loved Ones' },
-        ];
-        defaultCategories.forEach(category => {
-          const docRef = doc(firestore, 'categories', category.id);
-          batch.set(docRef, { name: category.name });
-        });
-        try {
-          await batch.commit();
-          toast({ title: 'Success', description: 'Default categories have been created.' });
-        } catch (error) {
-          console.error('Error seeding categories:', error);
-          toast({
-            title: 'Error',
-            description: 'Could not create default categories.',
-            variant: 'destructive',
-          });
-        }
-      }
-    };
-
-    seedCategories();
-
-
+    setIsLoading(true);
     const categoriesQuery = query(collection(firestore, 'categories'), orderBy('name', 'asc'));
-    const unsubscribeCategories = onSnapshot(categoriesQuery, (snapshot) => {
-      const categoriesData: Category[] = [];
-      snapshot.forEach((doc) => {
-        categoriesData.push({ id: doc.id, ...doc.data() } as Category);
-      });
-      setCategories(categoriesData);
-    },
-    (error) => {
-      console.error('Error fetching categories:', error);
-      toast({
-        title: 'Error',
-        description: 'Could not fetch categories.',
-        variant: 'destructive',
-      });
-    });
+    const unsubscribeCategories = onSnapshot(categoriesQuery, 
+      (snapshot) => {
+        const categoriesData: Category[] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Category));
+        setCategories(categoriesData);
+      },
+      (error) => {
+        console.error('Error fetching categories:', error);
+        toast({
+          title: 'Error',
+          description: 'Could not fetch categories.',
+          variant: 'destructive',
+        });
+      }
+    );
 
     const confessionsQuery = query(collection(firestore, 'confessions'), orderBy('createdAt', 'desc'));
     const unsubscribeConfessions = onSnapshot(
       confessionsQuery,
       (querySnapshot) => {
-        const confessionsData: Confession[] = [];
-        querySnapshot.forEach((doc) => {
-          confessionsData.push({ id: doc.id, ...doc.data() } as Confession);
-        });
+        const confessionsData: Confession[] = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Confession));
         setConfessions(confessionsData);
         setIsLoading(false);
       },
@@ -148,10 +108,10 @@ export default function Home() {
       unsubscribeConfessions();
     };
   }, [firestore, toast]);
+  
 
   const handleDelete = async (confessionId: string) => {
     if (!firestore || !user) return;
-    const docRef = doc(firestore, 'confessions', confessionId);
     
     const confessionToDelete = confessions.find(c => c.id === confessionId);
     if (confessionToDelete?.authorId !== user.uid) {
@@ -159,6 +119,7 @@ export default function Home() {
         return;
     }
 
+    const docRef = doc(firestore, 'confessions', confessionId);
     deleteDocumentNonBlocking(docRef);
     toast({
       title: 'Success!',
@@ -198,7 +159,7 @@ export default function Home() {
     if (!firestore) return;
 
     try {
-      await addDocumentNonBlocking(collection(firestore, 'confessions'), {
+      addDocumentNonBlocking(collection(firestore, 'confessions'), {
         text: newConfession,
         createdAt: serverTimestamp(),
         authorId: user.uid,
@@ -335,7 +296,7 @@ export default function Home() {
                   </AlertDialogContent>
                 </AlertDialog>
               )}
-            </Card>
+            </card>
           ))
         ) : (
           <div className="text-center py-10">
