@@ -1,76 +1,77 @@
 /**
  * @file Firestore Security Rules
- * @description This ruleset enforces a multi-tenant model where data is segregated by college.
+ * @description This ruleset enforces a multi-layered security model:
+ *
+ * Core Philosophy:
+ * - Public Read Access: The `Colleges`, `Categories`, and `Comments` collections are publicly readable.
+ * - Ownership for Confessions: Users can create and delete their own confessions.  Confessions are moderated and require approval to be visible.
+ * - User Profile Ownership: Users have full CRUD access to their own profiles.
  *
  * Data Structure:
- * - /colleges/{collegeId}: Stores public information about colleges.
- * - /colleges/{collegeId}/categories/{categoryId}: Stores public confession categories for each college.
- * - /colleges/{collegeId}/confessions/{confessionId}: Stores confessions, with read access limited to 'approved' confessions.
- * - /users/{userId}: Stores user profile information, accessible only to the user themselves.
+ * - `/colleges/{collegeId}`: Stores college information.
+ * - `/colleges/{collegeId}/categories/{categoryId}`: Stores categories for confessions within a college.
+ * - `/colleges/{collegeId}/confessions/{confessionId}`: Stores confessions for each college.
+ * - `/colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}`: Stores comments on confessions.
+ * - `/users/{userId}`: Stores user profile information.
  *
  * Key Security Decisions:
- * - Colleges and Categories are publicly readable but not writable by clients.
- * - Confessions can only be created by authenticated users. Only approved confessions can be read. Users can delete their own confessions.
- * - Users can only access their own profiles.
+ * - Centralized Content Moderation: Only approved confessions are visible.
+ * - User-Generated Content Control: Users can only delete their own confessions, not update them.
  *
  * Denormalization for Authorization:
- * - The `Confession` documents use the `uid` field to store the user ID of the creator, which is then used to authorize deletion.
- *
- * Structural Segregation:
- * - Public data (colleges, categories, approved confessions) is stored separately from private user data.
+ * - Confessions: The `Confession` documents denormalize the `uid` of the submitter to enable ownership checks for deletion.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows anyone to read college information, but restricts creation, updates, and deletion.
+     * @description Anyone can read the list of colleges. Colleges cannot be created, updated, or deleted via the client.
      * @path /colleges/{collegeId}
-     * @allow (get, list) Anyone can read college information.
-     * @deny (create, update, delete) No client can modify college information.
-     * @principle Public read, admin-only write.
+     * @allow (get, list) Any user can read college information.
+     * @deny (create, update, delete) No client can create, update, or delete college information.
+     * @principle Public read access, admin-only write access.
      */
     match /colleges/{collegeId} {
       allow get, list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow create, update, delete: if false;
     }
 
     /**
-     * @description Allows anyone to read confession categories, but restricts creation, updates, and deletion.
+     * @description Anyone can read the list of categories for a given college. Categories cannot be created, updated, or deleted via the client.
      * @path /colleges/{collegeId}/categories/{categoryId}
-     * @allow (get, list) Anyone can read category information.
-     * @deny (create, update, delete) No client can modify category information.
-     * @principle Public read, admin-only write.
+     * @allow (get, list) Any user can read category information for a college.
+     * @deny (create, update, delete) No client can create, update, or delete category information.
+     * @principle Public read access, admin-only write access.
      */
     match /colleges/{collegeId}/categories/{categoryId} {
       allow get, list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow create, update, delete: if false;
     }
 
     /**
-     * @description Allows creation of confessions by signed-in users, reading of approved confessions, and deletion of own confessions.
+     * @description Allows users to create confessions. Only approved confessions are readable. Users can delete their own confessions.
      * @path /colleges/{collegeId}/confessions/{confessionId}
-     * @allow (create) User 'testUser' with uid 'user123' can create a confession with status 'pending', matching uid and valid text.
-     * @allow (get, list) Anyone can read a confession if its status is 'approved'.
-     * @allow (delete) User 'testUser' with uid 'user123' can delete their own confession.
-     * @deny (get, list) Cannot read a confession with status other than 'approved'.
-     * @deny (create) User cannot create a confession with status other than 'pending'.
-     * @deny (delete) User cannot delete a confession that they did not create.
-     * @deny (update) No client can update a confession.
-     * @principle Enforces signed-in user creation, 'approved' status for reads, and owner-only deletion.
+     * @allow (get, list) Any user can read approved confessions.
+     * @allow (create) Authenticated users can create a confession.
+     * @allow (delete) Authenticated users can delete their own confessions.
+     * @deny (update) No client can update confessions.
+     * @deny (create) An unauthenticated user cannot create a confession.
+     * @deny (delete) An unauthenticated user cannot delete a confession.
+     * @deny (delete) A user cannot delete another user's confession.
+     * @principle Users can create and delete their own confessions. Only approved confessions are visible.
      */
     match /colleges/{collegeId}/confessions/{confessionId} {
       allow get, list: if resource.data.status == 'approved';
-      allow create: if isSignedIn() && isValidConfessionCreateRequest();
+      allow create: if isSignedIn() && isValidConfession();
       allow update: if false;
-      allow delete: if isSignedIn() && isOwner(resource.data.uid) && resource != null;
+      allow delete: if isSignedIn() && isExistingOwner(resource.data.uid) ;
 
-      // Helper function to determine if the confession create request is valid
-      function isValidConfessionCreateRequest() {
+      /**
+       * @description Validates that the confession data is valid.
+       * @principle Validates that the confession data meets the size requirements and other constraints.
+       */
+      function isValidConfession() {
         return request.resource.data.text is string
                && request.resource.data.text.size() >= 10
                && request.resource.data.text.size() <= 2000
@@ -82,20 +83,23 @@ service cloud.firestore {
     }
 
     /**
-     * @description Allows creation of comments by signed-in users, and reading of all comments. Updates and deletes are disallowed.
+     * @description Allows anyone to read comments. Only authenticated users can create comments.
      * @path /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}
-     * @allow (create) User 'testUser' with uid 'user123' can create a comment with valid text.
-     * @allow (get, list) Anyone can read comment information.
-     * @deny (update, delete) No client can update or delete comment information.
-     * @principle Signed-in user creation, public read, no updates or deletes.
+     * @allow (get, list) Anyone can read comments.
+     * @allow (create) Authenticated users can create comments.
+     * @deny (update, delete) No client can update or delete comments.
+     * @deny (create) An unauthenticated user cannot create a comment.
+     * @principle Users can create comments, but cannot update or delete them.
      */
     match /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId} {
       allow get, list: if true;
       allow create: if isSignedIn() && isValidComment();
-      allow update: if false;
-      allow delete: if false;
+      allow update, delete: if false;
 
-       // Helper function to determine if the comment is valid
+      /**
+       * @description Validates that the comment data is valid.
+       * @principle Validates that the comment data meets the size requirements and other constraints.
+       */
       function isValidComment() {
         return request.resource.data.text is string
                && request.resource.data.text.size() > 0
@@ -105,26 +109,39 @@ service cloud.firestore {
     }
 
     /**
-     * @description Allows a user to read, create, update, and delete their own user profile.
+     * @description Allows users to manage their own profiles.
      * @path /users/{userId}
-     * @allow (get, list, create, update, delete) User 'testUser' with uid 'user123' can access their own profile.
-     * @deny (get, list, create, update, delete) User 'testUser' with uid 'user123' cannot access another user's profile.
-     * @principle Enforces user-ownership for all profile operations.
+     * @allow (get, list, create, update, delete) Authenticated users can manage their own profiles.
+     * @deny (get, list, create, update, delete) An unauthenticated user cannot manage any profiles.
+     * @deny (get, list, create, update, delete) A user cannot manage another user's profile.
+     * @principle Users have full CRUD access to their own profiles.
      */
     match /users/{userId} {
       allow get, list, create, update, delete: if isSignedIn() && isOwner(userId);
     }
 
-    // ------------------ Helper functions ------------------
-
-    // Returns true if the user is signed in
+    /**
+     * @description Checks if the user is signed in.
+     * @principle Authentication is required for certain operations.
+     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Returns true if the userId matches the authenticated user's ID
+    /**
+     * @description Checks if the user is the owner of the document.
+     * @principle Users should only be able to access their own documents.
+     */
     function isOwner(userId) {
       return request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the user is the owner of the document and the document exists.
+     * @principle Destructive operations should only be allowed on existing documents.
+     */
+    function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
     }
   }
 }
