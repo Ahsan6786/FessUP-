@@ -1,93 +1,130 @@
 /**
- * @fileOverview
- * This ruleset enforces a hierarchical data model with colleges, categories, confessions, and users.
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a multi-tenant model where data is segregated by college.
  *
  * Data Structure:
- * - /colleges/{collegeId}: Stores college information.
- * - /colleges/{collegeId}/categories/{categoryId}: Stores confession categories for a specific college.
- * - /colleges/{collegeId}/confessions/{confessionId}: Stores confessions for a specific college.
- * - /users/{userId}: Stores user information.
+ * - /colleges/{collegeId}: Stores public information about colleges.
+ * - /colleges/{collegeId}/categories/{categoryId}: Stores public confession categories for each college.
+ * - /colleges/{collegeId}/confessions/{confessionId}: Stores confessions, with read access limited to 'approved' confessions.
+ * - /users/{userId}: Stores user profile information, accessible only to the user themselves.
  *
  * Key Security Decisions:
- * - Users can only read and write their own user documents.
- * - Colleges, categories, and confessions are publicly readable.
- * - Only authenticated users can create confessions.
- * - Confession approval status cannot be modified via client-side rules.
+ * - Colleges and Categories are publicly readable but not writable by clients.
+ * - Confessions can only be created by authenticated users. Only approved confessions can be read. Users can delete their own confessions.
+ * - Users can only access their own profiles.
+ *
+ * Denormalization for Authorization:
+ * - The `Confession` documents use the `uid` field to store the user ID of the creator, which is then used to authorize deletion.
+ *
+ * Structural Segregation:
+ * - Public data (colleges, categories, approved confessions) is stored separately from private user data.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows anyone to read college information, but restricts writes.
+     * @description Allows anyone to read college information, but restricts creation, updates, and deletion.
      * @path /colleges/{collegeId}
      * @allow (get, list) Anyone can read college information.
-     * @deny (create, update, delete) No one can create, update, or delete colleges through client-side rules.
-     * @principle Public read access with restricted writes.
+     * @deny (create, update, delete) No client can modify college information.
+     * @principle Public read, admin-only write.
      */
     match /colleges/{collegeId} {
       allow get, list: if true;
-      allow create, update, delete: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
     }
 
     /**
-     * @description Allows anyone to read confession categories for a specific college, but restricts writes.
+     * @description Allows anyone to read confession categories, but restricts creation, updates, and deletion.
      * @path /colleges/{collegeId}/categories/{categoryId}
      * @allow (get, list) Anyone can read category information.
-     * @deny (create, update, delete) No one can create, update, or delete categories through client-side rules.
-     * @principle Public read access with restricted writes.
+     * @deny (create, update, delete) No client can modify category information.
+     * @principle Public read, admin-only write.
      */
     match /colleges/{collegeId}/categories/{categoryId} {
       allow get, list: if true;
-      allow create, update, delete: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
     }
 
     /**
-     * @description Allows anyone to read confessions for a specific college. Only authenticated users can create confessions. Updates and deletes are disallowed.
+     * @description Allows creation of confessions by signed-in users, reading of approved confessions, and deletion of own confessions.
      * @path /colleges/{collegeId}/confessions/{confessionId}
-     * @allow (get, list) Anyone can read confession information.
-     * @allow (create) Authenticated users can create confessions. The 'id' field in the request data must match the 'confessionId' path parameter.
-     * @deny (update, delete) No one can update or delete confessions through client-side rules.
-     * @deny (create) Creation is denied if the 'id' in the request data doesn't match the 'confessionId' path.
-     * @principle Public read access with authenticated creation and restricted updates/deletes.
+     * @allow (create) User 'testUser' with uid 'user123' can create a confession with status 'pending', matching uid and valid text.
+     * @allow (get, list) Anyone can read a confession if its status is 'approved'.
+     * @allow (delete) User 'testUser' with uid 'user123' can delete their own confession.
+     * @deny (get, list) Cannot read a confession with status other than 'approved'.
+     * @deny (create) User cannot create a confession with status other than 'pending'.
+     * @deny (delete) User cannot delete a confession that they did not create.
+     * @deny (update) No client can update a confession.
+     * @principle Enforces signed-in user creation, 'approved' status for reads, and owner-only deletion.
      */
     match /colleges/{collegeId}/confessions/{confessionId} {
-      allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.id == confessionId;
-      allow update, delete: if false;
+      allow get, list: if resource.data.status == 'approved';
+      allow create: if isSignedIn() && isValidConfessionCreateRequest();
+      allow update: if false;
+      allow delete: if isSignedIn() && isOwner(resource.data.uid) && resource != null;
+
+      // Helper function to determine if the confession create request is valid
+      function isValidConfessionCreateRequest() {
+        return request.resource.data.text is string
+               && request.resource.data.text.size() >= 10
+               && request.resource.data.text.size() <= 2000
+               && request.resource.data.categoryId is string
+               && request.resource.data.status == 'pending'
+               && request.resource.data.uid == request.auth.uid
+               && request.resource.data.createdAt == request.time;
+      }
     }
 
     /**
-     * @description Allows a user to read and write their own user document.
+     * @description Allows creation of comments by signed-in users, and reading of all comments. Updates and deletes are disallowed.
+     * @path /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}
+     * @allow (create) User 'testUser' with uid 'user123' can create a comment with valid text.
+     * @allow (get, list) Anyone can read comment information.
+     * @deny (update, delete) No client can update or delete comment information.
+     * @principle Signed-in user creation, public read, no updates or deletes.
+     */
+    match /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && isValidComment();
+      allow update: if false;
+      allow delete: if false;
+
+       // Helper function to determine if the comment is valid
+      function isValidComment() {
+        return request.resource.data.text is string
+               && request.resource.data.text.size() > 0
+               && request.resource.data.text.size() <= 500
+               && request.resource.data.uid == request.auth.uid;
+      }
+    }
+
+    /**
+     * @description Allows a user to read, create, update, and delete their own user profile.
      * @path /users/{userId}
-     * @allow (get, list) A user can read their own user document.
-     * @allow (create) A user can create their own user document. The 'id' field in the request data must match the 'userId' path parameter.
-     * @allow (update) A user can update their own user document. The 'id' field in the request data must remain unchanged.
-     * @allow (delete) A user can delete their own user document.
-     * @deny (get, list) Access is denied if the 'userId' does not match the authenticated user's ID.
-     * @deny (create) Creation is denied if the 'id' in the request data doesn't match the 'userId' path.
-     * @deny (update) Updating is denied if the 'id' field is changed.
-     * @principle Enforces document ownership for user data.
+     * @allow (get, list, create, update, delete) User 'testUser' with uid 'user123' can access their own profile.
+     * @deny (get, list, create, update, delete) User 'testUser' with uid 'user123' cannot access another user's profile.
+     * @principle Enforces user-ownership for all profile operations.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      allow get, list, create, update, delete: if isSignedIn() && isOwner(userId);
     }
-  }
 
-  // Helper functions
-  function isSignedIn() {
-    return request.auth != null;
-  }
+    // ------------------ Helper functions ------------------
 
-  function isOwner(userId) {
-    return request.auth.uid == userId;
-  }
+    // Returns true if the user is signed in
+    function isSignedIn() {
+      return request.auth != null;
+    }
 
-    function isExistingOwner(userId) {
-    return isOwner(userId) && resource != null;
+    // Returns true if the userId matches the authenticated user's ID
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
   }
 }
