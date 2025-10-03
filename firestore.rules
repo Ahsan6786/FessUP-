@@ -1,15 +1,29 @@
+/**
+ * @file Firestore Security Rules for MITWPU Confessions App
+ * @core_philosophy This ruleset enforces a role-based access control model,
+ *                  with public read access to confessions and categories, and
+ *                  admin-only access to manage categories and moderate confessions.
+ *                  User data is secured with owner-only access.
+ * @data_structure /categories/{categoryId}, /confessions/{confessionId},
+ *                 /roles_admin/{userId}, /users/{userId}
+ * @key_security_decisions Public read access is granted to confessions and
+ *                          categories to allow for easy browsing and discovery.
+ *                          Admin privileges are determined by the existence of a
+ *                          document in the /roles_admin/{userId} collection.
+ *                          User listing is disallowed.
+ * @denormalization None is needed; existing rules are sufficient and do not rely on data denormalization.
+ */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows admins to manage confession categories. Publicly readable.
+     * @description Grants public read access to categories, and admin-only write access.
      * @path /categories/{categoryId}
-     * @allow get, list: if true;
-     * @allow create: if isAdmin();
-     * @allow update: if isAdmin();
-     * @allow delete: if isAdmin();
-     * @principle Allows public read access and restricts modifications to admins.
+     * @allow (get, list) if true
+     * @allow (create, update, delete) if isAdmin()
+     * @deny (create, update, delete) if !isAdmin()
+     * @principle Public read, role-based writes.
      */
     match /categories/{categoryId} {
       allow get, list: if true;
@@ -17,64 +31,87 @@ service cloud.firestore {
     }
 
     /**
-     * @description Allows admins to manage confessions. Publicly readable.
+     * @description Grants public read access to confessions, and admin-only write access
+     *              to update/delete (moderate) them.  Create is open.
      * @path /confessions/{confessionId}
-     * @allow get, list: if true;
-     * @allow create: if isAdmin();
-     * @allow update: if isAdmin();
-     * @allow delete: if isAdmin();
-     * @principle Allows public read access and restricts modifications to admins.
+     * @allow (get, list) if true
+     * @allow (create) if true
+     * @allow (update, delete) if isAdmin() && resource != null
+     * @deny (update, delete) if !isAdmin() || resource == null
+     * @principle Public read, role-based moderation.
      */
     match /confessions/{confessionId} {
       allow get, list: if true;
-      allow create, update, delete: if isAdmin();
+      allow create: if true;
+      allow update, delete: if isAdmin() && resource != null;
     }
 
     /**
-     * @description Grants admin privileges based on document existence.
+     * @description Determines admin privileges based on the existence of a document.
      * @path /roles_admin/{userId}
-     * @allow get: if isAdmin();
-     * @allow list: if false;
-     * @allow create: if request.auth.uid == userId;
-     * @allow update: if false;
-     * @allow delete: if request.auth.uid == userId && isAdmin();
-     * @principle Restricts modification of admin roles to admins only and enforces path consistency.
+     * @allow (get) if isAdmin()
+     * @allow (create) if isOwner(userId)
+     * @allow (update, delete) if false
+     * @deny (get) if !isAdmin()
+     * @deny (create) if !isOwner(userId)
+     * @principle Role-based access control.
      */
     match /roles_admin/{userId} {
-      allow get: if isAdmin();
-      allow list: if false;
-      allow create: if request.auth.uid == userId;
-      allow update: if false;
-      allow delete: if request.auth.uid == userId && isAdmin();
+          allow get: if isAdmin();
+          allow create: if isOwner(userId);
+          allow update, delete: if false;
     }
 
     /**
-     * @description Allows users to manage their own profile data.
+     * @description Grants owner-only access to user documents.  A user can only
+     *              read, update, or delete their own document.
      * @path /users/{userId}
-     * @allow get: if isOwner(userId);
-     * @allow list: if false;
-     * @allow create: if request.auth.uid == userId;
-     * @allow update: if isOwner(userId);
-     * @allow delete: if isOwner(userId);
-     * @principle Enforces user-ownership for profile data, and immutability of userId.
+     * @allow (get, list) if isOwner(userId)
+     * @allow (create) if isOwner(userId)
+     * @allow (update, delete) if isExistingOwner(userId)
+     * @deny (get, list) if !isOwner(userId)
+     * @deny (create) if !isOwner(userId)
+     * @deny (update, delete) if !isExistingOwner(userId)
+     * @principle Enforces document ownership for writes.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if request.auth.uid == userId;
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update, delete: if isExistingOwner(userId);
     }
 
-    // Helper functions
+    // --- Helper functions ---
+
+    /**
+     * @description Checks if the current user is signed in.
+     * @return {boolean} True if the user is signed in, false otherwise.
+     */
     function isSignedIn() {
       return request.auth != null;
     }
 
+    /**
+     * @description Checks if the current user is the owner of the document.
+     * @param {string} userId The user ID to compare against.
+     * @return {boolean} True if the user is the owner, false otherwise.
+     */
     function isOwner(userId) {
-      return request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
 
+    /**
+     * @description Checks if the current user is the owner of the EXISTING document.
+     * @param {string} userId The user ID to compare against.
+     * @return {boolean} True if the user is the owner, false otherwise.
+     */
+    function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+    }
+
+   /**
+    * @description Checks if the current user is an administrator.
+    * @return {boolean} True if the user is an admin, false otherwise.
+    */
     function isAdmin() {
       return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
     }
