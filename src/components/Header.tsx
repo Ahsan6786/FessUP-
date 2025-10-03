@@ -32,9 +32,6 @@ export default function Header() {
             <div className="h-10 w-24 bg-muted rounded-md animate-pulse" />
           ) : user ? (
             <div className="flex items-center gap-4">
-               <Button asChild variant="outline">
-                <Link href="/confessions">View Confessions</Link>
-              </Button>
               <Button onClick={handleLogout} variant="ghost">
                 Logout
               </Button>
