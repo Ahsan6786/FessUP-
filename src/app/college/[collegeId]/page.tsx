@@ -156,14 +156,14 @@ export default function CollegeConfessionsPage() {
         createdAt: serverTimestamp(),
         authorId: user.uid,
         categoryId: selectedCategory,
-        status: 'pending', // Add status to match security rules
+        status: 'approved',
       });
 
       setNewConfession('');
       setSelectedCategory('');
       toast({
         title: 'Success!',
-        description: 'Your confession has been submitted for approval.',
+        description: 'Your confession has been published!',
       });
     } catch(error) {
        console.error("Error posting confession:", error);
