@@ -48,11 +48,6 @@ export default function Header() {
     }
   };
 
-  const handleChangeCollege = () => {
-    localStorage.removeItem('selectedCollege');
-    router.push('/');
-  }
-
   const getCollegeName = (id: string | null) => {
     if (!id) return '';
     if (id === 'mit-wpu') return 'MIT-WPU';
@@ -83,9 +78,6 @@ export default function Header() {
                 <DropdownMenuContent align='end'>
                   <DropdownMenuLabel>Signed in as {user.email}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleChangeCollege}>
-                    Change College
-                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleLogout} className='text-destructive'>
                     <LogOut className='mr-2 h-4 w-4' />
                     Logout
