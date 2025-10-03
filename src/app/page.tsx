@@ -248,93 +248,95 @@ export default function Home() {
           )}
         </CardContent>
       </Card>
+      
+      { user && (
+        <div className="space-y-6">
+          <h2 className="text-2xl font-bold tracking-tight text-foreground mb-4">
+            Recent Confessions
+          </h2>
 
-      <div className="space-y-6">
-        <h2 className="text-2xl font-bold tracking-tight text-foreground mb-4">
-          Recent Confessions
-        </h2>
-
-        {areCategoriesLoading ? (
-          <Skeleton className="h-10 w-full" />
-        ) : (
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 md:grid-cols-4">
-              <TabsTrigger value="all">All</TabsTrigger>
-              {categories.map((category) => (
-                <TabsTrigger key={category.id} value={category.id}>
-                  {category.name}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        )}
-
-        <div className="mt-6 space-y-6">
-          {isLoading || isUserLoading ? (
-            <div className="space-y-4">
-              <Skeleton className="h-24 w-full rounded-lg" />
-              <Skeleton className="h-24 w-full rounded-lg" />
-              <Skeleton className="h-24 w-full rounded-lg" />
-            </div>
-          ) : filteredConfessions.length > 0 ? (
-            filteredConfessions.map((confession) => (
-              <Card key={confession.id} className="break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl">
-                <CardContent className="p-6">
-                  <p className="text-card-foreground/90 whitespace-pre-wrap">
-                    {confession.text}
-                  </p>
-                  <div className="flex justify-between items-center mt-4">
-                    <p className="text-xs text-muted-foreground">
-                      {confession.createdAt
-                        ? formatDistanceToNow(confession.createdAt.toDate(), {
-                          addSuffix: true,
-                        })
-                        : 'just now'}
-                    </p>
-                    <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
-                  </div>
-                </CardContent>
-                {user && user.uid === confession.authorId && (
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="absolute top-2 right-2 h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
-                        aria-label="Delete confession"
-                      >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          This action cannot be undone. This will permanently delete your confession. Do you really want to delete it?
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => handleDelete(confession.id)}>
-                          Continue
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                )}
-              </Card>
-            ))
+          {areCategoriesLoading ? (
+            <Skeleton className="h-10 w-full" />
           ) : (
-            <div className="text-center py-10">
-              <p className="text-muted-foreground">
-                {activeTab === 'all'
-                  ? 'No confessions yet. Be the first!'
-                  : `No confessions in this category yet.`}
-              </p>
-            </div>
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 md:grid-cols-4">
+                <TabsTrigger value="all">All</TabsTrigger>
+                {categories.map((category) => (
+                  <TabsTrigger key={category.id} value={category.id}>
+                    {category.name}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
           )}
+
+          <div className="mt-6 space-y-6">
+            {isLoading || isUserLoading ? (
+              <div className="space-y-4">
+                <Skeleton className="h-24 w-full rounded-lg" />
+                <Skeleton className="h-24 w-full rounded-lg" />
+                <Skeleton className="h-24 w-full rounded-lg" />
+              </div>
+            ) : filteredConfessions.length > 0 ? (
+              filteredConfessions.map((confession) => (
+                <Card key={confession.id} className="break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl">
+                  <CardContent className="p-6">
+                    <p className="text-card-foreground/90 whitespace-pre-wrap">
+                      {confession.text}
+                    </p>
+                    <div className="flex justify-between items-center mt-4">
+                      <p className="text-xs text-muted-foreground">
+                        {confession.createdAt
+                          ? formatDistanceToNow(confession.createdAt.toDate(), {
+                            addSuffix: true,
+                          })
+                          : 'just now'}
+                      </p>
+                      <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
+                    </div>
+                  </CardContent>
+                  {user && user.uid === confession.authorId && (
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="absolute top-2 right-2 h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                          aria-label="Delete confession"
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete your confession. Do you really want to delete it?
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => handleDelete(confession.id)}>
+                            Continue
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  )}
+                </Card>
+              ))
+            ) : (
+              <div className="text-center py-10">
+                <p className="text-muted-foreground">
+                  {activeTab === 'all'
+                    ? 'No confessions yet. Be the first!'
+                    : `No confessions in this category yet.`}
+                </p>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
