@@ -3,9 +3,9 @@
 
 import Link from 'next/link';
 import { Button } from './ui/button';
-import { useUser, useAuth } from '@/firebase';
+import { useUser, useAuth, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { useRouter, useParams, usePathname } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { Ghost, LogOut, Moon, Sun } from 'lucide-react';
 import {
   DropdownMenu,
@@ -19,6 +19,7 @@ import { useEffect, useState } from 'react';
 import { useTheme } from "next-themes";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { doc, getDoc } from 'firebase/firestore';
 
 
 const colleges = [
@@ -31,27 +32,29 @@ const colleges = [
 export default function Header() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
-  const params = useParams();
   const pathname = usePathname();
   const { setTheme, theme } = useTheme()
-  const [college, setCollege] = useState<string | null>(null);
+  const [collegeId, setCollegeId] = useState<string | null>(null);
   const [isCollegeSelectionOpen, setIsCollegeSelectionOpen] = useState(false);
 
 
   useEffect(() => {
-    const collegeIdFromParams = params.collegeId as string;
-    const collegeIdFromStorage = localStorage.getItem('selectedCollege');
-
-    if (collegeIdFromParams) {
-      setCollege(collegeIdFromParams);
-      if (collegeIdFromParams !== collegeIdFromStorage) {
-         localStorage.setItem('selectedCollege', collegeIdFromParams);
-      }
-    } else {
-       setCollege(collegeIdFromStorage);
+    const fetchUserCollege = async () => {
+        if (user && firestore) {
+            const userDocRef = doc(firestore, 'users', user.uid);
+            const userDocSnap = await getDoc(userDocRef);
+            if (userDocSnap.exists()) {
+                setCollegeId(userDocSnap.data().collegeId);
+            }
+        }
     }
-  }, [pathname, params.collegeId, user]);
+    
+    if (!isUserLoading) {
+      fetchUserCollege();
+    }
+  }, [user, isUserLoading, firestore, pathname]);
 
   const handleLogout = async () => {
     if (auth) {
@@ -71,7 +74,7 @@ export default function Header() {
     <>
       <header className="bg-card border-b sticky top-0 z-50">
         <div className="container mx-auto flex justify-between items-center p-4">
-          <Link href={user && college ? `/college/${college}` : "/"} className="flex items-center gap-2 text-xl font-bold text-primary">
+          <Link href={user && collegeId ? `/college/${collegeId}` : "/"} className="flex items-center gap-2 text-xl font-bold text-primary">
             <Ghost />
             <span>College Confessions</span>
           </Link>
@@ -155,3 +158,5 @@ export default function Header() {
     </>
   );
 }
+
+    

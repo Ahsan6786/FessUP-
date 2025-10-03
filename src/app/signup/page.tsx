@@ -1,10 +1,11 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
+import { doc, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -24,22 +25,50 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const [collegeId, setCollegeId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const storedCollegeId = localStorage.getItem('selectedCollege');
+    if (!storedCollegeId) {
+      toast({
+        title: 'No College Selected',
+        description: 'Please select a college before signing up.',
+        variant: 'destructive',
+      });
+      router.push('/');
+    } else {
+      setCollegeId(storedCollegeId);
+    }
+  }, [router, toast]);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth) return;
+    if (!auth || !firestore || !collegeId) {
+        toast({
+            title: 'An error occurred',
+            description: 'Services not ready or college not selected.',
+            variant: 'destructive',
+        });
+        return;
+    };
     setIsLoading(true);
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      // Create a user document in Firestore
+      await setDoc(doc(firestore, 'users', user.uid), {
+          uid: user.uid,
+          email: user.email,
+          collegeId: collegeId,
+      });
+
       toast({ title: 'Account created successfully!' });
-      const collegeId = localStorage.getItem('selectedCollege');
-      if (collegeId) {
-        router.push(`/college/${collegeId}`);
-      } else {
-        router.push('/');
-      }
+      router.push(`/college/${collegeId}`);
+
     } catch (error: any) {
       toast({
         title: 'Signup failed',
@@ -83,7 +112,7 @@ export default function SignupPage() {
                 placeholder="Must be at least 6 characters"
               />
             </div>
-            <Button type="submit" className="w-full" disabled={isLoading}>
+            <Button type="submit" className="w-full" disabled={isLoading || !collegeId}>
               {isLoading ? 'Creating account...' : 'Sign Up'}
             </Button>
           </form>
@@ -100,3 +129,5 @@ export default function SignupPage() {
     </div>
   );
 }
+
+    

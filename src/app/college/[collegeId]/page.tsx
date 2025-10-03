@@ -11,6 +11,8 @@ import {
   onSnapshot,
   Timestamp,
   addDoc,
+  doc,
+  getDoc,
 } from 'firebase/firestore';
 import { useFirestore, useUser } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -62,13 +64,40 @@ export default function CollegeConfessionsPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
-   useEffect(() => {
-    const storedCollege = localStorage.getItem('selectedCollege');
-    if (!storedCollege || storedCollege !== collegeId) {
-      localStorage.removeItem('selectedCollege');
-      router.push('/');
+  useEffect(() => {
+    if (isUserLoading || !firestore) return;
+
+    if (!user) {
+        // If user is not logged in, redirect them away from any college page.
+        router.push('/');
+        return;
     }
-  }, [collegeId, router]);
+
+    const checkUserCollege = async () => {
+        const userDocRef = doc(firestore, 'users', user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+
+        if (userDocSnap.exists()) {
+            const userData = userDocSnap.data();
+            if (userData.collegeId && userData.collegeId !== collegeId) {
+                // If user has a collegeId and it doesn't match the URL, redirect them.
+                toast({
+                    title: 'Redirecting...',
+                    description: `You can only view confessions for your registered college.`,
+                });
+                router.push(`/college/${userData.collegeId}`);
+            } else if (!userData.collegeId) {
+                // This case is unlikely if signup is done correctly, but as a fallback.
+                router.push('/');
+            }
+        } else {
+            // If user document doesn't exist, they shouldn't be here.
+            router.push('/');
+        }
+    };
+
+    checkUserCollege();
+  }, [user, isUserLoading, firestore, collegeId, router, toast]);
 
   useEffect(() => {
     if (!firestore) return;
@@ -162,8 +191,8 @@ export default function CollegeConfessionsPage() {
       setNewConfession('');
       setSelectedCategory('');
       toast({
-        title: 'Success!',
-        description: 'Your confession has been published!',
+        title: 'Published!',
+        description: 'Your confession is now live!',
       });
     } catch(error) {
        console.error("Error posting confession:", error);

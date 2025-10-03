@@ -7,10 +7,11 @@
       "type": "object",
       "description": "Represents a user of the app.",
       "properties": {
-        "id": { "type": "string" },
-        "email": { "type": "string", "format": "email" }
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "collegeId": { "type": "string" }
       },
-      "required": ["id", "email"]
+      "required": ["uid", "email", "collegeId"]
     },
     "College": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -33,9 +34,10 @@
         "categoryId": { "type": "string" },
         "content": { "type": "string" },
         "submissionDate": { "type": "string", "format": "date-time" },
-        "isApproved": { "type": "boolean" }
+        "isApproved": { "type": "boolean" },
+        "authorId": { "type": "string" }
       },
-      "required": ["id", "categoryId", "content", "submissionDate"]
+      "required": ["id", "categoryId", "content", "submissionDate", "authorId"]
     },
     "Category": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -83,9 +85,11 @@
         "definition": {
           "entityName": "User",
           "schema": { "$ref": "#/backend/entities/User" },
-          "description": "Stores user information."
+          "description": "Stores user information, including their registered college."
         }
       }
     ]
   }
 }
+
+    

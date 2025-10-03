@@ -4,7 +4,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
+import { doc, getDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -24,22 +25,47 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth) return;
+    if (!auth || !firestore) return;
     setIsLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      toast({ title: 'Login successful!' });
-      const collegeId = localStorage.getItem('selectedCollege');
-      if (collegeId) {
-        router.push(`/college/${collegeId}`);
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      // Get user's college from their user document
+      const userDocRef = doc(firestore, 'users', user.uid);
+      const userDocSnap = await getDoc(userDocRef);
+
+      if (userDocSnap.exists()) {
+        const userData = userDocSnap.data();
+        if(userData.collegeId) {
+            toast({ title: 'Login successful!' });
+            router.push(`/college/${userData.collegeId}`);
+        } else {
+            // This happens if the user document is missing collegeId
+            toast({
+                title: 'Login failed',
+                description: 'Could not find your registered college.',
+                variant: 'destructive',
+            });
+            await auth.signOut(); // Log out user
+            setIsLoading(false);
+        }
       } else {
-        router.push('/');
+          toast({
+                title: 'Login failed',
+                description: 'User data not found.',
+                variant: 'destructive',
+            });
+            await auth.signOut(); // Log out user
+            setIsLoading(false);
       }
+
     } catch (error: any) {
       toast({
         title: 'Login failed',
@@ -56,7 +82,7 @@ export default function LoginPage() {
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Login</CardTitle>
           <CardDescription>
-            Enter your credentials to access the confession board.
+            Enter your credentials to access your college's confession board.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -87,15 +113,19 @@ export default function LoginPage() {
             </Button>
           </form>
         </CardContent>
-        <CardFooter className="flex justify-center text-sm">
-          <p>
-            Don't have an account?{' '}
-            <Link href="/signup" className="underline text-primary">
-              Sign up
-            </Link>
-          </p>
+        <CardFooter className="flex-col gap-2 text-sm">
+           <p>
+            Don't have an account?
+           </p>
+           <Button asChild variant="outline">
+                <Link href="/">
+                    Sign Up
+                </Link>
+           </Button>
         </CardFooter>
       </Card>
     </div>
   );
 }
+
+    
