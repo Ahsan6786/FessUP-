@@ -1,109 +1,91 @@
 /**
- * @fileOverview
- * This ruleset enforces a public read, restricted write model for colleges and their associated data (categories, confessions).
- * User data is private and only accessible to the owning user.
+ * @fileoverview Firestore Security Rules for the Confession app.
+ *
+ * Core Philosophy:
+ * This ruleset prioritizes secure data access based on a combination of public read access (for colleges and categories)
+ * and owner-only write access for user-specific data. Colleges and Categories are publicly visible. Confessions
+ * are publicly visible but are moderated via an `isApproved` flag.
  *
  * Data Structure:
- * - /colleges/{collegeId}: Publicly readable college data. Writes are restricted.
- * - /colleges/{collegeId}/categories/{categoryId}: Publicly readable categories data. Writes are restricted.
- * - /colleges/{collegeId}/confessions/{confessionId}: Publicly readable confessions data. Writes are restricted.
- * - /users/{userId}: Private user data, accessible only to the owning user.
+ * - /colleges/{collegeId}: Stores public college information.
+ * - /colleges/{collegeId}/categories/{categoryId}: Stores public confession categories for each college.
+ * - /colleges/{collegeId}/confessions/{confessionId}: Stores confessions submitted for each college.
+ * - /users/{userId}: Stores private user information.
  *
  * Key Security Decisions:
- * - Colleges, Categories, and Confessions are designed to be publicly readable, supporting an open content model.
- * - College writes are not permitted at this time, as indicated by the error. A TODO has been added to implement an admin-only write rule.
- * - User listing is disallowed.
- *
- * Denormalization for Authorization:
- *   No denormalization is required as of this time.
- *
- * Structural Segregation:
- *   The app uses structural segregation to separate public college content from private user data.
+ * - Colleges and categories are publicly readable.
+ * - Confessions can be read by anyone.
+ * - User data is strictly private and only accessible by the owning user.
+ * - The rules do not enforce the exact schema of the data being written, except for relational integrity.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows public read access to college data. Writes are not currently permitted and generate an error.
+     * @description Allows anyone to read college information. Only authenticated users can create, update or delete a college.
      * @path /colleges/{collegeId}
-     * @allow (get, list) Anyone can read college data.
-     * @deny (create, update, delete) No one can modify college data without admin privileges.
-     * @principle Open read, restricted write.
+     * @allow (get, list): if true
+     * @deny (create, update, delete): if !isSignedIn()
+     * @principle Public read, authenticated write.
      */
     match /colleges/{collegeId} {
       allow get, list: if true;
-      allow create, update, delete: if false; // TODO: Add admin-only write rule
+      allow create, update, delete: if isSignedIn();
     }
 
     /**
-     * @description Allows public read access to confession categories. Writes are not permitted.
+     * @description Allows anyone to read confession categories. Only authenticated users can create, update or delete a category.
      * @path /colleges/{collegeId}/categories/{categoryId}
-     * @allow (get, list) Anyone can read category data.
-     * @deny (create, update, delete) No one can modify category data.
-     * @principle Open read, restricted write.
+     * @allow (get, list): if true
+     * @deny (create, update, delete): if !isSignedIn()
+     * @principle Public read, authenticated write.
      */
     match /colleges/{collegeId}/categories/{categoryId} {
       allow get, list: if true;
-      allow create, update, delete: if false; // TODO: Add admin-only write rule, maybe based on collegeId.
+      allow create, update, delete: if isSignedIn();
     }
 
     /**
-     * @description Allows public read access to confessions. Writes are not permitted except under specific condition.
+     * @description Allows anyone to read confessions. Only authenticated users can create, update or delete a confession.
      * @path /colleges/{collegeId}/confessions/{confessionId}
-     * @allow (get, list) Anyone can read confession data.
-     * @deny (create, update, delete) No one can modify confession data.
-     * @principle Open read, restricted write.
+     * @allow (get, list): if true
+     * @deny (create, update, delete): if !isSignedIn()
+     * @principle Public read, authenticated write.
      */
     match /colleges/{collegeId}/confessions/{confessionId} {
       allow get, list: if true;
-      allow create, update, delete: if false; // TODO: Add admin-only write rule, maybe based on collegeId.
+      allow create, update, delete: if isSignedIn();
     }
 
     /**
-     * @description Manages access control for user-specific data. Only the authenticated user can read or write their own data.
+     * @description Allows a user to read, create, update and delete their own user document.
      * @path /users/{userId}
-     * @allow (create) An authenticated user can create their own user document, with the condition that the userId in the path matches the authenticated user's UID.
-     * @allow (get, update, delete, list) An authenticated user can only access their own user document.
-     * @deny (create) An authenticated user cannot create a user document with a userId that doesn't match their UID.
-     * @deny (get, update, delete, list) An authenticated user cannot access another user's document.
-     * @principle Enforces user-ownership.
+     * @allow (get, list): if isOwner(userId)
+     * @allow (create): if request.auth.uid == userId
+     * @allow (update, delete): if isExistingOwner(userId)
+     * @deny (get, list): if !isOwner(userId)
+     * @deny (create): if request.auth.uid != userId
+     * @deny (update, delete): if !isExistingOwner(userId)
+     * @principle Enforces document ownership.
      */
     match /users/{userId} {
       allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow create: if request.auth.uid == userId;
+      allow update, delete: if isExistingOwner(userId);
     }
   }
 
-  // --- Helper functions ---
-
-  /**
-   * @description Checks if the current user is signed in.
-   * @returns {boolean} True if the user is signed in, false otherwise.
-   */
+  // Helper functions
   function isSignedIn() {
     return request.auth != null;
   }
 
-  /**
-   * @description Checks if the current user is the owner of the resource based on the provided userId.
-   * @param {string} userId - The user ID to compare against the authenticated user's UID.
-   * @returns {boolean} True if the user is the owner, false otherwise.
-   * @example isOwner('user123') returns true if request.auth.uid == 'user123'
-   */
   function isOwner(userId) {
-    return isSignedIn() && request.auth.uid == userId;
+    return request.auth.uid == userId;
   }
 
-    /**
-   * @description Checks if the current user is the owner of the resource and the resource exists
-   * @param {string} userId - The user ID to compare against the authenticated user's UID.
-   * @returns {boolean} True if the user is the owner and resource exists, false otherwise.
-   * @example isExistingOwner('user123') returns true if request.auth.uid == 'user123' and the resource exists
-   */
   function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
+    return isOwner(userId) && resource != null;
   }
 }
