@@ -5,8 +5,11 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Ghost } from 'lucide-react';
-import { useFirestore, setDocumentNonBlocking } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { doc, setDoc } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+
 
 const colleges = [
   { id: 'mit-wpu', name: 'MIT-WPU' },
@@ -23,11 +26,21 @@ export default function CollegeSelectionPage() {
     if (!firestore) return;
 
     const collegeRef = doc(firestore, 'colleges', collegeId);
-    
-    // Create the college document if it doesn't exist, with contextual error handling
-    // The merge option is handled by default in the non-blocking helper.
-    setDocumentNonBlocking(collegeRef, { name: collegeName }, { merge: true });
+    const collegeData = { name: collegeName };
 
+    // Set the document, creating it if it doesn't exist.
+    // Chain a .catch() to handle permission errors gracefully.
+    setDoc(collegeRef, collegeData, { merge: true }).catch(error => {
+        errorEmitter.emit(
+          'permission-error',
+          new FirestorePermissionError({
+            path: collegeRef.path,
+            operation: 'write', 
+            requestResourceData: collegeData,
+          })
+        )
+      });
+      
     localStorage.setItem('selectedCollege', collegeId);
     router.push(`/college/${collegeId}`);
   };
