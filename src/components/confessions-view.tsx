@@ -1,9 +1,62 @@
 
-import { getGroupedConfessions } from '@/app/actions';
-import { ConfessionCard } from './confession-card';
+'use client';
 
-export async function ConfessionsView() {
-    const groupedConfessions = await getGroupedConfessions();
+import { useMemo } from 'react';
+import { useCategories, useConfessions } from '@/hooks/use-firestore';
+import { ConfessionCard } from './confession-card';
+import { Skeleton } from './ui/skeleton';
+import type { Category, Confession } from '@/lib/types';
+
+function ConfessionsSkeleton() {
+  return (
+    <div className="space-y-12">
+      {[1, 2].map((i) => (
+        <section key={i}>
+          <Skeleton className="h-10 w-1/4 mb-6 bg-muted" />
+          <div className="columns-1 md:columns-2 lg:columns-3 gap-6 space-y-6">
+            {[...Array(3)].map((_, j) => (
+              <Skeleton key={j} className="h-40 w-full bg-muted" />
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export function ConfessionsView() {
+    const { data: categories, isLoading: categoriesLoading } = useCategories();
+    const { data: confessions, isLoading: confessionsLoading } = useConfessions();
+
+    const groupedConfessions = useMemo(() => {
+        if (!categories || !confessions) return {};
+
+        const grouped: Record<string, { category: Category, confessions: Confession[] }> = {};
+
+        for (const category of categories) {
+            grouped[category.id] = {
+                category,
+                confessions: []
+            };
+        }
+
+        for (const confession of confessions) {
+            if (grouped[confession.categoryId]) {
+                grouped[confession.categoryId].confessions.push(confession);
+            }
+        }
+        
+        return Object.fromEntries(
+            Object.entries(grouped).filter(([_, value]) => value.confessions.length > 0)
+        );
+    }, [categories, confessions]);
+
+    const isLoading = categoriesLoading || confessionsLoading;
+
+    if (isLoading) {
+        return <ConfessionsSkeleton />;
+    }
+
     const categoriesWithConfessions = Object.values(groupedConfessions);
 
     if (categoriesWithConfessions.length === 0) {

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -12,27 +12,13 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { ConfessionForm } from './confession-form';
-import type { Category } from '@/lib/types';
-import { getCategories } from '@/app/actions';
+import { useCategories } from '@/hooks/use-firestore';
 import { PenSquare } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 
 export function ConfessButton() {
   const [open, setOpen] = useState(false);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (open) {
-      async function fetchCategories() {
-        setLoading(true);
-        const fetchedCategories = await getCategories();
-        setCategories(fetchedCategories);
-        setLoading(false);
-      }
-      fetchCategories();
-    }
-  }, [open]);
+  const { data: categories, isLoading } = useCategories({ fetchOnMount: open });
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -49,7 +35,7 @@ export function ConfessButton() {
             Your confession is completely anonymous. It will be reviewed before publishing.
           </DialogDescription>
         </DialogHeader>
-        {loading ? (
+        {isLoading || !categories ? (
           <div className="space-y-4 py-4">
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-10 w-full" />
