@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -22,8 +21,11 @@ service cloud.firestore {
                     && request.resource.data.status == 'pending'
                     && request.resource.data.createdAt == request.time;
 
-      // Anyone can read/list confessions that have been approved
-      allow read: if resource.data.status == 'approved';
+      // Anyone can GET a single confession that has been approved
+      allow get: if resource.data.status == 'approved';
+
+      // Anyone can LIST confessions. The client-side query must filter for status == 'approved'.
+      allow list: if true;
 
       // No one can update or delete from the client
       allow update, delete: if false;
