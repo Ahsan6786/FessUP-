@@ -5,11 +5,6 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Ghost } from 'lucide-react';
-import { useFirestore } from '@/firebase';
-import { doc, setDoc } from 'firebase/firestore';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
-
 
 const colleges = [
   { id: 'mit-wpu', name: 'MIT-WPU' },
@@ -20,27 +15,8 @@ const colleges = [
 
 export default function CollegeSelectionPage() {
   const router = useRouter();
-  const firestore = useFirestore();
 
-  const handleCollegeSelect = (collegeId: string, collegeName: string) => {
-    if (!firestore) return;
-
-    const collegeRef = doc(firestore, 'colleges', collegeId);
-    const collegeData = { name: collegeName };
-
-    // Set the document, creating it if it doesn't exist.
-    // Chain a .catch() to handle permission errors gracefully.
-    setDoc(collegeRef, collegeData, { merge: true }).catch(error => {
-        errorEmitter.emit(
-          'permission-error',
-          new FirestorePermissionError({
-            path: collegeRef.path,
-            operation: 'write', 
-            requestResourceData: collegeData,
-          })
-        )
-      });
-      
+  const handleCollegeSelect = (collegeId: string) => {
     localStorage.setItem('selectedCollege', collegeId);
     router.push(`/college/${collegeId}`);
   };
@@ -63,7 +39,7 @@ export default function CollegeSelectionPage() {
                 key={college.id}
                 variant="outline"
                 size="lg"
-                onClick={() => handleCollegeSelect(college.id, college.name)}
+                onClick={() => handleCollegeSelect(college.id)}
                 className="h-14 text-lg"
               >
                 {college.name}
