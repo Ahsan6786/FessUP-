@@ -9,7 +9,7 @@ import { Ghost } from 'lucide-react';
 const colleges = [
   { id: 'mit-wpu', name: 'MIT-WPU' },
   { id: 'symbiosis', name: 'Symbiosis' },
-  { id: 'modern', name: 'Modern College' },
+  { id: 'modern-college', name: 'Modern College' },
   { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth' },
 ];
 

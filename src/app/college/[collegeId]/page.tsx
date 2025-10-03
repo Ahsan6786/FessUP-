@@ -11,8 +11,10 @@ import {
   onSnapshot,
   Timestamp,
   doc,
+  addDoc,
+  deleteDoc,
 } from 'firebase/firestore';
-import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -139,12 +141,20 @@ export default function CollegeConfessionsPage() {
       return;
     }
 
-    const docRef = doc(firestore, 'colleges', collegeId, 'confessions', confessionId);
-    deleteDocumentNonBlocking(docRef);
-    toast({
-      title: 'Success!',
-      description: 'Your confession has been deleted.',
-    });
+    try {
+      const docRef = doc(firestore, 'colleges', collegeId, 'confessions', confessionId);
+      await deleteDoc(docRef);
+      toast({
+        title: 'Success!',
+        description: 'Your confession has been deleted.',
+      });
+    } catch(error) {
+       toast({
+        title: 'Error deleting confession',
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -178,20 +188,29 @@ export default function CollegeConfessionsPage() {
 
     if (!firestore || !collegeId) return;
 
-    addDocumentNonBlocking(collection(firestore, 'colleges', collegeId, 'confessions'), {
-      text: newConfession,
-      createdAt: serverTimestamp(),
-      authorId: user.uid,
-      categoryId: selectedCategory,
-    });
+    try {
+        await addDoc(collection(firestore, 'colleges', collegeId, 'confessions'), {
+        text: newConfession,
+        createdAt: serverTimestamp(),
+        authorId: user.uid,
+        categoryId: selectedCategory,
+      });
 
-    setNewConfession('');
-    setSelectedCategory('');
-    toast({
-      title: 'Success!',
-      description: 'Your confession has been posted.',
-    });
-    setIsSubmitting(false);
+      setNewConfession('');
+      setSelectedCategory('');
+      toast({
+        title: 'Success!',
+        description: 'Your confession has been posted.',
+      });
+    } catch(error) {
+       toast({
+        title: 'Error posting confession',
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    } finally {
+        setIsSubmitting(false);
+    }
   };
 
   const getCategoryName = (categoryId: string) => {
