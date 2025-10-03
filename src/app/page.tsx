@@ -1,12 +1,11 @@
 
 'use client';
 
-import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Ghost } from 'lucide-react';
-import { useUser } from '@/firebase';
+import Link from 'next/link';
 
 const colleges = [
   { id: 'mit-wpu', name: 'MIT-WPU' },
@@ -17,28 +16,12 @@ const colleges = [
 
 export default function CollegeSelectionPage() {
   const router = useRouter();
-  const { isUserLoading } = useUser();
-
-  useEffect(() => {
-    const storedCollege = localStorage.getItem('selectedCollege');
-    if (storedCollege) {
-      router.push(`/college/${storedCollege}`);
-    }
-  }, [router]);
 
   const handleCollegeSelect = (collegeId: string) => {
     localStorage.setItem('selectedCollege', collegeId);
     router.push(`/college/${collegeId}`);
   };
 
-  if (isUserLoading) {
-    return (
-        <div className="flex flex-col items-center justify-center min-h-screen">
-            <Ghost className="mx-auto h-16 w-16 text-primary animate-pulse" />
-            <p className="mt-4 text-lg text-muted-foreground">Loading...</p>
-        </div>
-    );
-  }
 
   return (
     <div className="container mx-auto flex min-h-[calc(100vh-80px)] items-center justify-center">

@@ -65,7 +65,7 @@ export default function Header() {
                <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                    <Button variant="outline">
-                      {getCollegeName(college)}
+                      {getCollegeName(college) || "Select College"}
                    </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align='end'>
