@@ -2,7 +2,7 @@
 "use server";
 
 import { z } from "zod";
-import { collection, addDoc, serverTimestamp, getDocs, query, where, orderBy, writeBatch } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, getDocs, query, where, orderBy, writeBatch, doc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { Category, Confession } from "@/lib/types";
 import { revalidatePath } from "next/cache";
@@ -57,7 +57,7 @@ export async function getCategories(): Promise<Category[]> {
                 { name: 'General' }
             ];
             defaultCategories.forEach(cat => {
-                const docRef = collection(db, "categories").doc();
+                const docRef = doc(collection(db, "categories"));
                 batch.set(docRef, cat);
             });
             await batch.commit();
