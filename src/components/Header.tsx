@@ -74,19 +74,20 @@ export default function Header() {
     <>
       <header className="bg-card border-b sticky top-0 z-50">
         <div className="container mx-auto flex justify-between items-center p-4">
-          <Link href={user && collegeId ? `/college/${collegeId}` : "/"} className="flex items-center gap-2 text-xl font-bold text-primary">
+          <Link href={user && collegeId ? `/college/${collegeId}` : "/"} className="flex items-center gap-2 text-lg sm:text-xl font-bold text-primary">
             <EyeOff />
-            <span>College Confessions</span>
+            <span className="hidden sm:inline">College Confessions</span>
+            <span className="sm:hidden">Confessions</span>
           </Link>
-          <nav className="flex items-center gap-4">
+          <nav className="flex items-center gap-2 sm:gap-4">
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setTheme(theme === "light" ? "dark" : "light")}
               aria-label="Toggle theme"
             >
-              <Sun className="h-6 w-6 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-              <Moon className="absolute h-6 w-6 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+              <Sun className="h-5 w-5 sm:h-6 sm:w-6 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+              <Moon className="absolute h-5 w-5 sm:h-6 sm:w-6 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
             </Button>
 
             {isUserLoading ? (

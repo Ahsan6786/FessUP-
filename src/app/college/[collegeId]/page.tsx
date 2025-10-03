@@ -17,6 +17,7 @@ import {
   increment,
   deleteDoc,
   runTransaction,
+  getDocs,
 } from 'firebase/firestore';
 import { useFirestore, useUser } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -398,7 +399,7 @@ export default function CollegeConfessionsPage() {
       
       <div className="space-y-6">
         {areCategoriesLoading ? (
-           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
+           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
@@ -406,7 +407,7 @@ export default function CollegeConfessionsPage() {
           </div>
         ) : (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 md:grid-cols-4 h-auto">
+            <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 h-auto">
               <TabsTrigger value="all">All</TabsTrigger>
               {categories.map((category) => (
                 <TabsTrigger key={category.id} value={category.id}>
@@ -437,7 +438,7 @@ export default function CollegeConfessionsPage() {
                             </p>
                             <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
                           </div>
-                            <div className="border-t mt-4 pt-4 flex items-center gap-6 text-muted-foreground">
+                            <div className="border-t mt-4 pt-4 flex items-center flex-wrap gap-x-6 gap-y-2 text-muted-foreground">
                                 <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleLike(confession.id)}>
                                     <Heart className={`w-4 h-4 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
                                     <span>{confession.likeCount || 0}</span>
@@ -481,5 +482,3 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
-
-    
