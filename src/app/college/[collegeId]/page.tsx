@@ -16,6 +16,7 @@ import {
   writeBatch,
   increment,
   deleteDoc,
+  runTransaction,
 } from 'firebase/firestore';
 import { useFirestore, useUser } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -64,9 +65,10 @@ interface Category {
   name: string;
 }
 
-interface UserBookmark {
+interface UserLike {
     id: string;
 }
+
 
 export default function CollegeConfessionsPage() {
   const params = useParams();
@@ -82,6 +84,7 @@ export default function CollegeConfessionsPage() {
   const [activeTab, setActiveTab] = useState('all');
   const [selectedConfessionForComments, setSelectedConfessionForComments] = useState<Confession | null>(null);
   const [userBookmarks, setUserBookmarks] = useState<string[]>([]);
+  const [userLikes, setUserLikes] = useState<string[]>([]);
 
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -151,11 +154,19 @@ export default function CollegeConfessionsPage() {
     );
 
     let unsubscribeBookmarks: () => void = () => {};
+    let unsubscribeLikes: () => void = () => {};
+
     if (user) {
         const bookmarksQuery = collection(firestore, 'users', user.uid, 'bookmarks');
         unsubscribeBookmarks = onSnapshot(bookmarksQuery, (snapshot) => {
-            const bookmarksData = snapshot.docs.map(doc => doc.id);
+            const bookmarksData = snapshot.docs.map(doc => doc.data().confessionId);
             setUserBookmarks(bookmarksData);
+        });
+
+        const likesQuery = collection(firestore, 'users', user.uid, 'likes');
+        unsubscribeLikes = onSnapshot(likesQuery, (snapshot) => {
+            const likesData = snapshot.docs.map(doc => doc.id);
+            setUserLikes(likesData);
         });
     }
 
@@ -164,6 +175,7 @@ export default function CollegeConfessionsPage() {
       unsubscribeCategories();
       unsubscribeConfessions();
       unsubscribeBookmarks();
+      unsubscribeLikes();
     };
   }, [firestore, collegeId, user]);
 
@@ -210,42 +222,70 @@ export default function CollegeConfessionsPage() {
 
   const handleLike = async (confessionId: string) => {
     if (!user || !firestore || !collegeId) {
-        toast({ title: 'Please log in', description: 'You need to be logged in to like a confession.', variant: 'destructive' });
-        return;
+      toast({ title: 'Please log in', description: 'You need to be logged in to like a confession.', variant: 'destructive' });
+      return;
     }
     const likeRef = doc(firestore, 'users', user.uid, 'likes', confessionId);
     const confessionRef = doc(firestore, 'colleges', collegeId, 'confessions', confessionId);
-    const likeSnap = await getDoc(likeRef);
-    
-    const batch = writeBatch(firestore);
 
-    if (likeSnap.exists()) {
-        batch.delete(likeRef);
-        batch.update(confessionRef, { likeCount: increment(-1) });
-    } else {
-        batch.set(likeRef, { confessionId, collegeId, createdAt: serverTimestamp() });
-        batch.update(confessionRef, { likeCount: increment(1) });
+    try {
+        await runTransaction(firestore, async (transaction) => {
+            const likeSnap = await transaction.get(likeRef);
+            const confessionSnap = await transaction.get(confessionRef);
+
+            if (!confessionSnap.exists()) {
+                throw "Confession does not exist!";
+            }
+
+            const currentLikeCount = confessionSnap.data().likeCount || 0;
+
+            if (likeSnap.exists()) {
+                // Unlike
+                transaction.delete(likeRef);
+                transaction.update(confessionRef, { likeCount: currentLikeCount - 1 });
+            } else {
+                // Like
+                transaction.set(likeRef, { confessionId, collegeId, createdAt: serverTimestamp() });
+                transaction.update(confessionRef, { likeCount: currentLikeCount + 1 });
+            }
+        });
+    } catch (error) {
+        console.error("Like transaction failed: ", error);
+        toast({
+            title: 'Error',
+            description: 'There was a problem updating the like count.',
+            variant: 'destructive',
+        });
     }
-    await batch.commit();
   };
+
 
   const handleBookmark = async (confession: Confession) => {
     if (!user || !firestore) {
         toast({ title: 'Please log in', description: 'You need to be logged in to bookmark a confession.', variant: 'destructive' });
         return;
     }
-    const bookmarkRef = doc(firestore, 'users', user.uid, 'bookmarks', confession.id);
     
-    if (userBookmarks.includes(confession.id)) {
-        await deleteDoc(bookmarkRef);
-        toast({ title: 'Bookmark removed' });
-    } else {
-        await addDoc(collection(firestore, 'users', user.uid, 'bookmarks'), {
-            confessionId: confession.id,
-            collegeId: collegeId,
-            createdAt: serverTimestamp()
-        });
-        toast({ title: 'Bookmarked!' });
+    // The bookmark ID is the same as the confession ID for simplicity
+    const bookmarkRef = doc(firestore, 'users', user.uid, 'bookmarks', confession.id);
+
+    try {
+        const bookmarkSnap = await getDoc(bookmarkRef);
+
+        if (bookmarkSnap.exists()) {
+            await deleteDoc(bookmarkRef);
+            toast({ title: 'Bookmark removed' });
+        } else {
+            await addDoc(collection(firestore, 'users', user.uid, 'bookmarks'), {
+                confessionId: confession.id,
+                collegeId: collegeId,
+                createdAt: serverTimestamp()
+            });
+            toast({ title: 'Bookmarked!' });
+        }
+    } catch (error) {
+        console.error("Error handling bookmark:", error);
+        toast({ title: 'Error', description: 'Could not update your bookmarks.', variant: 'destructive' });
     }
   };
 
@@ -400,7 +440,7 @@ export default function CollegeConfessionsPage() {
                           </div>
                             <div className="border-t mt-4 pt-4 flex items-center gap-6 text-muted-foreground">
                                 <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleLike(confession.id)}>
-                                    <Heart className="w-4 h-4" />
+                                    <Heart className={`w-4 h-4 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
                                     <span>{confession.likeCount || 0}</span>
                                 </Button>
                                 <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => setSelectedConfessionForComments(confession)}>
@@ -442,3 +482,5 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
+
+    
