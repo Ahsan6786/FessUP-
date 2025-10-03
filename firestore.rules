@@ -2,10 +2,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /confessions/{confessionId} {
-      allow read, create: if true;
-      allow delete: if request.auth == null 
-                    && resource.data.authorId == request.query.authorId;
-      allow update: if false;
+      // Anyone can read or create a confession.
+      allow read: if true;
+      allow create: if request.resource.data.authorId is string;
+
+      // Only the original author can delete their confession by providing
+      // the secret authorId as a query parameter in the request.
+      allow delete: if request.query.authorId == resource.data.authorId;
     }
   }
 }
