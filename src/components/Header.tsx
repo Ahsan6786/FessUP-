@@ -6,7 +6,7 @@ import { Button } from './ui/button';
 import { useUser, useAuth, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter, usePathname } from 'next/navigation';
-import { Ghost, LogOut, Moon, Sun } from 'lucide-react';
+import { EyeOff, LogOut, Moon, Sun } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -75,7 +75,7 @@ export default function Header() {
       <header className="bg-card border-b sticky top-0 z-50">
         <div className="container mx-auto flex justify-between items-center p-4">
           <Link href={user && collegeId ? `/college/${collegeId}` : "/"} className="flex items-center gap-2 text-xl font-bold text-primary">
-            <Ghost />
+            <EyeOff />
             <span>College Confessions</span>
           </Link>
           <nav className="flex items-center gap-4">
@@ -127,7 +127,7 @@ export default function Header() {
             <DialogHeader className="p-6">
               <DialogTitle asChild>
                 <CardHeader>
-                    <Ghost className="mx-auto h-12 w-12 text-primary" />
+                    <EyeOff className="mx-auto h-12 w-12 text-primary" />
                     <CardTitle className="mt-4 text-3xl font-bold">Enter the Board</CardTitle>
                 </CardHeader>
               </DialogTitle>
@@ -158,5 +158,3 @@ export default function Header() {
     </>
   );
 }
-
-    
