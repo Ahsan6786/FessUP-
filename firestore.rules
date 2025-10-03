@@ -23,7 +23,6 @@
  * @denormalization_for_authorization
  * - Confessions must have an `authorId` field to enforce owner-only writes.
  * - Bookmarks must have a `confessionId` and `collegeId` to prevent cross-college bookmarking.
- * - Likes must have a `confessionId` and `collegeId` to prevent cross-college liking.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -58,7 +57,8 @@ service cloud.firestore {
      * @path /colleges/{collegeId}/confessions/{confessionId}
      * @allow (get, list): if true (Publicly readable).
      * @allow (create): if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-     * @allow (update, delete): if isSignedIn() && isExistingOwner(resource.data.authorId);
+     * @allow (update): if isSignedIn() && isExistingOwner(resource.data.authorId);
+     * @allow (delete): if isSignedIn() && isExistingOwner(resource.data.authorId);
      * @deny (create): if request.resource.data.authorId != request.auth.uid;
      * @deny (update, delete): if !isSignedIn() || !isExistingOwner(resource.data.authorId);
      * @principle Public read, owner-only write access for confessions.
@@ -66,7 +66,8 @@ service cloud.firestore {
     match /colleges/{collegeId}/confessions/{confessionId} {
       allow get, list: if true;
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update: if isSignedIn() && isExistingOwner(resource.data.authorId);
+      // Updated rule: Like count can only increase
+      allow update: if isSignedIn() && isExistingOwner(resource.data.authorId) && (request.resource.data.likeCount >= resource.data.likeCount);
       allow delete: if isSignedIn() && isExistingOwner(resource.data.authorId);
     }
 
@@ -82,7 +83,7 @@ service cloud.firestore {
       */
     match /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId} {
         allow get, list: if true;
-        allow create: if isSignedIn();
+        allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
         allow update: if isSignedIn() && isExistingOwner(resource.data.authorId);
         allow delete: if isSignedIn() && isExistingOwner(resource.data.authorId);
     }
@@ -93,10 +94,10 @@ service cloud.firestore {
      * @allow (get): if isOwner(userId);
      * @allow (list): if false;
      * @allow (create): if isOwner(userId);
-     * @allow (update): if isOwner(userId) && isUserIdConsistent(userId);
+     * @allow (update): if isOwner(userId);
      * @allow (delete): if isOwner(userId);
      * @deny (create): if !isOwner(userId);
-     * @deny (update): if !isOwner(userId) || !isUserIdConsistent(userId);
+     * @deny (update): if !isOwner(userId);
      * @deny (delete): if !isOwner(userId);
      * @principle Enforces user-ownership for user profiles.
      */
@@ -104,7 +105,7 @@ service cloud.firestore {
       allow get: if isOwner(userId);
       allow list: if false;
       allow create: if isOwner(userId);
-      allow update: if isOwner(userId) && isUserIdConsistent(userId);
+      allow update: if isOwner(userId);
       allow delete: if isOwner(userId);
     }
 
@@ -112,17 +113,17 @@ service cloud.firestore {
      * @description Allows a user to manage their own bookmarks.
      * @path /users/{userId}/bookmarks/{bookmarkId}
      * @allow (get, list): if isOwner(userId);
-     * @allow (create): if isOwner(userId) && isValidBookmark(request.resource.data);
+     * @allow (create): if isOwner(userId) && request.resource.data.collegeId != null && request.resource.data.confessionId != null;
      * @allow (update): if isOwner(userId);
      * @allow (delete): if isOwner(userId);
-     * @deny (create): if !isOwner(userId) || !isValidBookmark(request.resource.data);
+     * @deny (create): if !isOwner(userId);
      * @deny (update): if !isOwner(userId);
      * @deny (delete): if !isOwner(userId);
      * @principle Enforces user-ownership for bookmarks.
      */
     match /users/{userId}/bookmarks/{bookmarkId} {
       allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId) && isValidBookmark(request.resource.data);
+      allow create: if isOwner(userId) && request.resource.data.collegeId != null && request.resource.data.confessionId != null;
       allow update: if isOwner(userId);
       allow delete: if isOwner(userId);
     }
@@ -131,17 +132,17 @@ service cloud.firestore {
      * @description Allows a user to manage their own likes.
      * @path /users/{userId}/likes/{likeId}
      * @allow (get, list): if isOwner(userId);
-     * @allow (create): if isOwner(userId) && isValidLike(request.resource.data);
+     * @allow (create): if isOwner(userId) && request.resource.data.collegeId != null && request.resource.data.confessionId != null;
      * @allow (update): if isOwner(userId);
      * @allow (delete): if isOwner(userId);
-     * @deny (create): if !isOwner(userId) || !isValidLike(request.resource.data);
+     * @deny (create): if !isOwner(userId);
      * @deny (update): if !isOwner(userId);
      * @deny (delete): if !isOwner(userId);
      * @principle Enforces user-ownership for likes.
      */
     match /users/{userId}/likes/{likeId} {
       allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId) && isValidLike(request.resource.data);
+      allow create: if isOwner(userId) && request.resource.data.collegeId != null && request.resource.data.confessionId != null;
       allow update: if isOwner(userId);
       allow delete: if isOwner(userId);
     }
@@ -158,17 +159,5 @@ service cloud.firestore {
 
     function isExistingOwner(authorId) {
         return isSignedIn() && request.auth.uid == authorId && resource != null;
-    }
-
-    function isValidBookmark(bookmark) {
-        return bookmark.collegeId is string && bookmark.confessionId is string;
-    }
-
-    function isValidLike(like) {
-        return like.confessionId is string && like.collegeId is string;
-    }
-
-    function isUserIdConsistent(userId) {
-        return request.resource.data.uid == userId;
     }
 }

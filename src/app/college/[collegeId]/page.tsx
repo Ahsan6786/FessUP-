@@ -237,17 +237,16 @@ export default function CollegeConfessionsPage() {
                 throw "Confession does not exist!";
             }
 
-            const currentLikeCount = confessionSnap.data().likeCount || 0;
+            const newLikeCount = (confessionSnap.data().likeCount || 0) + (likeSnap.exists() ? -1 : 1);
 
             if (likeSnap.exists()) {
                 // Unlike
                 transaction.delete(likeRef);
-                transaction.update(confessionRef, { likeCount: currentLikeCount - 1 });
             } else {
                 // Like
                 transaction.set(likeRef, { confessionId, collegeId, createdAt: serverTimestamp() });
-                transaction.update(confessionRef, { likeCount: currentLikeCount + 1 });
             }
+             transaction.update(confessionRef, { likeCount: newLikeCount });
         });
     } catch (error) {
         console.error("Like transaction failed: ", error);
@@ -266,14 +265,14 @@ export default function CollegeConfessionsPage() {
         return;
     }
     
-    // The bookmark ID is the same as the confession ID for simplicity
-    const bookmarkRef = doc(firestore, 'users', user.uid, 'bookmarks', confession.id);
+    // Find the bookmark document to delete it, since we don't know its ID
+    const bookmarksQuery = query(collection(firestore, 'users', user.uid, 'bookmarks'));
+    const bookmarksSnapshot = await getDocs(bookmarksQuery);
+    const existingBookmarkDoc = bookmarksSnapshot.docs.find(doc => doc.data().confessionId === confession.id);
 
     try {
-        const bookmarkSnap = await getDoc(bookmarkRef);
-
-        if (bookmarkSnap.exists()) {
-            await deleteDoc(bookmarkRef);
+        if (existingBookmarkDoc) {
+            await deleteDoc(existingBookmarkDoc.ref);
             toast({ title: 'Bookmark removed' });
         } else {
             await addDoc(collection(firestore, 'users', user.uid, 'bookmarks'), {
