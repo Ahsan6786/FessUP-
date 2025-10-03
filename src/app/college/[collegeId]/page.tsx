@@ -29,9 +29,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Plus } from 'lucide-react';
 
 
 interface Confession {
@@ -58,6 +69,7 @@ export default function CollegeConfessionsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [areCategoriesLoading, setAreCategoriesLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('all');
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -190,6 +202,7 @@ export default function CollegeConfessionsPage() {
 
       setNewConfession('');
       setSelectedCategory('');
+      setIsFormOpen(false); // Close dialog on success
       toast({
         title: 'Published!',
         description: 'Your confession is now live!',
@@ -221,50 +234,82 @@ export default function CollegeConfessionsPage() {
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-8">
-      {isUserLoading ? (
-         <div className="mb-8">
-          <Skeleton className="h-48 w-full rounded-lg" />
-         </div>
-      ) : user ? (
-        <Card className="mb-8 shadow-lg">
-          <CardHeader>
-            <CardTitle className="text-3xl font-bold text-center text-primary">Share Your Secret</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="category">Category</Label>
-                <Select onValueChange={setSelectedCategory} value={selectedCategory} disabled={noCategoriesExist || areCategoriesLoading}>
-                  <SelectTrigger id="category">
-                    <SelectValue placeholder={areCategoriesLoading ? "Loading categories..." : (noCategoriesExist ? "No categories available" : "Select a category")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((category) => (
-                      <SelectItem key={category.id} value={category.id}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {noCategoriesExist && (
-                  <p className="text-xs text-muted-foreground">No categories found. They may need to be created in the database.</p>
-                )}
-              </div>
-              <Textarea
-                value={newConfession}
-                onChange={(e) => setNewConfession(e.target.value)}
-                placeholder="I need to confess that..."
-                rows={4}
-                required
-                className="rounded-lg"
-              />
-              <Button type="submit" disabled={isSubmitting || noCategoriesExist} className="w-full rounded-lg bg-primary hover:bg-primary/90 text-white font-bold py-3">
-                {isSubmitting ? 'Submitting...' : 'Confess Anonymously'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      ) : (
+      <div className="mb-8 flex justify-between items-center">
+        <h2 className="text-2xl font-bold tracking-tight text-foreground">
+          Recent Confessions
+        </h2>
+        {isUserLoading ? (
+            <Skeleton className="h-10 w-40 rounded-lg" />
+        ) : user ? (
+          <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+            <DialogTrigger asChild>
+                <Button>
+                    <Plus className="mr-2 h-4 w-4" /> New Confession
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+                 <form onSubmit={handleSubmit}>
+                    <DialogHeader>
+                        <DialogTitle>Share Your Secret</DialogTitle>
+                        <DialogDescription>
+                            Your confession will be posted anonymously. Make it count.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="category" className="text-left">
+                            Category
+                          </Label>
+                          <Select onValueChange={setSelectedCategory} value={selectedCategory} disabled={noCategoriesExist || areCategoriesLoading}>
+                            <SelectTrigger id="category">
+                              <SelectValue placeholder={areCategoriesLoading ? "Loading categories..." : (noCategoriesExist ? "No categories available" : "Select a category")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {categories.map((category) => (
+                                <SelectItem key={category.id} value={category.id}>
+                                  {category.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {noCategoriesExist && (
+                            <p className="text-xs text-muted-foreground">No categories found. They may need to be created in the database.</p>
+                          )}
+                        </div>
+                        <div className="space-y-2">
+                           <Label htmlFor="confession-text" className="text-left">
+                            Confession
+                          </Label>
+                          <Textarea
+                            id="confession-text"
+                            value={newConfession}
+                            onChange={(e) => setNewConfession(e.target.value)}
+                            placeholder="I need to confess that..."
+                            rows={6}
+                            required
+                            className="rounded-lg"
+                          />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button type="button" variant="secondary">Cancel</Button>
+                        </DialogClose>
+                        <Button type="submit" disabled={isSubmitting || noCategoriesExist}>
+                          {isSubmitting ? 'Submitting...' : 'Confess Anonymously'}
+                        </Button>
+                    </DialogFooter>
+                 </form>
+            </DialogContent>
+          </Dialog>
+        ) : (
+            <Button asChild>
+              <Link href="/login">Login to Post</Link>
+            </Button>
+        )}
+      </div>
+
+      {!user && (
          <Card className="mb-8 text-center">
             <CardHeader>
                 <CardTitle>Want to post a confession?</CardTitle>
@@ -279,10 +324,6 @@ export default function CollegeConfessionsPage() {
       )}
       
       <div className="space-y-6">
-        <h2 className="text-2xl font-bold tracking-tight text-foreground mb-4">
-          Recent Confessions
-        </h2>
-
         {areCategoriesLoading ? (
            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
             <Skeleton className="h-10 w-full" />
@@ -342,5 +383,3 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
-
-    
