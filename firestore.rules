@@ -2,25 +2,21 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // By default, deny all reads and writes
-    match /{document=**} {
-      allow read, write: if false;
-    }
-
-    // Allow anyone to read categories.
-    // Allow anyone to create new categories. This is needed for the app to seed the initial categories.
+    // Allow anyone to read the list of categories.
+    // In a real app, you might restrict write access to admins.
     match /categories/{categoryId} {
-      allow read, create: if true;
+      allow read: if true;
+      allow write: if false; // For now, no one can change categories
     }
 
-    // Allow anyone to create a new confession, but only if its status is "pending".
-    // This prevents users from self-approving their confessions.
+    // Allow anyone to create a new confession.
+    // Only allow reading a confession if its status is 'approved'.
     match /confessions/{confessionId} {
-      allow create: if request.resource.data.status == 'pending';
+      allow create: if true;
+      allow read: if resource.data.status == 'approved';
 
-      // Allow anyone to read confessions that have been approved.
-      allow get, list: if resource.data.status == 'approved';
+      // Do not allow updates or deletes from the client for now.
+      allow update, delete: if false;
     }
   }
 }
