@@ -1,6 +1,6 @@
 
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getFirestore, deleteDoc as firestoreDeleteDoc, doc, Firestore } from "firebase/firestore";
+import { getFirestore, Firestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -26,18 +26,19 @@ async function deleteDoc(db: Firestore, collectionPath: string, docId: string) {
     
     const projectId = firebaseConfig.projectId;
     const database = '(default)';
-    const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${database}/documents/${collectionPath}/${docId}?authorId=${confession.authorId}`;
+    const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${database}/documents/${collectionPath}/${docId}?currentDocument.authorId=${confession.authorId}`;
 
     // We can't use Firebase Auth tokens on the client securely, so we rely on security rules
     // which is why we don't pass an Authorization header.
     const res = await fetch(url, { method: 'DELETE' });
 
     if (!res.ok) {
-        const error = await res.json();
+        const errorText = await res.text();
+        console.error("Firestore API Error:", errorText);
+        const error = JSON.parse(errorText);
         throw new Error(error.error.message || 'Failed to delete document');
     }
 
-    // Since we're bypassing the SDK, we'll just return a resolved promise.
     return Promise.resolve();
 }
 

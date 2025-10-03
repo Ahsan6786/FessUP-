@@ -9,10 +9,9 @@ import {
   orderBy,
   onSnapshot,
   Timestamp,
-  deleteDoc,
   doc,
 } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { db, deleteDoc } from '@/lib/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -94,7 +93,7 @@ export default function Home() {
     }
 
     try {
-        await deleteDoc(doc(db, 'confessions', confessionId));
+        await deleteDoc(db, 'confessions', confessionId);
         
         // Remove from local storage
         const updatedAuthored = authoredConfessions.filter(c => c.docId !== confessionId);
