@@ -10,7 +10,6 @@ import {
   Timestamp,
   doc,
   getDocs,
-  writeBatch,
 } from 'firebase/firestore';
 import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -70,38 +69,6 @@ export default function Home() {
   useEffect(() => {
     if (!firestore) return;
 
-    const seedCategories = async () => {
-      const categoriesCollection = collection(firestore, 'categories');
-      const snapshot = await getDocs(categoriesCollection);
-      if (snapshot.empty) {
-        console.log('No categories found. Seeding default categories...');
-        const batch = writeBatch(firestore);
-        const defaultCategories = [
-          { name: 'General', description: 'Confessions that don\'t fit other categories.' },
-          { name: 'Students', description: 'Confessions from or about students.' },
-          { name: 'Teachers', description: 'Confessions from or about teachers.' },
-          { name: 'Loved Ones', description: 'Confessions about partners, crushes, and loved ones.' }
-        ];
-        defaultCategories.forEach(category => {
-          const docRef = doc(categoriesCollection);
-          batch.set(docRef, { ...category, createdAt: serverTimestamp() });
-        });
-        try {
-          await batch.commit();
-          toast({ title: 'Success', description: 'Default categories have been created.' });
-        } catch (error) {
-          console.error('Error seeding categories:', error);
-          toast({
-            title: 'Error',
-            description: 'Could not automatically create categories. An admin may need to create them manually.',
-            variant: 'destructive',
-          });
-        }
-      }
-    };
-    
-    seedCategories();
-
     setAreCategoriesLoading(true);
     const categoriesQuery = query(collection(firestore, 'categories'), orderBy('name', 'asc'));
     const unsubscribeCategories = onSnapshot(categoriesQuery,
@@ -114,7 +81,7 @@ export default function Home() {
         console.error('Error fetching categories:', error);
         toast({
           title: 'Error',
-          description: 'Could not fetch categories. Please ensure they are created in the database.',
+          description: 'Could not fetch categories. An admin may need to create them in the database.',
           variant: 'destructive',
         });
         setAreCategoriesLoading(false);
@@ -209,7 +176,8 @@ export default function Home() {
         title: 'Success!',
         description: 'Your confession has been posted.',
       });
-    } catch (error) {
+    } catch (error)
+    {
       console.error('Error adding document: ', error);
       toast({
         title: 'Error',
