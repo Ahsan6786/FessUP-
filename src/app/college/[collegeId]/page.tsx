@@ -10,9 +10,7 @@ import {
   orderBy,
   onSnapshot,
   Timestamp,
-  doc,
   addDoc,
-  deleteDoc,
 } from 'firebase/firestore';
 import { useFirestore, useUser } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,19 +19,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import {
   Select,
   SelectContent,
@@ -133,31 +119,6 @@ export default function CollegeConfessionsPage() {
       unsubscribeConfessions();
     };
   }, [firestore, toast, collegeId]);
-
-  const handleDelete = async (confessionId: string) => {
-    if (!firestore || !user || !collegeId) return;
-
-    const confessionToDelete = confessions.find(c => c.id === confessionId);
-    if (confessionToDelete?.authorId !== user.uid) {
-      toast({ title: "Error", description: "You can only delete your own confessions.", variant: "destructive" });
-      return;
-    }
-
-    try {
-      const docRef = doc(firestore, 'colleges', collegeId, 'confessions', confessionId);
-      await deleteDoc(docRef);
-      toast({
-        title: 'Success!',
-        description: 'Your confession has been deleted.',
-      });
-    } catch(error) {
-       toast({
-        title: 'Error deleting confession',
-        description: (error as Error).message,
-        variant: 'destructive',
-      });
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -350,34 +311,6 @@ export default function CollegeConfessionsPage() {
                             <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
                           </div>
                         </CardContent>
-                        {user && user.uid === confession.authorId && (
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="absolute top-2 right-2 h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
-                                aria-label="Delete confession"
-                              >
-                                <Trash2 className="h-4 w-4 text-destructive" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  This action cannot be undone. This will permanently delete your confession.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleDelete(confession.id)}>
-                                  Delete
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        )}
                       </Card>
                     ))
                   ) : (
