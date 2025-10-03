@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -33,7 +34,7 @@ export default function LoginPage() {
     try {
       await signInWithEmailAndPassword(auth, email, password);
       toast({ title: 'Login successful!' });
-      router.push('/');
+      router.push('/confessions');
     } catch (error: any) {
       toast({
         title: 'Login failed',
@@ -50,7 +51,7 @@ export default function LoginPage() {
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Login</CardTitle>
           <CardDescription>
-            This is anonymous. We only need login to personalize your environment and keep track of your own confessions.
+            Enter your credentials to access the confession board.
           </CardDescription>
         </CardHeader>
         <CardContent>

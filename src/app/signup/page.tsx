@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -33,7 +34,7 @@ export default function SignupPage() {
     try {
       await createUserWithEmailAndPassword(auth, email, password);
       toast({ title: 'Account created successfully!' });
-      router.push('/');
+      router.push('/confessions');
     } catch (error: any) {
       toast({
         title: 'Signup failed',
@@ -50,7 +51,7 @@ export default function SignupPage() {
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Sign Up</CardTitle>
           <CardDescription>
-            This is anonymous. We only need login to personalize your environment and keep track of your own confessions.
+            Create an anonymous account to join the conversation.
           </CardDescription>
         </CardHeader>
         <CardContent>

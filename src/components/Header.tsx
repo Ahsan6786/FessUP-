@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -30,9 +31,14 @@ export default function Header() {
           {isUserLoading ? (
             <div className="h-10 w-24 bg-muted rounded-md animate-pulse" />
           ) : user ? (
-            <Button onClick={handleLogout} variant="ghost">
-              Logout
-            </Button>
+            <div className="flex items-center gap-4">
+               <Button asChild variant="outline">
+                <Link href="/confessions">View Confessions</Link>
+              </Button>
+              <Button onClick={handleLogout} variant="ghost">
+                Logout
+              </Button>
+            </div>
           ) : (
             <div className="flex gap-2">
               <Button asChild variant="ghost">
