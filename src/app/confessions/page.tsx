@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   collection,
   serverTimestamp,
@@ -69,12 +70,23 @@ export default function ConfessionsPage() {
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
+  const router = useRouter();
+  const [collegeId, setCollegeId] = useState<string | null>(null);
+
+   useEffect(() => {
+    const storedCollege = localStorage.getItem('selectedCollege');
+    if (!storedCollege) {
+      router.push('/');
+    } else {
+      setCollegeId(storedCollege);
+    }
+  }, [router]);
 
   useEffect(() => {
-    if (!firestore) return;
+    if (!firestore || !collegeId) return;
 
     setAreCategoriesLoading(true);
-    const categoriesQuery = query(collection(firestore, 'categories'), orderBy('name', 'asc'));
+    const categoriesQuery = query(collection(firestore, 'colleges', collegeId, 'categories'), orderBy('name', 'asc'));
     const unsubscribeCategories = onSnapshot(categoriesQuery,
       (snapshot) => {
         const categoriesData: Category[] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Category));
@@ -85,7 +97,7 @@ export default function ConfessionsPage() {
         console.error('Error fetching categories:', error);
         toast({
           title: 'Error',
-          description: 'Could not fetch categories. An admin may need to create them in the database.',
+          description: 'Could not fetch categories. An admin may need to create them in the database for this college.',
           variant: 'destructive',
         });
         setAreCategoriesLoading(false);
@@ -93,7 +105,7 @@ export default function ConfessionsPage() {
     );
 
     setIsLoading(true);
-    const confessionsQuery = query(collection(firestore, 'confessions'), orderBy('createdAt', 'desc'));
+    const confessionsQuery = query(collection(firestore, 'colleges', collegeId, 'confessions'), orderBy('createdAt', 'desc'));
     const unsubscribeConfessions = onSnapshot(
       confessionsQuery,
       (querySnapshot) => {
@@ -116,10 +128,10 @@ export default function ConfessionsPage() {
       unsubscribeCategories();
       unsubscribeConfessions();
     };
-  }, [firestore, toast]);
+  }, [firestore, toast, collegeId]);
 
   const handleDelete = async (confessionId: string) => {
-    if (!firestore || !user) return;
+    if (!firestore || !user || !collegeId) return;
 
     const confessionToDelete = confessions.find(c => c.id === confessionId);
     if (confessionToDelete?.authorId !== user.uid) {
@@ -127,7 +139,7 @@ export default function ConfessionsPage() {
       return;
     }
 
-    const docRef = doc(firestore, 'confessions', confessionId);
+    const docRef = doc(firestore, 'colleges', collegeId, 'confessions', confessionId);
     deleteDocumentNonBlocking(docRef);
     toast({
       title: 'Success!',
@@ -164,9 +176,9 @@ export default function ConfessionsPage() {
 
     setIsSubmitting(true);
 
-    if (!firestore) return;
+    if (!firestore || !collegeId) return;
 
-    addDocumentNonBlocking(collection(firestore, 'confessions'), {
+    addDocumentNonBlocking(collection(firestore, 'colleges', collegeId, 'confessions'), {
       text: newConfession,
       createdAt: serverTimestamp(),
       authorId: user.uid,
@@ -195,7 +207,7 @@ export default function ConfessionsPage() {
 
   const noCategoriesExist = !areCategoriesLoading && categories.length === 0;
 
-  if (isUserLoading) {
+  if (isUserLoading || !collegeId) {
     return (
        <div className="container mx-auto max-w-2xl px-4 py-8 space-y-8">
           <Skeleton className="h-48 w-full rounded-lg" />
@@ -251,7 +263,7 @@ export default function ConfessionsPage() {
                 </SelectContent>
               </Select>
               {noCategoriesExist && (
-                <p className="text-xs text-muted-foreground">No categories found. An admin needs to create them in the Firebase console.</p>
+                <p className="text-xs text-muted-foreground">No categories found. An admin needs to create them for this college in Firebase.</p>
               )}
             </div>
             <Textarea

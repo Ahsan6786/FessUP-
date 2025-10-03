@@ -6,24 +6,54 @@ import { Button } from './ui/button';
 import { useUser, useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
-import { Ghost } from 'lucide-react';
+import { Ghost, LogOut } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { useEffect, useState } from 'react';
+
 
 export default function Header() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const router = useRouter();
+  const [college, setCollege] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCollege(localStorage.getItem('selectedCollege'));
+  }, [user]);
 
   const handleLogout = async () => {
     if (auth) {
       await signOut(auth);
+      localStorage.removeItem('selectedCollege');
       router.push('/');
     }
   };
 
+  const handleChangeCollege = () => {
+    localStorage.removeItem('selectedCollege');
+    router.push('/');
+  }
+
+  const getCollegeName = (id: string | null) => {
+    if (!id) return '';
+    if (id === 'mit-wpu') return 'MIT-WPU';
+    if (id === 'symbiosis') return 'Symbiosis';
+    if (id === 'modern') return 'Modern College';
+    if (id === 'bharatiya-vidyapeeth') return 'Bharatiya Vidyapeeth';
+    return '';
+  }
+
   return (
     <header className="bg-card border-b">
       <div className="container mx-auto flex justify-between items-center p-4">
-        <Link href="/" className="flex items-center gap-2 text-xl font-bold text-primary">
+        <Link href={user ? "/confessions" : "/"} className="flex items-center gap-2 text-xl font-bold text-primary">
           <Ghost />
           <span>MITWPU Confessions</span>
         </Link>
@@ -32,9 +62,24 @@ export default function Header() {
             <div className="h-10 w-24 bg-muted rounded-md animate-pulse" />
           ) : user ? (
             <div className="flex items-center gap-4">
-              <Button onClick={handleLogout} variant="ghost">
-                Logout
-              </Button>
+               <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                   <Button variant="outline">
+                      {getCollegeName(college)}
+                   </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align='end'>
+                  <DropdownMenuLabel>Signed in as {user.email}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleChangeCollege}>
+                    Change College
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleLogout} className='text-destructive'>
+                    <LogOut className='mr-2 h-4 w-4' />
+                    Logout
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           ) : (
             <div className="flex gap-2">

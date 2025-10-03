@@ -1,31 +1,80 @@
 
-import { Button } from '@/components/ui/button';
-import Link from 'next/link';
-import { Ghost } from 'lucide-react';
+'use client';
 
-export default function LandingPage() {
-  return (
-    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-80px)] text-center px-4">
-      <div className="max-w-2xl">
-        <Ghost className="mx-auto h-16 w-16 text-primary" />
-        <h1 className="text-4xl md:text-5xl font-bold tracking-tight mt-4">
-          Welcome to MITWPU Confessions
-        </h1>
-        <p className="mt-4 text-lg text-muted-foreground">
-          A safe and anonymous space to share your thoughts, secrets, and stories with the MIT-WPU community. Your identity is always protected.
-        </p>
-        <div className="mt-8 flex justify-center gap-4">
-          <Button asChild size="lg">
-            <Link href="/login">Login</Link>
-          </Button>
-          <Button asChild size="lg" variant="secondary">
-            <Link href="/signup">Sign Up</Link>
-          </Button>
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Ghost } from 'lucide-react';
+import { useUser } from '@/firebase';
+
+const colleges = [
+  { id: 'mit-wpu', name: 'MIT-WPU' },
+  { id: 'symbiosis', name: 'Symbiosis' },
+  { id: 'modern', name: 'Modern College' },
+  { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth' },
+];
+
+export default function CollegeSelectionPage() {
+  const router = useRouter();
+  const { user, isUserLoading } = useUser();
+  const [selectedCollege, setSelectedCollege] = useState<string | null>(null);
+
+  useEffect(() => {
+    const storedCollege = localStorage.getItem('selectedCollege');
+    if (storedCollege) {
+      setSelectedCollege(storedCollege);
+      // If college is selected and user is logged in, redirect to confessions
+      if (user) {
+        router.push(`/confessions`);
+      }
+    }
+  }, [user, router]);
+
+  const handleCollegeSelect = (collegeId: string) => {
+    localStorage.setItem('selectedCollege', collegeId);
+    if (user) {
+      router.push('/confessions');
+    } else {
+      router.push('/login');
+    }
+  };
+
+  if (isUserLoading || selectedCollege) {
+    return (
+        <div className="flex flex-col items-center justify-center min-h-screen">
+            <Ghost className="mx-auto h-16 w-16 text-primary animate-pulse" />
+            <p className="mt-4 text-lg text-muted-foreground">Loading...</p>
         </div>
-      </div>
-       <footer className="absolute bottom-4 text-sm text-muted-foreground">
-          Built with ❤️ for the students of MIT-WPU.
-      </footer>
+    );
+  }
+
+  return (
+    <div className="container mx-auto flex min-h-[calc(100vh-80px)] items-center justify-center">
+      <Card className="w-full max-w-md text-center shadow-xl">
+        <CardHeader>
+          <Ghost className="mx-auto h-12 w-12 text-primary" />
+          <CardTitle className="mt-4 text-3xl font-bold">Welcome!</CardTitle>
+          <CardDescription className="text-md pt-2">
+            Please select your college to enter the confession board.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {colleges.map((college) => (
+              <Button
+                key={college.id}
+                variant="outline"
+                size="lg"
+                onClick={() => handleCollegeSelect(college.id)}
+                className="h-14 text-lg"
+              >
+                {college.name}
+              </Button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

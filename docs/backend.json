@@ -1,36 +1,27 @@
+
 {
   "entities": {
     "User": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a user of the MITWPU Confessions app. User data is limited to information required for personalization and environment management, with a strong emphasis on anonymity.",
+      "description": "Represents a user of the app.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the user entity."
-        },
-        "username": {
-          "type": "string",
-          "description": "Username chosen by the user for personalization purposes."
-        },
-        "email": {
-          "type": "string",
-          "description": "Email address of the user, used for account recovery and optional communication.",
-          "format": "email"
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the user account was created.",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "email": { "type": "string", "format": "email" }
       },
-      "required": [
-        "id",
-        "username",
-        "email",
-        "createdAt"
-      ]
+      "required": ["id", "email"]
+    },
+    "College": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "College",
+      "type": "object",
+      "description": "Represents a college.",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" }
+      },
+      "required": ["id", "name"]
     },
     "Confession": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -38,141 +29,63 @@
       "type": "object",
       "description": "Represents a confession submitted by a user.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the confession entity."
-        },
-        "categoryId": {
-          "type": "string",
-          "description": "Reference to Category. (Relationship: Category 1:N Confession)"
-        },
-        "content": {
-          "type": "string",
-          "description": "The actual text content of the confession."
-        },
-        "submissionDate": {
-          "type": "string",
-          "description": "Date and time when the confession was submitted.",
-          "format": "date-time"
-        },
-        "isApproved": {
-          "type": "boolean",
-          "description": "Indicates whether the confession has been approved by a moderator."
-        }
+        "id": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "content": { "type": "string" },
+        "submissionDate": { "type": "string", "format": "date-time" },
+        "isApproved": { "type": "boolean" }
       },
-      "required": [
-        "id",
-        "categoryId",
-        "content",
-        "submissionDate",
-        "isApproved"
-      ]
+      "required": ["id", "categoryId", "content", "submissionDate"]
     },
     "Category": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Category",
       "type": "object",
-      "description": "Represents a category for confessions (e.g., 'Students', 'Teachers', 'Loved Ones').",
+      "description": "Represents a category for confessions.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the category entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "The name of the category."
-        },
-        "description": {
-          "type": "string",
-          "description": "A description of the category."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the category was created.",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "name": { "type": "string" }
       },
-      "required": [
-        "id",
-        "name",
-        "description",
-        "createdAt"
-      ]
+      "required": ["id", "name"]
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
+    "providers": ["password", "anonymous"]
   },
   "firestore": {
     "structure": [
       {
-        "path": "/categories/{categoryId}",
+        "path": "/colleges/{collegeId}",
+        "definition": {
+          "entityName": "College",
+          "schema": { "$ref": "#/backend/entities/College" },
+          "description": "Stores college information."
+        }
+      },
+      {
+        "path": "/colleges/{collegeId}/categories/{categoryId}",
         "definition": {
           "entityName": "Category",
-          "schema": {
-            "$ref": "#/backend/entities/Category"
-          },
-          "description": "Stores confession categories. Enables admins to manage categories.",
-          "params": [
-            {
-              "name": "categoryId",
-              "description": "Unique identifier for the category."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/Category" },
+          "description": "Stores confession categories for a specific college."
         }
       },
       {
-        "path": "/confessions/{confessionId}",
+        "path": "/colleges/{collegeId}/confessions/{confessionId}",
         "definition": {
           "entityName": "Confession",
-          "schema": {
-            "$ref": "#/backend/entities/Confession"
-          },
-          "description": "Stores confessions. The `isApproved` field allows filtering confessions that are approved.",
-          "params": [
-            {
-              "name": "confessionId",
-              "description": "Unique identifier for the confession."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/roles_admin/{userId}",
-        "definition": {
-          "entityName": "AdminRole",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
-          "description": "A document exists if the user is an admin. Used to control moderation privileges.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "Unique identifier for the admin user."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/Confession" },
+          "description": "Stores confessions for a specific college."
         }
       },
       {
         "path": "/users/{userId}",
         "definition": {
           "entityName": "User",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
-          "description": "Stores user information for personalization. Data is limited to maintain anonymity.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "Unique identifier for the user."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/User" },
+          "description": "Stores user information."
         }
       }
-    ],
-    "reasoning": "The Firestore structure is designed to support the MITWPU Confessions app, focusing on anonymity, ease of moderation, and scalability. The structure prioritizes Authorization Independence by avoiding hierarchical dependencies, ensures Clarity of Intent with explicit naming, and adheres to DBAC principles by using `request.auth.uid` for authentication.  \n\n*   `/categories`: Stores confession categories with metadata. Enables simple listing of categories.\n*   `/confessions`: Stores confessions. The `isApproved` field allows for filtering confessions that are approved by a moderator.\n*   `/roles_admin/{uid}`:  A document exists if the user is an admin. This is used to control moderation privileges. The existence of a document is checked, not its content.\n*   `/users/{userId}`: Stores basic user information. This collection can be used for future personalization, but is not directly related to confession data to maintain anonymity.\n\nThis structure enables efficient querying and simplifies security rules. Specifically, segregation of data based on access needs, as well as denormalization of authorization context, is avoided, which promotes better performance and security."
+    ]
   }
 }
