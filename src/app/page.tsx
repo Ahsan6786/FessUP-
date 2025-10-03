@@ -55,20 +55,13 @@ interface Category {
   name: string;
 }
 
-const DEFAULT_CATEGORIES = [
-    { name: 'General', description: 'Confessions that don\'t fit into other categories.' },
-    { name: 'Students', description: 'Confessions related to student life.' },
-    { name: 'Teachers', description: 'Confessions about teachers and faculty.' },
-    { name: 'Loved Ones', description: 'Confessions about romantic interests and crushes.' },
-];
-
-
 export default function Home() {
   const [confessions, setConfessions] = useState<Confession[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [newConfession, setNewConfession] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
+  const [areCategoriesLoading, setAreCategoriesLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -77,45 +70,21 @@ export default function Home() {
   useEffect(() => {
     if (!firestore) return;
 
-    const seedCategories = async () => {
-        const categoriesCollection = collection(firestore, 'categories');
-        const snapshot = await getDocs(categoriesCollection);
-        if (snapshot.empty) {
-            console.log("No categories found, seeding database...");
-            const batch = writeBatch(firestore);
-            DEFAULT_CATEGORIES.forEach(category => {
-                const docRef = doc(categoriesCollection);
-                batch.set(docRef, { 
-                    name: category.name,
-                    description: category.description,
-                    createdAt: serverTimestamp()
-                });
-            });
-            try {
-                await batch.commit();
-                 toast({ title: "Welcome!", description: "Initial categories have been created." });
-            } catch (error) {
-                console.error("Error seeding categories:", error);
-                toast({ title: "Error", description: "Could not initialize categories.", variant: "destructive" });
-            }
-        }
-    };
-    
-    seedCategories();
-
     const categoriesQuery = query(collection(firestore, 'categories'), orderBy('name', 'asc'));
     const unsubscribeCategories = onSnapshot(categoriesQuery, 
       (snapshot) => {
         const categoriesData: Category[] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Category));
         setCategories(categoriesData);
+        setAreCategoriesLoading(false);
       },
       (error) => {
         console.error('Error fetching categories:', error);
         toast({
           title: 'Error',
-          description: 'Could not fetch categories.',
+          description: 'Could not fetch categories. Ensure they exist in the database.',
           variant: 'destructive',
         });
+        setAreCategoriesLoading(false);
       }
     );
 
@@ -223,6 +192,8 @@ export default function Home() {
     return categories.find(cat => cat.id === categoryId)?.name || 'General';
   }
 
+  const noCategoriesExist = !areCategoriesLoading && categories.length === 0;
+
   return (
     <div className="container mx-auto max-w-2xl px-4 py-8">
       <Card className="mb-8 shadow-lg">
@@ -234,22 +205,21 @@ export default function Home() {
             <form onSubmit={handleSubmit} className="space-y-4">
                <div className="space-y-2">
                 <Label htmlFor="category">Category</Label>
-                <Select onValueChange={setSelectedCategory} value={selectedCategory}>
+                <Select onValueChange={setSelectedCategory} value={selectedCategory} disabled={noCategoriesExist || areCategoriesLoading}>
                   <SelectTrigger id="category">
-                    <SelectValue placeholder="Select a category" />
+                    <SelectValue placeholder={areCategoriesLoading ? "Loading categories..." : "Select a category"} />
                   </SelectTrigger>
                   <SelectContent>
-                    {categories.length === 0 ? (
-                      <SelectItem value="loading" disabled>Loading categories...</SelectItem>
-                    ) : (
-                      categories.map((category) => (
-                        <SelectItem key={category.id} value={category.id}>
-                          {category.name}
-                        </SelectItem>
-                      ))
-                    )}
+                    {categories.map((category) => (
+                      <SelectItem key={category.id} value={category.id}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
+                {noCategoriesExist && (
+                    <p className="text-xs text-muted-foreground">An admin needs to create categories in the database first.</p>
+                )}
               </div>
               <Textarea
                 value={newConfession}
@@ -259,7 +229,7 @@ export default function Home() {
                 required
                 className="rounded-lg"
               />
-              <Button type="submit" disabled={isSubmitting} className="w-full rounded-lg bg-primary hover:bg-primary/90 text-white font-bold py-3">
+              <Button type="submit" disabled={isSubmitting || noCategoriesExist} className="w-full rounded-lg bg-primary hover:bg-primary/90 text-white font-bold py-3">
                 {isSubmitting ? 'Submitting...' : 'Confess Anonymously'}
               </Button>
             </form>
