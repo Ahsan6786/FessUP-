@@ -53,9 +53,9 @@ export default function Header() {
   return (
     <header className="bg-card border-b">
       <div className="container mx-auto flex justify-between items-center p-4">
-        <Link href={user ? "/confessions" : "/"} className="flex items-center gap-2 text-xl font-bold text-primary">
+        <Link href={user && college ? `/college/${college}` : "/"} className="flex items-center gap-2 text-xl font-bold text-primary">
           <Ghost />
-          <span>MITWPU Confessions</span>
+          <span>College Confessions</span>
         </Link>
         <nav>
           {isUserLoading ? (

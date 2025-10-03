@@ -34,7 +34,12 @@ export default function LoginPage() {
     try {
       await signInWithEmailAndPassword(auth, email, password);
       toast({ title: 'Login successful!' });
-      router.push('/confessions');
+      const collegeId = localStorage.getItem('selectedCollege');
+      if (collegeId) {
+        router.push(`/college/${collegeId}`);
+      } else {
+        router.push('/');
+      }
     } catch (error: any) {
       toast({
         title: 'Login failed',

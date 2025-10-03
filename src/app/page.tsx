@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,30 +17,21 @@ const colleges = [
 
 export default function CollegeSelectionPage() {
   const router = useRouter();
-  const { user, isUserLoading } = useUser();
-  const [selectedCollege, setSelectedCollege] = useState<string | null>(null);
+  const { isUserLoading } = useUser();
 
   useEffect(() => {
     const storedCollege = localStorage.getItem('selectedCollege');
     if (storedCollege) {
-      setSelectedCollege(storedCollege);
-      // If college is selected and user is logged in, redirect to confessions
-      if (user) {
-        router.push(`/confessions`);
-      }
+      router.push(`/college/${storedCollege}`);
     }
-  }, [user, router]);
+  }, [router]);
 
   const handleCollegeSelect = (collegeId: string) => {
     localStorage.setItem('selectedCollege', collegeId);
-    if (user) {
-      router.push('/confessions');
-    } else {
-      router.push('/login');
-    }
+    router.push(`/college/${collegeId}`);
   };
 
-  if (isUserLoading || selectedCollege) {
+  if (isUserLoading) {
     return (
         <div className="flex flex-col items-center justify-center min-h-screen">
             <Ghost className="mx-auto h-16 w-16 text-primary animate-pulse" />

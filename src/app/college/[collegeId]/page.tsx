@@ -11,7 +11,6 @@ import {
   onSnapshot,
   Timestamp,
   doc,
-  getDocs,
 } from 'firebase/firestore';
 import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -58,7 +57,8 @@ interface Category {
   name: string;
 }
 
-export default function ConfessionsPage() {
+export default function CollegeConfessionsPage({ params }: { params: { collegeId: string } }) {
+  const { collegeId } = params;
   const [confessions, setConfessions] = useState<Confession[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [newConfession, setNewConfession] = useState('');
@@ -71,16 +71,15 @@ export default function ConfessionsPage() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const [collegeId, setCollegeId] = useState<string | null>(null);
 
    useEffect(() => {
     const storedCollege = localStorage.getItem('selectedCollege');
-    if (!storedCollege) {
+    if (!storedCollege || storedCollege !== collegeId) {
+      // If no college is stored, or it doesn't match the URL, redirect to selection
+      localStorage.removeItem('selectedCollege');
       router.push('/');
-    } else {
-      setCollegeId(storedCollege);
     }
-  }, [router]);
+  }, [collegeId, router]);
 
   useEffect(() => {
     if (!firestore || !collegeId) return;
@@ -207,7 +206,7 @@ export default function ConfessionsPage() {
 
   const noCategoriesExist = !areCategoriesLoading && categories.length === 0;
 
-  if (isUserLoading || !collegeId) {
+  if (isUserLoading) {
     return (
        <div className="container mx-auto max-w-2xl px-4 py-8 space-y-8">
           <Skeleton className="h-48 w-full rounded-lg" />
