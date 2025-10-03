@@ -38,6 +38,7 @@ interface Confession {
   createdAt: Timestamp;
   authorId: string;
   categoryId: string;
+  status?: string;
 }
 
 interface Category {
@@ -64,7 +65,6 @@ export default function CollegeConfessionsPage() {
    useEffect(() => {
     const storedCollege = localStorage.getItem('selectedCollege');
     if (!storedCollege || storedCollege !== collegeId) {
-      // If no college is stored, or it doesn't match the URL, redirect to selection
       localStorage.removeItem('selectedCollege');
       router.push('/');
     }
@@ -74,7 +74,6 @@ export default function CollegeConfessionsPage() {
     if (!firestore) return;
 
     setAreCategoriesLoading(true);
-    // Fetch categories from the top-level 'categories' collection
     const categoriesQuery = query(collection(firestore, 'categories'), orderBy('name', 'asc'));
     const unsubscribeCategories = onSnapshot(categoriesQuery,
       (snapshot) => {
@@ -100,7 +99,7 @@ export default function CollegeConfessionsPage() {
       confessionsQuery,
       (querySnapshot) => {
         const confessionsData: Confession[] = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Confession));
-        setConfessions(confessionsData);
+        setConfessions(confessionsData.filter(c => c.status === 'approved'));
         setIsLoading(false);
       },
       (error) => {
@@ -157,15 +156,17 @@ export default function CollegeConfessionsPage() {
         createdAt: serverTimestamp(),
         authorId: user.uid,
         categoryId: selectedCategory,
+        status: 'pending', // Add status to match security rules
       });
 
       setNewConfession('');
       setSelectedCategory('');
       toast({
         title: 'Success!',
-        description: 'Your confession has been posted.',
+        description: 'Your confession has been submitted for approval.',
       });
     } catch(error) {
+       console.error("Error posting confession:", error);
        toast({
         title: 'Error posting confession',
         description: (error as Error).message,
@@ -189,79 +190,64 @@ export default function CollegeConfessionsPage() {
 
   const noCategoriesExist = !areCategoriesLoading && categories.length === 0;
 
-  if (isUserLoading) {
-    return (
-       <div className="container mx-auto max-w-2xl px-4 py-8 space-y-8">
+  return (
+    <div className="container mx-auto max-w-2xl px-4 py-8">
+      {isUserLoading ? (
+         <div className="mb-8">
           <Skeleton className="h-48 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full" />
-          <div className="space-y-4">
-            <Skeleton className="h-24 w-full rounded-lg" />
-            <Skeleton className="h-24 w-full rounded-lg" />
-            <Skeleton className="h-24 w-full rounded-lg" />
-          </div>
-       </div>
-    )
-  }
-
-  if (!user) {
-      return (
-      <div className="container flex items-center justify-center py-12 text-center">
-          <Card className="w-full max-w-sm">
+         </div>
+      ) : user ? (
+        <Card className="mb-8 shadow-lg">
+          <CardHeader>
+            <CardTitle className="text-3xl font-bold text-center text-primary">Share Your Secret</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="category">Category</Label>
+                <Select onValueChange={setSelectedCategory} value={selectedCategory} disabled={noCategoriesExist || areCategoriesLoading}>
+                  <SelectTrigger id="category">
+                    <SelectValue placeholder={areCategoriesLoading ? "Loading categories..." : (noCategoriesExist ? "No categories available" : "Select a category")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((category) => (
+                      <SelectItem key={category.id} value={category.id}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {noCategoriesExist && (
+                  <p className="text-xs text-muted-foreground">No categories found. They may need to be created in the database.</p>
+                )}
+              </div>
+              <Textarea
+                value={newConfession}
+                onChange={(e) => setNewConfession(e.target.value)}
+                placeholder="I need to confess that..."
+                rows={4}
+                required
+                className="rounded-lg"
+              />
+              <Button type="submit" disabled={isSubmitting || noCategoriesExist} className="w-full rounded-lg bg-primary hover:bg-primary/90 text-white font-bold py-3">
+                {isSubmitting ? 'Submitting...' : 'Confess Anonymously'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      ) : (
+         <Card className="mb-8 text-center">
             <CardHeader>
-                <CardTitle>Please Login</CardTitle>
-                <CardDescription>You need to be logged in to view or post confessions.</CardDescription>
+                <CardTitle>Want to post a confession?</CardTitle>
+                <CardDescription>You need to be logged in to share your own secrets.</CardDescription>
             </CardHeader>
             <CardContent>
                  <Button asChild>
-                  <Link href="/login">Login</Link>
+                  <Link href="/login">Login to Post</Link>
                 </Button>
             </CardContent>
           </Card>
-      </div>
-      )
-  }
-
-
-  return (
-    <div className="container mx-auto max-w-2xl px-4 py-8">
-      <Card className="mb-8 shadow-lg">
-        <CardHeader>
-          <CardTitle className="text-3xl font-bold text-center text-primary">Share Your Secret</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="category">Category</Label>
-              <Select onValueChange={setSelectedCategory} value={selectedCategory} disabled={noCategoriesExist || areCategoriesLoading}>
-                <SelectTrigger id="category">
-                  <SelectValue placeholder={areCategoriesLoading ? "Loading categories..." : (noCategoriesExist ? "No categories available" : "Select a category")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((category) => (
-                    <SelectItem key={category.id} value={category.id}>
-                      {category.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {noCategoriesExist && (
-                <p className="text-xs text-muted-foreground">No categories found. They may need to be created in the database.</p>
-              )}
-            </div>
-            <Textarea
-              value={newConfession}
-              onChange={(e) => setNewConfession(e.target.value)}
-              placeholder="I need to confess that..."
-              rows={4}
-              required
-              className="rounded-lg"
-            />
-            <Button type="submit" disabled={isSubmitting || noCategoriesExist} className="w-full rounded-lg bg-primary hover:bg-primary/90 text-white font-bold py-3">
-              {isSubmitting ? 'Submitting...' : 'Confess Anonymously'}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+      )}
       
       <div className="space-y-6">
         <h2 className="text-2xl font-bold tracking-tight text-foreground mb-4">
@@ -327,3 +313,5 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
+
+    
