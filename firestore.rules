@@ -8,6 +8,7 @@
  * - Listing of user documents is disallowed for privacy.
  * - Colleges and Categories are publicly readable.
  * - Confessions can be created by any logged-in user in any college.
+ * - Like and comment functionality is not currently implemented in the data model, and thus will be secured open for prototyping.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -65,6 +66,33 @@ service cloud.firestore {
       allow create: if isOwner(userId);
       allow update: if false;
       allow delete: if false;
+    }
+
+    /**
+     * @description Allows any operation on likes subcollection for confession
+     * @path /colleges/{collegeId}/confessions/{confessionId}/likes/{likeId}
+     * @allow (get, list, create, update, delete)
+     */
+    match /colleges/{collegeId}/confessions/{confessionId}/likes/{likeId} {
+      allow get, list, create, update, delete: if true;
+    }
+
+    /**
+     * @description Allows any operation on comments subcollection for confession
+     * @path /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}
+     * @allow (get, list, create, update, delete)
+     */
+    match /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId} {
+      allow get, list, create, update, delete: if true;
+    }
+
+    /**
+     * @description Allows any operation on bookmark subcollection for confession
+     * @path /colleges/{collegeId}/confessions/{confessionId}/bookmark/{bookmarkId}
+     * @allow (get, list, create, update, delete)
+     */
+    match /colleges/{collegeId}/confessions/{confessionId}/bookmark/{bookmarkId} {
+      allow get, list, create, update, delete: if true;
     }
   }
 

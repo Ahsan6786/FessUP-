@@ -13,6 +13,9 @@ import {
   addDoc,
   doc,
   getDoc,
+  writeBatch,
+  increment,
+  deleteDoc,
 } from 'firebase/firestore';
 import { useFirestore, useUser } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -42,7 +45,8 @@ import {
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus } from 'lucide-react';
+import { Plus, Heart, MessageCircle, Bookmark } from 'lucide-react';
+import { CommentSheet } from '@/components/CommentSheet';
 
 
 interface Confession {
@@ -52,11 +56,16 @@ interface Confession {
   authorId: string;
   categoryId: string;
   status?: string;
+  likeCount?: number;
 }
 
 interface Category {
   id: string;
   name: string;
+}
+
+interface UserBookmark {
+    id: string;
 }
 
 export default function CollegeConfessionsPage() {
@@ -71,6 +80,9 @@ export default function CollegeConfessionsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('all');
+  const [selectedConfessionForComments, setSelectedConfessionForComments] = useState<Confession | null>(null);
+  const [userBookmarks, setUserBookmarks] = useState<string[]>([]);
+
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
@@ -80,8 +92,7 @@ export default function CollegeConfessionsPage() {
     if (isUserLoading || !firestore) return;
 
     if (!user) {
-        // If user is not logged in, redirect them away from any college page.
-        router.push('/');
+        // Allow non-logged in users to view, but they can't post/interact
         return;
     }
 
@@ -92,18 +103,13 @@ export default function CollegeConfessionsPage() {
         if (userDocSnap.exists()) {
             const userData = userDocSnap.data();
             if (userData.collegeId && userData.collegeId !== collegeId) {
-                // If user has a collegeId and it doesn't match the URL, redirect them.
                 toast({
                     title: 'Redirecting...',
                     description: `You can only view confessions for your registered college.`,
                 });
                 router.push(`/college/${userData.collegeId}`);
-            } else if (!userData.collegeId) {
-                // This case is unlikely if signup is done correctly, but as a fallback.
-                router.push('/');
             }
         } else {
-            // If user document doesn't exist, they shouldn't be here.
             router.push('/');
         }
     };
@@ -124,11 +130,6 @@ export default function CollegeConfessionsPage() {
       },
       (error) => {
         console.error('Error fetching categories:', error);
-        toast({
-          title: 'Error',
-          description: 'Could not fetch categories. They may need to be created in the database.',
-          variant: 'destructive',
-        });
         setAreCategoriesLoading(false);
       }
     );
@@ -145,45 +146,39 @@ export default function CollegeConfessionsPage() {
       },
       (error) => {
         console.error('Error fetching confessions:', error);
-        toast({
-          title: 'Error',
-          description: 'Could not fetch confessions.',
-          variant: 'destructive',
-        });
         setIsLoading(false);
       }
     );
 
+    let unsubscribeBookmarks: () => void = () => {};
+    if (user) {
+        const bookmarksQuery = collection(firestore, 'users', user.uid, 'bookmarks');
+        unsubscribeBookmarks = onSnapshot(bookmarksQuery, (snapshot) => {
+            const bookmarksData = snapshot.docs.map(doc => doc.id);
+            setUserBookmarks(bookmarksData);
+        });
+    }
+
+
     return () => {
       unsubscribeCategories();
       unsubscribeConfessions();
+      unsubscribeBookmarks();
     };
-  }, [firestore, toast, collegeId]);
+  }, [firestore, collegeId, user]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      toast({
-        title: 'Not logged in',
-        description: 'You must be logged in to post a confession.',
-        variant: 'destructive',
-      });
+      toast({ title: 'Not logged in', description: 'You must be logged in to post a confession.', variant: 'destructive' });
       return;
     }
     if (newConfession.trim().length < 10) {
-      toast({
-        title: 'Too short!',
-        description: 'Confession must be at least 10 characters long.',
-        variant: 'destructive',
-      });
+      toast({ title: 'Too short!', description: 'Confession must be at least 10 characters long.', variant: 'destructive' });
       return;
     }
     if (!selectedCategory) {
-      toast({
-        title: 'No category selected',
-        description: 'Please select a category for your confession.',
-        variant: 'destructive',
-      });
+      toast({ title: 'No category selected', description: 'Please select a category for your confession.', variant: 'destructive' });
       return;
     }
 
@@ -193,31 +188,67 @@ export default function CollegeConfessionsPage() {
 
     try {
         await addDoc(collection(firestore, 'colleges', collegeId, 'confessions'), {
-        text: newConfession,
-        createdAt: serverTimestamp(),
-        authorId: user.uid,
-        categoryId: selectedCategory,
-        status: 'approved',
-      });
+            text: newConfession,
+            createdAt: serverTimestamp(),
+            authorId: user.uid,
+            categoryId: selectedCategory,
+            status: 'approved',
+            likeCount: 0,
+        });
 
       setNewConfession('');
       setSelectedCategory('');
-      setIsFormOpen(false); // Close dialog on success
-      toast({
-        title: 'Published!',
-        description: 'Your confession is now live!',
-      });
+      setIsFormOpen(false);
+      toast({ title: 'Published!', description: 'Your confession is now live!' });
     } catch(error) {
        console.error("Error posting confession:", error);
-       toast({
-        title: 'Error posting confession',
-        description: (error as Error).message,
-        variant: 'destructive',
-      });
+       toast({ title: 'Error posting confession', description: (error as Error).message, variant: 'destructive' });
     } finally {
         setIsSubmitting(false);
     }
   };
+
+  const handleLike = async (confessionId: string) => {
+    if (!user || !firestore || !collegeId) {
+        toast({ title: 'Please log in', description: 'You need to be logged in to like a confession.', variant: 'destructive' });
+        return;
+    }
+    const likeRef = doc(firestore, 'users', user.uid, 'likes', confessionId);
+    const confessionRef = doc(firestore, 'colleges', collegeId, 'confessions', confessionId);
+    const likeSnap = await getDoc(likeRef);
+    
+    const batch = writeBatch(firestore);
+
+    if (likeSnap.exists()) {
+        batch.delete(likeRef);
+        batch.update(confessionRef, { likeCount: increment(-1) });
+    } else {
+        batch.set(likeRef, { confessionId, collegeId, createdAt: serverTimestamp() });
+        batch.update(confessionRef, { likeCount: increment(1) });
+    }
+    await batch.commit();
+  };
+
+  const handleBookmark = async (confession: Confession) => {
+    if (!user || !firestore) {
+        toast({ title: 'Please log in', description: 'You need to be logged in to bookmark a confession.', variant: 'destructive' });
+        return;
+    }
+    const bookmarkRef = doc(firestore, 'users', user.uid, 'bookmarks', confession.id);
+    
+    if (userBookmarks.includes(confession.id)) {
+        await deleteDoc(bookmarkRef);
+        toast({ title: 'Bookmark removed' });
+    } else {
+        await addDoc(collection(firestore, 'users', user.uid, 'bookmarks'), {
+            confessionId: confession.id,
+            collegeId: collegeId,
+            createdAt: serverTimestamp()
+        });
+        toast({ title: 'Bookmarked!' });
+    }
+  };
+
 
   const getCategoryName = (categoryId: string) => {
     return categories.find(cat => cat.id === categoryId)?.name || 'General';
@@ -345,9 +376,9 @@ export default function CollegeConfessionsPage() {
              <TabsContent value={activeTab} className="mt-6 space-y-6">
                  {isLoading ? (
                     <div className="space-y-4">
-                      <Skeleton className="h-24 w-full rounded-lg" />
-                      <Skeleton className="h-24 w-full rounded-lg" />
-                      <Skeleton className="h-24 w-full rounded-lg" />
+                      <Skeleton className="h-32 w-full rounded-lg" />
+                      <Skeleton className="h-32 w-full rounded-lg" />
+                      <Skeleton className="h-32 w-full rounded-lg" />
                     </div>
                   ) : filteredConfessions.length > 0 ? (
                     filteredConfessions.map((confession) => (
@@ -359,13 +390,25 @@ export default function CollegeConfessionsPage() {
                           <div className="flex justify-between items-center mt-4">
                             <p className="text-xs text-muted-foreground">
                               {confession.createdAt
-                                ? formatDistanceToNow(confession.createdAt.toDate(), {
-                                  addSuffix: true,
-                                })
+                                ? formatDistanceToNow(confession.createdAt.toDate(), { addSuffix: true })
                                 : 'just now'}
                             </p>
                             <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
                           </div>
+                            <div className="border-t mt-4 pt-4 flex items-center gap-6 text-muted-foreground">
+                                <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleLike(confession.id)}>
+                                    <Heart className="w-4 h-4" />
+                                    <span>{confession.likeCount || 0}</span>
+                                </Button>
+                                <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => setSelectedConfessionForComments(confession)}>
+                                    <MessageCircle className="w-4 h-4" />
+                                    <span>Comment</span>
+                                </Button>
+                                <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleBookmark(confession)}>
+                                    <Bookmark className={`w-4 h-4 ${userBookmarks.includes(confession.id) ? 'fill-current text-primary' : ''}`} />
+                                    <span>Bookmark</span>
+                                </Button>
+                            </div>
                         </CardContent>
                       </Card>
                     ))
@@ -380,6 +423,19 @@ export default function CollegeConfessionsPage() {
           </Tabs>
         )}
       </div>
+
+       {selectedConfessionForComments && (
+        <CommentSheet
+          confession={selectedConfessionForComments}
+          collegeId={collegeId}
+          open={!!selectedConfessionForComments}
+          onOpenChange={(isOpen) => {
+            if (!isOpen) {
+              setSelectedConfessionForComments(null);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

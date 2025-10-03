@@ -35,7 +35,8 @@
         "content": { "type": "string" },
         "submissionDate": { "type": "string", "format": "date-time" },
         "isApproved": { "type": "boolean" },
-        "authorId": { "type": "string" }
+        "authorId": { "type": "string" },
+        "likeCount": { "type": "number" }
       },
       "required": ["id", "categoryId", "content", "submissionDate", "authorId"]
     },
@@ -49,6 +50,44 @@
         "name": { "type": "string" }
       },
       "required": ["id", "name"]
+    },
+    "Comment": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "Comment",
+        "type": "object",
+        "description": "A comment on a confession.",
+        "properties": {
+            "id": { "type": "string" },
+            "text": { "type": "string" },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "authorId": { "type": "string" }
+        },
+        "required": ["id", "text", "createdAt", "authorId"]
+    },
+    "Bookmark": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "Bookmark",
+        "type": "object",
+        "description": "A user's bookmarked confession.",
+        "properties": {
+            "id": { "type": "string" },
+            "confessionId": { "type": "string" },
+            "collegeId": { "type": "string" },
+            "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["id", "confessionId", "collegeId", "createdAt"]
+    },
+     "Like": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "Like",
+        "type": "object",
+        "description": "Represents a user's like on a confession.",
+        "properties": {
+            "confessionId": { "type": "string" },
+            "collegeId": { "type": "string" },
+            "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["confessionId", "collegeId", "createdAt"]
     }
   },
   "auth": {
@@ -80,6 +119,14 @@
           "description": "Stores confessions for a specific college."
         }
       },
+       {
+        "path": "/colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}",
+        "definition": {
+          "entityName": "Comment",
+          "schema": { "$ref": "#/backend/entities/Comment" },
+          "description": "Stores comments for a specific confession."
+        }
+      },
       {
         "path": "/users/{userId}",
         "definition": {
@@ -87,9 +134,24 @@
           "schema": { "$ref": "#/backend/entities/User" },
           "description": "Stores user information, including their registered college."
         }
+      },
+      {
+        "path": "/users/{userId}/bookmarks/{bookmarkId}",
+        "definition": {
+            "entityName": "Bookmark",
+            "schema": { "$ref": "#/backend/entities/Bookmark" },
+            "description": "Stores a user's bookmarked confessions."
+        }
+      },
+      {
+        "path": "/users/{userId}/likes/{likeId}",
+        "definition": {
+            "entityName": "Like",
+            "schema": { "$ref": "#/backend/entities/Like" },
+            "description": "Tracks which confessions a user has liked."
+        }
       }
     ]
   }
 }
-
     
