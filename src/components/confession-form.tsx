@@ -1,8 +1,8 @@
 
 "use client";
 
-import { useFormState, useFormStatus } from 'react-dom';
-import { useEffect, useRef } from 'react';
+import { useActionState, useEffect, useRef } from 'react';
+import { useFormStatus } from 'react-dom';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -32,7 +32,7 @@ function SubmitButton() {
 }
 
 export function ConfessionForm({ categories, onFormSubmit }: { categories: Category[]; onFormSubmit: () => void }) {
-  const [state, formAction] = useFormState(submitConfession, initialState);
+  const [state, formAction] = useActionState(submitConfession, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
 
