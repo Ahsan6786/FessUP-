@@ -1,135 +1,124 @@
 /**
- * @fileoverview Firestore Security Rules for MITWPU Confessions App
+ * @fileoverview Firestore Security Rules for the MITWPU Confessions app.
  *
  * Core Philosophy:
- * This ruleset prioritizes a balance between open access for public content (confessions, categories) and strict control over user and admin data. It leans towards a more permissive data structure in order to facilitate rapid development and data model iteration.
+ * This ruleset prioritizes a simple, secure data access model.
+ * It enforces strict ownership for user-specific data and allows public read access for confessions,
+ * with owner-only access for creating, updating, and deleting them.  Admin roles are managed via a separate collection.
  *
  * Data Structure:
- * - /categories/{categoryId}: Public list of confession categories.
- * - /confessions/{confessionId}: Public list of confessions, filtered by 'isApproved' status in the app.
- * - /roles_admin/{userId}:  Existence of a document indicates admin status.
- * - /users/{userId}: Stores basic user information; access is restricted to the owning user.
+ * - /categories/{categoryId}: Stores confession categories. Publicly readable.
+ * - /confessions/{confessionId}: Stores confessions. Publicly readable, but only the owner can modify or delete.
+ * - /roles_admin/{userId}: Indicates admin status.  Presence of document grants admin privileges.
+ * - /users/{userId}: Stores user profiles. Owner-only access.
  *
  * Key Security Decisions:
- * - Public read access to categories and confessions to encourage engagement.
- * - Admin role managed by document existence in `/roles_admin/{userId}`.
- * - Strict user-ownership model for `/users/{userId}`.
- * - Listing of users is denied to protect privacy.
+ * - Confessions are publicly readable to encourage community participation.
+ * - Only the user who created a confession can modify or delete it.
+ * - Listing of user documents is disallowed to protect user privacy.
+ * - Data validation is limited to authorization-critical fields to allow for rapid iteration.
  *
  * Denormalization for Authorization:
- * - Admin status is checked by verifying the existence of a document in `/roles_admin/{userId}`.
+ * - Confessions require an 'authorId' field that matches the user's UID to enforce ownership.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to the categories collection. Allows public read access.
+     * @description Allows read-only access to confession categories.
      * @path /categories/{categoryId}
-     * @allow get, list: Allows any user to read category data.
-     * @allow create: Denies category creation.
-     * @allow update: Denies category updates.
-     * @allow delete: Denies category deletion.
-     * @deny create: if true;
-     * @deny update: if true;
-     * @deny delete: if true;
-     * @principle Allows public read access to categories for ease of discovery.
+     * @allow (get, list): Any user can read category information.
+     * @deny (create, update, delete): No one can create, update, or delete categories through client-side rules.  These operations should be handled via trusted server environments.
+     * @principle Allows public read access to categories.
      */
     match /categories/{categoryId} {
       allow get, list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow create, update, delete: if false;
     }
 
     /**
-     * @description Controls access to the confessions collection. Allows public read access.
+     * @description Allows public read access to confessions, but restricts creation, modification, and deletion to the author.
      * @path /confessions/{confessionId}
-     * @allow get, list: Allows any user to read confession data.
-     * @allow create: Denies confession creation through security rules; create operations are expected to occur via a trusted backend.
-     * @allow update: Denies confession updates through security rules; update operations are expected to occur via a trusted backend.
-     * @allow delete: Denies confession deletion through security rules; delete operations are expected to occur via a trusted backend.
-     * @deny create: if true;
-     * @deny update: if true;
-     * @deny delete: if true;
-     * @principle Allows public read access to confessions for open consumption, with moderation handled separately.
+     * @allow (get, list): Any user can read confessions.
+     * @allow (create): The user can create a confession if the authorId matches their UID.
+     * @allow (update, delete): The user can update/delete a confession if they are the author.
+     * @deny (create): The user cannot create a confession if the authorId does not match their UID.
+     * @deny (update, delete): The user cannot update/delete a confession if they are not the author, or if the document doesn't exist.
+     * @principle Allows public read with owner-only writes; enforces document ownership for writes.
      */
     match /confessions/{confessionId} {
       allow get, list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
+      allow update, delete: if isExistingOwner(resource.data.authorId);
     }
 
-    /**
-     * @description Controls access to the admin roles collection. Determines admin status by document existence.
-     * @path /roles_admin/{userId}
-     * @allow get: Allows admins to check if other users are admins.
-     * @allow list: Denied to prevent unauthorized enumeration of admins.
-     * @allow create: Allows ONLY an existing admin to grant admin status.
-     * @allow update: Allows ONLY an existing admin to modify admin status.
-     * @allow delete: Allows ONLY an existing admin to revoke admin status.
-     * @allow get: if isAdmin();
-     * @allow create: if isAdmin();
-     * @allow update: if isAdmin();
-     * @allow delete: if isAdmin();
-     * @deny list: if true;
-     * @principle Manages admin privileges based on document existence, controlled by existing admins.
-     */
+   /**
+    * @description Allows admins to be read/written to.
+    * @path /roles_admin/{userId}
+    * @allow get: if isAdmin();
+    * @allow list: if isAdmin();
+    * @allow create: if isAdmin();
+    * @allow update: if isAdmin();
+    * @allow delete: if isAdmin();
+    * @principle Requires the user to be an admin to read/write admin roles.
+    */
     match /roles_admin/{userId} {
-      allow get: if isAdmin();
-      allow list: if false;
-      allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow get, list, create, update, delete: if isAdmin();
     }
 
     /**
-     * @description Controls access to the users collection. Restricts access to the owning user.
+     * @description Allows a user to manage their own profile.
      * @path /users/{userId}
-     * @allow get: Allows the user to read their own data.
-     * @allow list: Denies listing of all users.
-     * @allow create: Allows a user to create their own document if the userId matches their auth UID.
-     * @allow update: Allows a user to update their own document.
-     * @allow delete: Allows a user to delete their own document.
-     * @allow get: if isOwner(userId);
-     * @allow create: if isOwner(userId);
-     * @allow update: if isOwner(userId) && resource != null;
-     * @allow delete: if isOwner(userId) && resource != null;
-     * @deny list: if true;
-     * @principle Enforces strict user ownership for data privacy.
+     * @allow create: A user can create their profile if their UID matches the document ID.
+     * @allow get: A user can read their own profile.
+     * @allow update, delete: A user can update/delete their own profile, ensuring the document exists first.
+     * @deny list: Listing users is not allowed for privacy reasons.
+     * @deny create: A user cannot create a profile with an ID that doesn't match their UID.
+     * @deny update, delete: A user cannot update/delete another user's profile, or a profile that doesn't exist.
+     * @principle Enforces document ownership for writes; restricts access to a user's own data tree.
      */
     match /users/{userId} {
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == request.auth.uid;
       allow get: if isOwner(userId);
+      allow update, delete: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
       allow list: if false;
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId) && resource != null;
-      allow delete: if isOwner(userId) && resource != null;
     }
+
+    // ---- Helper functions ----
 
     /**
      * @description Checks if the user is signed in.
-     * @return {boolean} True if the user is signed in, false otherwise.
+     * @return {bool} True if the user is signed in, false otherwise.
      */
     function isSignedIn() {
       return request.auth != null;
     }
 
     /**
-     * @description Checks if the user is the owner of the document.
-     * @param {string} userId - The user ID from the document path.
-     * @return {boolean} True if the user is the owner, false otherwise.
+     * @description Checks if the user is the owner of the resource.
+     * @param {string} userId The user ID to check against.
+     * @return {bool} True if the user is the owner, false otherwise.
      */
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+      return request.auth.uid == userId;
     }
 
     /**
-     * @description Checks if the user is an admin by verifying the existence of their document in the `/roles_admin` collection.
-     * @return {boolean} True if the user is an admin, false otherwise.
+     * @description Checks if the user is the owner of an existing resource.
+     * @param {string} userId The user ID to check against.
+     * @return {bool} True if the user is the owner and the document exists, false otherwise.
+     */
+    function isExistingOwner(userId) {
+      return isSignedIn() && isOwner(userId) && resource != null;
+    }
+    
+    /**
+     * @description Checks if the user is an admin by checking if a document exists in the '/roles_admin/{userId}' collection.
+     * @return {bool} True if the user is an admin, false otherwise.
      */
     function isAdmin() {
-      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
     }
   }
 }
