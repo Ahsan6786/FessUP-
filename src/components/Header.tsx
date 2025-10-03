@@ -6,7 +6,7 @@ import { Button } from './ui/button';
 import { useUser, useAuth, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter, usePathname } from 'next/navigation';
-import { EyeOff, LogOut, Moon, Sun } from 'lucide-react';
+import { EyeOff, LogOut, Moon, Sun, Bookmark } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -100,6 +100,13 @@ export default function Header() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align='end'>
                   <DropdownMenuLabel>Signed in as {user.email}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild className="cursor-pointer">
+                    <Link href="/bookmarks">
+                        <Bookmark className='mr-2 h-4 w-4' />
+                        My Bookmarks
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout} className='text-destructive cursor-pointer'>
                     <LogOut className='mr-2 h-4 w-4' />
