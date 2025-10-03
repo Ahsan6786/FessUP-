@@ -1,23 +1,32 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // By default, deny all reads and writes
-    match /{document=**} {
-      allow read, write: if false;
-    }
-
-    // Allow anyone to read the categories collection
+    // Allow anyone to read the list of categories
     match /categories/{categoryId} {
       allow read: if true;
+      // Do not allow clients to write to categories
+      allow write: if false;
     }
-    
-    // Allow anyone to create a new confession
-    // Allow anyone to read confessions that have been approved
+
+    // Rules for the confessions collection
     match /confessions/{confessionId} {
-      allow create: if true;
+
+      // A user can create a confession if the data is valid and status is 'pending'
+      allow create: if request.resource.data.text is string
+                    && request.resource.data.text.size() >= 10
+                    && request.resource.data.text.size() <= 2000
+                    && request.resource.data.categoryId is string
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.createdAt == request.time;
+
+      // Anyone can read/list confessions that have been approved
       allow read: if resource.data.status == 'approved';
+
+      // No one can update or delete from the client
+      allow update, delete: if false;
     }
   }
 }
