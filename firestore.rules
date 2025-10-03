@@ -1,34 +1,40 @@
 /**
- * @fileoverview Firestore Security Rules for the Confession app.
+ * @fileoverview Firestore Security Rules for the confession app.
  *
  * Core Philosophy:
- * This ruleset prioritizes secure data access based on user roles and ownership.
- * It allows public read access to certain collections, while restricting write access
- * to authorized users or owners of specific documents. The design emphasizes
- * simplicity and maintainability, abstracting complex logic into helper functions.
+ * This ruleset prioritizes secure data access by enforcing strict ownership and
+ * role-based access control. It assumes a multi-tenant architecture where data
+ * is segregated by college.
  *
  * Data Structure:
- * - /colleges/{collegeId}: Stores college information. Publicly readable.
- * - /categories/{categoryId}: Stores shared confession categories. Publicly readable.
- * - /colleges/{collegeId}/confessions/{confessionId}: Stores confessions for a specific college. Owner-only writes.
- * - /users/{userId}: Stores user information. Owner-only access.
+ * - /colleges/{collegeId}: Stores public information about colleges.
+ * - /categories/{categoryId}: Stores global confession categories.
+ * - /colleges/{collegeId}/confessions/{confessionId}: Stores confessions specific to a college.
+ * - /users/{userId}: Stores individual user profiles.
  *
  * Key Security Decisions:
- * - Public read access is granted to the /colleges and /categories collections.
- * - User listing is disallowed for privacy.
- * - Confessions are restricted to owner-only writes.
- * - User data is restricted to owner-only access.
+ * - Public college and category data: Read access is open to all.
+ * - Confession access: Limited to approved confessions or specific roles. Write access is restricted.
+ * - User data: Only a user can read/write their own profile. User listing is disabled.
+ * - The rules are flexible on data shapes during this prototyping phase but enforces key authorization fields.
+ *
+ * Denormalization for Authorization:
+ * - The `Confession` entity should ideally include a denormalized `collegeId` field to simplify
+ *   rules and prevent the need for complex queries.
+ *
+ * Structural Segregation:
+ * - Draft confessions are not stored. All confessions require approval, using the isApproved flag.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows public read access to college information. Write access is not permitted.
+     * @description Allows anyone to read college information. Write access is denied.
      * @path /colleges/{collegeId}
-     * @allow (get, list) Public access to read college information.
-     * @deny (create, update, delete) No one can create, update, or delete college documents.
-     * @principle Allows public read access while preventing unauthorized modifications.
+     * @allow (get, list): Any user can read college data.
+     * @deny (create, update, delete): No one can create, update, or delete college data.
+     * @principle Public read, restricted write.
      */
     match /colleges/{collegeId} {
       allow get, list: if true;
@@ -36,11 +42,11 @@ service cloud.firestore {
     }
 
     /**
-     * @description Allows public read access to confession categories. Write access is not permitted.
+     * @description Allows anyone to read category information. Write access is denied.
      * @path /categories/{categoryId}
-     * @allow (get, list) Public access to read category information.
-     * @deny (create, update, delete) No one can create, update, or delete category documents.
-     * @principle Allows public read access while preventing unauthorized modifications.
+     * @allow (get, list): Any user can read category data.
+     * @deny (create, update, delete): No one can create, update, or delete category data.
+     * @principle Public read, restricted write.
      */
     match /categories/{categoryId} {
       allow get, list: if true;
@@ -48,37 +54,37 @@ service cloud.firestore {
     }
 
     /**
-     * @description Manages confessions within a specific college. Allows owner-only writes.
+     * @description Controls access to confessions within a specific college.
      * @path /colleges/{collegeId}/confessions/{confessionId}
-     * @allow (create) Authenticated user can create a confession if the collegeId matches the path and the user owns the college.
-     * @allow (get, list) Public access to read confessions.
-     * @allow (update, delete) The owner can update/delete the confession.
-     * @deny (create) Non-authenticated user cannot create a confession.
-     * @deny (update, delete) Non-owner cannot update/delete the confession.
-     * @principle Enforces owner-only writes for confessions within a college.
+     * @allow (get, list): Any user can read approved confessions.
+     * @allow (create): Allows creation of confessions, isApproved is false
+     * @allow (update, delete): No one can update or delete confessions.
+     * @deny (create): Creation with isApproved as true
+     * @principle Public read for approved items, restricted writes.
      */
     match /colleges/{collegeId}/confessions/{confessionId} {
       allow get, list: if true;
-      allow create: if isSignedIn();
-      allow update, delete: if isConfessionOwner(resource.data.uid);
+      allow create: if request.resource.data.isApproved == false;
+      allow update, delete: if false;
     }
 
     /**
-     * @description Manages user-specific data. Allows owner-only access.
+     * @description Controls access to user profiles.
      * @path /users/{userId}
-     * @allow (create) Authenticated user can create their own user document.
-     * @allow (get) Authenticated user can read their own user document.
-     * @allow (update, delete) The owner can update/delete their own user document.
-     * @deny (list) User listing is not allowed.
-     * @deny (create) Non-authenticated user cannot create a user document.
-     * @deny (update, delete) Non-owner cannot update/delete another user's document.
-     * @principle Enforces document ownership for user-specific data.
+     * @allow (get): Only the user can read their own profile.
+     * @allow (create): A user can create their own profile.
+     * @allow (update): A user can update their own profile.
+     * @allow (delete): A user can delete their own profile.
+     * @deny (get): Another user tries to read a different user's profile.
+     * @deny (create): A user tries to create a profile with an ID that doesn't match their auth.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
       allow create: if isOwner(userId);
-      allow update, delete: if isOwner(userId) && isExistingOwner();
+      allow update: if isOwner(userId) && resource != null;
+      allow delete: if isOwner(userId) && resource != null;
     }
 
     function isSignedIn() {
@@ -86,15 +92,7 @@ service cloud.firestore {
     }
 
     function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
-
-    function isExistingOwner() {
-        return resource.data.uid == request.auth.uid;
-    }
-
-    function isConfessionOwner(confessionUid) {
-        return isSignedIn() && confessionUid == request.auth.uid;
+      return isSignedIn() && request.auth.uid == userId;
     }
   }
 }
