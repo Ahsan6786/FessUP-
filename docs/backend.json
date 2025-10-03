@@ -63,11 +63,11 @@
         }
       },
       {
-        "path": "/colleges/{collegeId}/categories/{categoryId}",
+        "path": "/categories/{categoryId}",
         "definition": {
           "entityName": "Category",
           "schema": { "$ref": "#/backend/entities/Category" },
-          "description": "Stores confession categories for a specific college."
+          "description": "Stores confession categories shared by all colleges."
         }
       },
       {

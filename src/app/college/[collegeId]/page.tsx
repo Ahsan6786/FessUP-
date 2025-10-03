@@ -85,10 +85,11 @@ export default function CollegeConfessionsPage() {
   }, [collegeId, router]);
 
   useEffect(() => {
-    if (!firestore || !collegeId) return;
+    if (!firestore) return;
 
     setAreCategoriesLoading(true);
-    const categoriesQuery = query(collection(firestore, 'colleges', collegeId, 'categories'), orderBy('name', 'asc'));
+    // Fetch categories from the top-level 'categories' collection
+    const categoriesQuery = query(collection(firestore, 'categories'), orderBy('name', 'asc'));
     const unsubscribeCategories = onSnapshot(categoriesQuery,
       (snapshot) => {
         const categoriesData: Category[] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Category));
@@ -99,13 +100,14 @@ export default function CollegeConfessionsPage() {
         console.error('Error fetching categories:', error);
         toast({
           title: 'Error',
-          description: 'Could not fetch categories. An admin may need to create them in the database for this college.',
+          description: 'Could not fetch categories. They may need to be created in the database.',
           variant: 'destructive',
         });
         setAreCategoriesLoading(false);
       }
     );
 
+    if (!collegeId) return;
     setIsLoading(true);
     const confessionsQuery = query(collection(firestore, 'colleges', collegeId, 'confessions'), orderBy('createdAt', 'desc'));
     const unsubscribeConfessions = onSnapshot(
@@ -282,7 +284,7 @@ export default function CollegeConfessionsPage() {
                 </SelectContent>
               </Select>
               {noCategoriesExist && (
-                <p className="text-xs text-muted-foreground">No categories found. An admin needs to create them for this college in Firebase.</p>
+                <p className="text-xs text-muted-foreground">No categories found. They may need to be created in the database.</p>
               )}
             </div>
             <Textarea
