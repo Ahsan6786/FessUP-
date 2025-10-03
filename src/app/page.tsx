@@ -31,17 +31,34 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 
 interface Confession {
   id: string;
   text: string;
   createdAt: Timestamp;
   authorId: string;
+  categoryId: string;
+}
+
+interface Category {
+  id: string;
+  name: string;
 }
 
 export default function Home() {
   const [confessions, setConfessions] = useState<Confession[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [newConfession, setNewConfession] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
@@ -51,9 +68,18 @@ export default function Home() {
   useEffect(() => {
     if (!firestore) return;
 
-    const q = query(collection(firestore, 'confessions'), orderBy('createdAt', 'desc'));
-    const unsubscribe = onSnapshot(
-      q,
+    const categoriesQuery = query(collection(firestore, 'categories'), orderBy('name', 'asc'));
+    const unsubscribeCategories = onSnapshot(categoriesQuery, (snapshot) => {
+      const categoriesData: Category[] = [];
+      snapshot.forEach((doc) => {
+        categoriesData.push({ id: doc.id, ...doc.data() } as Category);
+      });
+      setCategories(categoriesData);
+    });
+
+    const confessionsQuery = query(collection(firestore, 'confessions'), orderBy('createdAt', 'desc'));
+    const unsubscribeConfessions = onSnapshot(
+      confessionsQuery,
       (querySnapshot) => {
         const confessionsData: Confession[] = [];
         querySnapshot.forEach((doc) => {
@@ -73,7 +99,10 @@ export default function Home() {
       }
     );
 
-    return () => unsubscribe();
+    return () => {
+      unsubscribeCategories();
+      unsubscribeConfessions();
+    };
   }, [firestore, toast]);
 
   const handleDelete = async (confessionId: string) => {
@@ -104,6 +133,15 @@ export default function Home() {
       });
       return;
     }
+    if (!selectedCategory) {
+      toast({
+        title: 'No category selected',
+        description: 'Please select a category for your confession.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     
     if (!firestore) return;
@@ -113,9 +151,11 @@ export default function Home() {
         text: newConfession,
         createdAt: serverTimestamp(),
         authorId: user.uid,
+        categoryId: selectedCategory,
       });
 
       setNewConfession('');
+      setSelectedCategory('');
       toast({
         title: 'Success!',
         description: 'Your confession has been posted.',
@@ -132,6 +172,10 @@ export default function Home() {
     }
   };
 
+  const getCategoryName = (categoryId: string) => {
+    return categories.find(cat => cat.id === categoryId)?.name || 'General';
+  }
+
   return (
     <div className="container mx-auto max-w-2xl px-4 py-8">
       <Card className="mb-8 shadow-lg">
@@ -141,6 +185,21 @@ export default function Home() {
         <CardContent>
           {user ? (
             <form onSubmit={handleSubmit} className="space-y-4">
+               <div className="space-y-2">
+                <Label htmlFor="category">Category</Label>
+                <Select onValueChange={setSelectedCategory} value={selectedCategory}>
+                  <SelectTrigger id="category">
+                    <SelectValue placeholder="Select a category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((category) => (
+                      <SelectItem key={category.id} value={category.id}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <Textarea
                 value={newConfession}
                 onChange={(e) => setNewConfession(e.target.value)}
@@ -186,13 +245,16 @@ export default function Home() {
                 <p className="text-card-foreground/90 whitespace-pre-wrap">
                   {confession.text}
                 </p>
-                <p className="text-xs text-muted-foreground mt-4">
-                  {confession.createdAt
-                    ? formatDistanceToNow(confession.createdAt.toDate(), {
-                        addSuffix: true,
-                      })
-                    : 'just now'}
-                </p>
+                <div className="flex justify-between items-center mt-4">
+                  <p className="text-xs text-muted-foreground">
+                    {confession.createdAt
+                      ? formatDistanceToNow(confession.createdAt.toDate(), {
+                          addSuffix: true,
+                        })
+                      : 'just now'}
+                  </p>
+                   <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
+                </div>
               </CardContent>
               {user && user.uid === confession.authorId && (
                 <AlertDialog>

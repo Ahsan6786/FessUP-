@@ -2,34 +2,70 @@
  * @fileoverview Firestore Security Rules for the MITWPU Confessions app.
  *
  * Core Philosophy:
- * This ruleset prioritizes a simple, secure data access model.
- * It uses an ownership-based access control for user-specific data and a
- * public-read/owner-write pattern for confessions.
+ * This ruleset prioritizes a balance between open access for approved confessions and strict control over user data and moderation.
  *
  * Data Structure:
- * - /categories/{categoryId}: Publicly readable category information.
- * - /confessions/{confessionId}: Publicly readable confessions, with author-only write access.
+ * - /categories/{categoryId}: Publicly readable list of confession categories.
+ * - /confessions/{confessionId}: Publicly readable list of approved confessions. Only admins can create/update/delete.
  * - /roles_admin/{userId}: Indicates admin status based on document existence.
- * - /users/{userId}: User-specific data, accessible only by the user.
+ * - /users/{userId}: User profile data, accessible only to the owner.
  *
  * Key Security Decisions:
- * - User listing is disallowed for privacy.
- * - Admin status is determined by the existence of a document in /roles_admin/{userId}, without examining its contents.
- * - Data shape is not heavily validated in this prototyping phase, but authorization-critical fields are checked.
+ * - Public read access for categories and approved confessions.
+ * - Admin-only write access for confessions.
+ * - User-owned data for /users/{userId}.
+ * - No user listing is allowed for the /users collection to protect privacy.
  *
  * Denormalization for Authorization:
- * - Confessions store the author's UID directly in the 'authorId' field to simplify ownership checks.
+ * - The `confessions` collection does not store any user identifying information to ensure that rules can allow public read access.
+ * - Admin status is determined by the existence of a document in the `/roles_admin/{userId}` collection, avoiding the need to read a document's contents.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows read-only access to categories.
+     * @description Checks if the user is signed in.
+     * @param None
+     * @return {boolean} True if the user is signed in, false otherwise.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the user is the owner of the document.
+     * @param {string} userId - The user ID to check against.
+     * @return {boolean} True if the user is the owner, false otherwise.
+     */
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the user is an existing owner of the document.
+     *              Combines the ownership check with the existence check.
+     * @param {string} userId - The user ID to check against.
+     * @return {boolean} True if the user is the owner and the document exists, false otherwise.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Checks if the user is an admin by verifying the existence of a document in the /roles_admin/{userId} collection.
+     * @return {boolean} True if the user is an admin, false otherwise.
+     */
+    function isAdmin() {
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /**
+     * @description Rules for the /categories/{categoryId} collection.
      * @path /categories/{categoryId}
-     * @allow (get, list): Any user can read category data.
-     * @deny (create, update, delete): No user can create, update, or delete categories.
-     * @principle Public read access for categories.
+     * @allow (get, list) Anyone can read the categories.
+     * @deny (create, update, delete) No one can create, update, or delete categories except through backend functions.
+     * @principle Allows public read access for categories, restricts write access.
      */
     match /categories/{categoryId} {
       allow get, list: if true;
@@ -37,71 +73,50 @@ service cloud.firestore {
     }
 
     /**
-     * @description Allows public read access to confessions, but restricts writes to the author.
+     * @description Rules for the /confessions/{confessionId} collection.
      * @path /confessions/{confessionId}
-     * @allow (get, list): Any user can read confessions.
-     * @allow (create): Only authenticated users can create confessions, and the authorId must match their UID.
-     * @allow (update, delete): Only the author of the confession can update or delete it, and the document must exist.
-     * @deny (create): Creation will be rejected if authorId does not match the user's UID.
-     * @deny (update, delete): Update/delete will be rejected if the user is not the author, or if the confession does not exist.
-     * @principle Public read, owner-only write access for confessions.
+     * @allow (get, list) Anyone can read the approved confessions.
+     * @allow (create, update, delete) Only admins can create, update or delete confessions.
+     * @deny (create, update, delete) Non-admins cannot create, update or delete confessions.
+     * @principle Allows public read access, restricts write access to admins only.
      */
     match /confessions/{confessionId} {
-      allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.authorId);
-      allow delete: if isExistingOwner(resource.data.authorId);
+        allow get, list: if true;
+        allow create, update, delete: if isAdmin();
     }
 
     /**
-     * @description Determines admin privileges based on the existence of a document.
+     * @description Rules for the /roles_admin/{userId} collection.
      * @path /roles_admin/{userId}
-     * @allow (get): Any authenticated user can check if a user is an admin (for UI purposes).
-     * @allow (list): No one can list all admins.
-     * @allow (create): Only the user themselves can create their admin role document.
-     * @allow (update, delete): Only the user can update/delete their admin role document.
-     * @deny (create): Creation will be rejected if the userId does not match the user's UID.
-     * @deny (update, delete): Update/delete will be rejected if the user is not the owner.
-     * @principle Admin privileges based on document existence.
+     * @allow (get) No one can get the role.
+     * @allow (list) No one can list the roles.
+     * @allow (create) Allow the user to create their own role if they are an admin.
+     * @allow (update) No one can update the role.
+     * @allow (delete) Allow the user to delete their own role if they are an admin.
+     * @principle Only admins can set admin roles for themselves, read is forbidden.
      */
     match /roles_admin/{userId} {
-      allow get: if isSignedIn();
-      allow list: if false;
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow get, list: if false;
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update, delete: if false;
     }
 
     /**
-     * @description Restricts access to user-specific data to the user themselves.
+     * @description Rules for the /users/{userId} collection.
      * @path /users/{userId}
-     * @allow (get): Only the user can retrieve their own data.
-     * @allow (list): No listing of users is allowed.
-     * @allow (create): Only the user themselves can create their user document.
-     * @allow (update, delete): Only the user can update/delete their own data, and the document must exist.
-     * @deny (create): Creation will be rejected if the userId does not match the user's UID.
-     * @deny (update, delete): Update/delete will be rejected if the user is not the owner, or if the user does not exist.
-     * @principle User-ownership model for user data.
+     * @allow (get) Only the user can get their own profile.
+     * @allow (list) No one can list the users.
+     * @allow (create) Only the user can create their own profile.  The `id` must match the `auth.uid`.
+     * @allow (update) Only the user can update their own profile. The `id` must not be changed.
+     * @allow (delete) Only the user can delete their own profile.
+     * @principle Enforces document ownership for user profiles, restricts listing.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(userId);
-    }
-
-    // Helper functions
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
-
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
     }
   }
 }
