@@ -204,11 +204,15 @@ export default function Home() {
                     <SelectValue placeholder="Select a category" />
                   </SelectTrigger>
                   <SelectContent>
-                    {categories.map((category) => (
-                      <SelectItem key={category.id} value={category.id}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
+                    {categories.length === 0 ? (
+                      <SelectItem value="loading" disabled>Loading categories...</SelectItem>
+                    ) : (
+                      categories.map((category) => (
+                        <SelectItem key={category.id} value={category.id}>
+                          {category.name}
+                        </SelectItem>
+                      ))
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -296,7 +300,7 @@ export default function Home() {
                   </AlertDialogContent>
                 </AlertDialog>
               )}
-            </card>
+            </Card>
           ))
         ) : (
           <div className="text-center py-10">
@@ -307,3 +311,5 @@ export default function Home() {
     </div>
   );
 }
+
+    
