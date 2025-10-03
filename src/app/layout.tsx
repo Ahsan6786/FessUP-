@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
+import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 export const metadata: Metadata = {
   title: 'MITWPU Confessions',
@@ -31,6 +32,7 @@ export default function RootLayout({
       <body className={cn('font-body antialiased min-h-screen bg-background')}>
         {children}
         <Toaster />
+        {process.env.NODE_ENV === 'development' && <FirebaseErrorListener />}
       </body>
     </html>
   );
