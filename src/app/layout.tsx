@@ -2,9 +2,11 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
+import { FirebaseClientProvider } from '@/firebase/client-provider';
+import Header from '@/components/Header';
 
 export const metadata: Metadata = {
-  title: 'Confessions',
+  title: 'MITWPU Confessions',
   description: 'A simple, anonymous confession board.',
 };
 
@@ -15,9 +17,17 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={cn('antialiased min-h-screen bg-background')}>
-        {children}
-        <Toaster />
+       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet" />
+      </head>
+      <body className={cn('antialiased min-h-screen bg-background font-body')}>
+        <FirebaseClientProvider>
+          <Header />
+          <main>{children}</main>
+          <Toaster />
+        </FirebaseClientProvider>
       </body>
     </html>
   );

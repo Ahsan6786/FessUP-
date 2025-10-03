@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import {
   collection,
-  addDoc,
   serverTimestamp,
   query,
   orderBy,
@@ -11,7 +10,7 @@ import {
   Timestamp,
   doc,
 } from 'firebase/firestore';
-import { db, deleteDoc } from '@/lib/firebase';
+import { useAuth, useFirestore, useUser } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -19,41 +18,29 @@ import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Trash2 } from 'lucide-react';
+import { addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import Link from 'next/link';
 
 interface Confession {
   id: string;
   text: string;
   createdAt: Timestamp;
-  authorId: string; // Secret ID for deletion
-}
-
-interface AuthoredConfession {
-  docId: string;
   authorId: string;
 }
-
-const AUTHORED_CONFESSIONS_KEY = 'authoredConfessions';
 
 export default function Home() {
   const [confessions, setConfessions] = useState<Confession[]>([]);
   const [newConfession, setNewConfession] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [authoredConfessions, setAuthoredConfessions] = useState<AuthoredConfession[]>([]);
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const { user, isUserLoading } = useUser();
 
   useEffect(() => {
-    // Load authored confessions from localStorage on component mount
-    try {
-      const stored = localStorage.getItem(AUTHORED_CONFESSIONS_KEY);
-      if (stored) {
-        setAuthoredConfessions(JSON.parse(stored));
-      }
-    } catch (error) {
-      console.error("Could not parse authored confessions from localStorage", error);
-    }
+    if (!firestore) return;
 
-    const q = query(collection(db, 'confessions'), orderBy('createdAt', 'desc'));
+    const q = query(collection(firestore, 'confessions'), orderBy('createdAt', 'desc'));
     const unsubscribe = onSnapshot(
       q,
       (querySnapshot) => {
@@ -76,46 +63,28 @@ export default function Home() {
     );
 
     return () => unsubscribe();
-  }, [toast]);
-
-  const canDelete = (confessionId: string) => {
-    return authoredConfessions.some(c => c.docId === confessionId);
-  }
+  }, [firestore, toast]);
 
   const handleDelete = async (confessionId: string) => {
-    if (!canDelete(confessionId)) {
-        toast({
-            title: 'Error',
-            description: 'You are not authorized to delete this confession.',
-            variant: 'destructive',
-        });
-        return;
-    }
-
-    try {
-        await deleteDoc(db, 'confessions', confessionId);
-        
-        // Remove from local storage
-        const updatedAuthored = authoredConfessions.filter(c => c.docId !== confessionId);
-        localStorage.setItem(AUTHORED_CONFESSIONS_KEY, JSON.stringify(updatedAuthored));
-        setAuthoredConfessions(updatedAuthored);
-
-        toast({
-            title: 'Success!',
-            description: 'Your confession has been deleted.',
-        });
-    } catch (error) {
-        console.error('Error deleting document: ', error);
-        toast({
-            title: 'Error',
-            description: 'Could not delete your confession. Check security rules.',
-            variant: 'destructive',
-        });
-    }
+    if (!firestore) return;
+    const docRef = doc(firestore, 'confessions', confessionId);
+    deleteDocumentNonBlocking(docRef);
+    toast({
+      title: 'Success!',
+      description: 'Your confession has been deleted.',
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) {
+      toast({
+        title: 'Not logged in',
+        description: 'You must be logged in to post a confession.',
+        variant: 'destructive',
+      });
+      return;
+    }
     if (newConfession.trim().length < 10) {
       toast({
         title: 'Too short!',
@@ -125,22 +94,16 @@ export default function Home() {
       return;
     }
     setIsSubmitting(true);
-    try {
-      // Generate a secret authorId for the new confession
-      const authorId = crypto.randomUUID();
+    
+    if (!firestore) return;
 
-      const docRef = await addDoc(collection(db, 'confessions'), {
+    try {
+      await addDocumentNonBlocking(collection(firestore, 'confessions'), {
         text: newConfession,
         createdAt: serverTimestamp(),
-        authorId: authorId,
+        authorId: user.uid,
       });
 
-      // Store the secret in localStorage
-      const currentAuthored = authoredConfessions;
-      const newAuthored = [...currentAuthored, { docId: docRef.id, authorId }];
-      localStorage.setItem(AUTHORED_CONFESSIONS_KEY, JSON.stringify(newAuthored));
-      setAuthoredConfessions(newAuthored);
-      
       setNewConfession('');
       toast({
         title: 'Success!',
@@ -159,24 +122,39 @@ export default function Home() {
   };
 
   return (
-    <main className="container mx-auto max-w-2xl px-4 py-8">
-      <Card className="mb-8">
+    <div className="container mx-auto max-w-2xl px-4 py-8">
+      <Card className="mb-8 shadow-lg">
         <CardHeader>
-          <CardTitle>Share Your Secret</CardTitle>
+          <CardTitle className="text-3xl font-bold text-center text-primary">Share Your Secret</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Textarea
-              value={newConfession}
-              onChange={(e) => setNewConfession(e.target.value)}
-              placeholder="I need to confess that..."
-              rows={4}
-              required
-            />
-            <Button type="submit" disabled={isSubmitting} className="w-full">
-              {isSubmitting ? 'Submitting...' : 'Confess Anonymously'}
-            </Button>
-          </form>
+          {user ? (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <Textarea
+                value={newConfession}
+                onChange={(e) => setNewConfession(e.target.value)}
+                placeholder="I need to confess that..."
+                rows={4}
+                required
+                className="rounded-lg"
+              />
+              <Button type="submit" disabled={isSubmitting} className="w-full rounded-lg bg-primary hover:bg-primary/90 text-white font-bold py-3">
+                {isSubmitting ? 'Submitting...' : 'Confess Anonymously'}
+              </Button>
+            </form>
+          ) : (
+            <div className="text-center p-4 border-2 border-dashed rounded-lg">
+                <p className="text-muted-foreground mb-4">Please log in or sign up to share a confession.</p>
+                <div className="flex justify-center gap-4">
+                    <Button asChild>
+                        <Link href="/login">Login</Link>
+                    </Button>
+                    <Button asChild variant="secondary">
+                        <Link href="/signup">Sign Up</Link>
+                    </Button>
+                </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -184,15 +162,15 @@ export default function Home() {
         <h2 className="text-2xl font-bold tracking-tight text-foreground">
           Recent Confessions
         </h2>
-        {isLoading ? (
+        {isLoading || isUserLoading ? (
           <div className="space-y-4">
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full rounded-lg" />
+            <Skeleton className="h-24 w-full rounded-lg" />
+            <Skeleton className="h-24 w-full rounded-lg" />
           </div>
         ) : confessions.length > 0 ? (
           confessions.map((confession) => (
-            <Card key={confession.id} className="break-inside-avoid group relative">
+            <Card key={confession.id} className="break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl">
               <CardContent className="p-6">
                 <p className="text-card-foreground/90 whitespace-pre-wrap">
                   {confession.text}
@@ -205,7 +183,7 @@ export default function Home() {
                     : 'just now'}
                 </p>
               </CardContent>
-              {canDelete(confession.id) && (
+              {user && user.uid === confession.authorId && (
                  <Button
                     variant="ghost"
                     size="icon"
@@ -213,7 +191,7 @@ export default function Home() {
                     onClick={() => handleDelete(confession.id)}
                     aria-label="Delete confession"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4 text-destructive" />
                 </Button>
               )}
             </Card>
@@ -224,6 +202,6 @@ export default function Home() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }
