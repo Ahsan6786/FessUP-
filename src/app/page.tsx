@@ -5,6 +5,10 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Ghost } from 'lucide-react';
+import { useFirestore } from '@/firebase';
+import { doc, setDoc } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const colleges = [
   { id: 'mit-wpu', name: 'MIT-WPU' },
@@ -15,8 +19,11 @@ const colleges = [
 
 export default function CollegeSelectionPage() {
   const router = useRouter();
+  const firestore = useFirestore();
 
   const handleCollegeSelect = (collegeId: string) => {
+    // We no longer try to create the document from the client.
+    // This assumes the documents have been created manually in Firestore.
     localStorage.setItem('selectedCollege', collegeId);
     router.push(`/college/${collegeId}`);
   };
