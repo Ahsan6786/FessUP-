@@ -9,6 +9,8 @@ import {
   onSnapshot,
   Timestamp,
   doc,
+  getDocs,
+  writeBatch,
 } from 'firebase/firestore';
 import { useFirestore, useUser } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -65,6 +67,44 @@ export default function Home() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
 
+  // Seed initial categories if they don't exist
+  useEffect(() => {
+    const seedCategories = async () => {
+      if (!firestore) return;
+      const categoriesCollection = collection(firestore, 'categories');
+      const snapshot = await getDocs(categoriesCollection);
+      if (snapshot.empty) {
+        console.log('No categories found, seeding initial data...');
+        const batch = writeBatch(firestore);
+        const defaultCategories = [
+          { name: 'General', description: 'Miscellaneous confessions.' },
+          { name: 'Students', description: 'Confessions related to student life.' },
+          { name: 'Teachers', description: 'Confessions about teachers or from teachers.' },
+          { name: 'Loved Ones', description: 'Confessions about romantic interests or partners.' },
+        ];
+
+        defaultCategories.forEach(cat => {
+          const docRef = doc(categoriesCollection);
+          batch.set(docRef, { 
+            name: cat.name, 
+            description: cat.description,
+            createdAt: serverTimestamp(),
+           });
+        });
+        
+        try {
+          await batch.commit();
+          toast({ title: "Categories initialized", description: "Default confession categories have been added to the database." });
+        } catch (error) {
+            console.error("Error seeding categories:", error);
+            toast({ title: "Error", description: "Could not initialize categories.", variant: "destructive" });
+        }
+      }
+    };
+    
+    seedCategories();
+  }, [firestore, toast]);
+
   useEffect(() => {
     if (!firestore) return;
 
@@ -106,8 +146,17 @@ export default function Home() {
   }, [firestore, toast]);
 
   const handleDelete = async (confessionId: string) => {
-    if (!firestore) return;
+    if (!firestore || !user) return;
     const docRef = doc(firestore, 'confessions', confessionId);
+    
+    // Ensure the user deleting is the author. This is a client-side check.
+    // The security rules provide the actual enforcement.
+    const confessionToDelete = confessions.find(c => c.id === confessionId);
+    if (confessionToDelete?.authorId !== user.uid) {
+        toast({ title: "Error", description: "You can only delete your own confessions.", variant: "destructive" });
+        return;
+    }
+
     deleteDocumentNonBlocking(docRef);
     toast({
       title: 'Success!',
