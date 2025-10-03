@@ -90,28 +90,39 @@ export default function BookmarksPage() {
       try {
         const bookmarksQuery = query(collection(firestore, 'users', user.uid, 'bookmarks'));
         const bookmarksSnapshot = await getDocs(bookmarksQuery);
-        const bookmarks = bookmarksSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bookmark));
+        const bookmarks = bookmarksSnapshot.docs.map(doc => doc.data() as Omit<Bookmark, 'id'>);
 
         if (bookmarks.length === 0) {
             setBookmarkedConfessions([]);
             setIsLoading(false);
             return;
         }
+
+        // Use a map to ensure we only fetch unique confessions
+        const uniqueConfessionRefs = new Map<string, { confessionId: string; collegeId: string }>();
+        bookmarks.forEach(bookmark => {
+            if (!uniqueConfessionRefs.has(bookmark.confessionId)) {
+                uniqueConfessionRefs.set(bookmark.confessionId, {
+                    confessionId: bookmark.confessionId,
+                    collegeId: bookmark.collegeId,
+                });
+            }
+        });
         
-        const confessionPromises = bookmarks.map(bookmark => {
-          const confessionRef = doc(firestore, 'colleges', bookmark.collegeId, 'confessions', bookmark.confessionId);
-          return getDoc(confessionRef);
+        const confessionPromises = Array.from(uniqueConfessionRefs.values()).map(refInfo => {
+          const confessionRef = doc(firestore, 'colleges', refInfo.collegeId, 'confessions', refInfo.confessionId);
+          return getDoc(confessionRef).then(snap => ({ snap, collegeId: refInfo.collegeId }));
         });
 
-        const confessionSnapshots = await Promise.all(confessionPromises);
+        const confessionResults = await Promise.all(confessionPromises);
 
-        const fetchedConfessions: Confession[] = confessionSnapshots
-          .map((snap, index) => {
+        const fetchedConfessions: Confession[] = confessionResults
+          .map(({ snap, collegeId }) => {
             if (snap.exists()) {
               return {
                 id: snap.id,
                 ...snap.data(),
-                collegeId: bookmarks[index].collegeId, // Add collegeId from bookmark
+                collegeId: collegeId, // Add collegeId from bookmark
               } as Confession;
             }
             return null;
@@ -143,8 +154,18 @@ export default function BookmarksPage() {
     if (!user || !firestore) return;
 
     try {
-        const bookmarkRef = doc(firestore, 'users', user.uid, 'bookmarks', confessionId);
-        await deleteDoc(bookmarkRef);
+        // To remove a bookmark, we need to find the specific bookmark document(s)
+        // that link to this confessionId and delete them.
+        const bookmarksQuery = query(collection(firestore, 'users', user.uid, 'bookmarks'));
+        const bookmarksSnapshot = await getDocs(bookmarksQuery);
+        const batch = writeBatch(firestore);
+        bookmarksSnapshot.forEach(doc => {
+            if (doc.data().confessionId === confessionId) {
+                batch.delete(doc.ref);
+            }
+        });
+        await batch.commit();
+        
         setBookmarkedConfessions(prev => prev.filter(c => c.id !== confessionId));
         toast({ title: 'Bookmark Removed' });
     } catch (error) {
