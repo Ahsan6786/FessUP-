@@ -17,7 +17,16 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useEffect, useState } from 'react';
 import { useTheme } from "next-themes";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
+
+const colleges = [
+  { id: 'mit-wpu', name: 'MIT-WPU' },
+  { id: 'symbiosis', name: 'Symbiosis' },
+  { id: 'modern-college', name: 'Modern College' },
+  { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth' },
+];
 
 export default function Header() {
   const { user, isUserLoading } = useUser();
@@ -27,6 +36,8 @@ export default function Header() {
   const pathname = usePathname();
   const { setTheme, theme } = useTheme()
   const [college, setCollege] = useState<string | null>(null);
+  const [isCollegeSelectionOpen, setIsCollegeSelectionOpen] = useState(false);
+
 
   useEffect(() => {
     const collegeIdFromParams = params.collegeId as string;
@@ -50,63 +61,97 @@ export default function Header() {
     }
   };
 
-  const getCollegeName = (id: string | null) => {
-    if (!id) return '';
-    if (id === 'mit-wpu') return 'MIT-WPU';
-    if (id === 'symbiosis') return 'Symbiosis';
-    if (id === 'modern') return 'Modern College';
-    if (id === 'bharatiya-vidyapeeth') return 'Bharatiya Vidyapeeth';
-    return '';
-  }
+  const handleCollegeSelect = (collegeId: string) => {
+    localStorage.setItem('selectedCollege', collegeId);
+    setIsCollegeSelectionOpen(false);
+    router.push(`/signup`);
+  };
 
   return (
-    <header className="bg-card border-b sticky top-0 z-50">
-      <div className="container mx-auto flex justify-between items-center p-4">
-        <Link href={user && college ? `/college/${college}` : "/"} className="flex items-center gap-2 text-xl font-bold text-primary">
-          <Ghost />
-          <span>College Confessions</span>
-        </Link>
-        <nav className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-            aria-label="Toggle theme"
-          >
-            <Sun className="h-6 w-6 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-            <Moon className="absolute h-6 w-6 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-          </Button>
+    <>
+      <header className="bg-card border-b sticky top-0 z-50">
+        <div className="container mx-auto flex justify-between items-center p-4">
+          <Link href={user && college ? `/college/${college}` : "/"} className="flex items-center gap-2 text-xl font-bold text-primary">
+            <Ghost />
+            <span>College Confessions</span>
+          </Link>
+          <nav className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+              aria-label="Toggle theme"
+            >
+              <Sun className="h-6 w-6 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+              <Moon className="absolute h-6 w-6 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+            </Button>
 
-          {isUserLoading ? (
-            <div className="h-10 w-24 bg-muted rounded-md animate-pulse" />
-          ) : user ? (
-             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                 <Button variant="outline">
-                    {user.email || "My Account"}
-                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align='end'>
-                <DropdownMenuLabel>Signed in as {user.email}</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout} className='text-destructive cursor-pointer'>
-                  <LogOut className='mr-2 h-4 w-4' />
-                  Logout
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <div className="flex gap-2">
-              <Button asChild variant="ghost">
-                <Link href="/login">Login</Link>
-              </Button>
-              <Button asChild>
-                <Link href="/signup">Sign Up</Link>
-              </Button>
-            </div>
-          )}
-        </nav>
-      </div>
-    </header>
+            {isUserLoading ? (
+              <div className="h-10 w-24 bg-muted rounded-md animate-pulse" />
+            ) : user ? (
+               <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                   <Button variant="outline">
+                      {user.email || "My Account"}
+                   </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align='end'>
+                  <DropdownMenuLabel>Signed in as {user.email}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout} className='text-destructive cursor-pointer'>
+                    <LogOut className='mr-2 h-4 w-4' />
+                    Logout
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <div className="flex gap-2">
+                <Button asChild variant="ghost">
+                  <Link href="/login">Login</Link>
+                </Button>
+                <Button onClick={() => setIsCollegeSelectionOpen(true)}>
+                  Sign Up
+                </Button>
+              </div>
+            )}
+          </nav>
+        </div>
+      </header>
+
+      <Dialog open={isCollegeSelectionOpen} onOpenChange={setIsCollegeSelectionOpen}>
+        <DialogContent className="sm:max-w-[625px] w-full p-0">
+          <Card className="w-full text-center border-0 shadow-none">
+            <DialogHeader className="p-6">
+              <DialogTitle asChild>
+                <CardHeader>
+                    <Ghost className="mx-auto h-12 w-12 text-primary" />
+                    <CardTitle className="mt-4 text-3xl font-bold">Enter the Board</CardTitle>
+                </CardHeader>
+              </DialogTitle>
+              <DialogDescription asChild>
+                <CardDescription className="text-md pt-2">
+                  Please select your college to begin the sign up process.
+                </CardDescription>
+              </DialogDescription>
+            </DialogHeader>
+            <CardContent className="p-6 pt-0">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {colleges.map((college) => (
+                  <Button
+                    key={college.id}
+                    variant="outline"
+                    size="lg"
+                    onClick={() => handleCollegeSelect(college.id)}
+                    className="h-16 text-lg transition-all duration-200 hover:bg-primary hover:text-primary-foreground hover:scale-105"
+                  >
+                    {college.name}
+                  </Button>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

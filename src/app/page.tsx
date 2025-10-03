@@ -1,29 +1,13 @@
 
 'use client';
 
-import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Ghost, Zap } from 'lucide-react';
-
-const colleges = [
-  { id: 'mit-wpu', name: 'MIT-WPU' },
-  { id: 'symbiosis', name: 'Symbiosis' },
-  { id: 'modern-college', name: 'Modern College' },
-  { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth' },
-];
+import { Ghost } from 'lucide-react';
 
 export default function CollegeSelectionPage() {
   const router = useRouter();
-  const [isCollegeSelectionOpen, setIsCollegeSelectionOpen] = useState(false);
-
-  const handleCollegeSelect = (collegeId: string) => {
-    localStorage.setItem('selectedCollege', collegeId);
-    setIsCollegeSelectionOpen(false);
-    router.push(`/signup`);
-  };
 
   return (
     <>
@@ -34,15 +18,11 @@ export default function CollegeSelectionPage() {
               College Confessions
             </h1>
             <p className="mt-4 text-lg md:text-xl text-muted-foreground animate-fade-in-up delay-200">
-              Select your campus. Share your stories. Stay anonymous.
+              Share your stories. Stay anonymous.
             </p>
             <div className="mt-8 flex gap-4 justify-center md:justify-start animate-fade-in-up delay-400">
-              <Button size="lg" className="gap-2" onClick={() => setIsCollegeSelectionOpen(true)}>
-                <Zap className="h-5 w-5" />
-                Get Started
-              </Button>
-              <Button size="lg" variant="outline">
-                Learn More
+              <Button size="lg" variant="outline" onClick={() => router.push('/login')}>
+                Login
               </Button>
             </div>
           </div>
@@ -55,46 +35,11 @@ export default function CollegeSelectionPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground">Click 'Get Started' to select your college and begin.</p>
+              <p className="text-muted-foreground">Click 'Sign up' to select your college and begin.</p>
             </CardContent>
           </Card>
         </div>
       </div>
-
-      <Dialog open={isCollegeSelectionOpen} onOpenChange={setIsCollegeSelectionOpen}>
-        <DialogContent className="sm:max-w-[625px] w-full p-0">
-          <Card className="w-full text-center border-0 shadow-none">
-            <DialogHeader className="p-6">
-              <DialogTitle asChild>
-                <CardHeader>
-                    <Ghost className="mx-auto h-12 w-12 text-primary" />
-                    <CardTitle className="mt-4 text-3xl font-bold">Enter the Board</CardTitle>
-                </CardHeader>
-              </DialogTitle>
-              <DialogDescription asChild>
-                <CardDescription className="text-md pt-2">
-                  Please select your college to view and post confessions.
-                </CardDescription>
-              </DialogDescription>
-            </DialogHeader>
-            <CardContent className="p-6 pt-0">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {colleges.map((college) => (
-                  <Button
-                    key={college.id}
-                    variant="outline"
-                    size="lg"
-                    onClick={() => handleCollegeSelect(college.id)}
-                    className="h-16 text-lg transition-all duration-200 hover:bg-primary hover:text-primary-foreground hover:scale-105"
-                  >
-                    {college.name}
-                  </Button>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
