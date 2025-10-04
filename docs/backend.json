@@ -38,7 +38,8 @@
         "isApproved": { "type": "boolean" },
         "authorId": { "type": "string" },
         "likeCount": { "type": "number" },
-        "commentCount": { "type": "number" }
+        "commentCount": { "type": "number" },
+        "viewCount": { "type": "number" }
       },
       "required": ["id", "categoryId", "content", "submissionDate", "authorId"]
     },

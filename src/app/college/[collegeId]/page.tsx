@@ -47,7 +47,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Heart, MessageCircle, Bookmark, ArrowLeft } from 'lucide-react';
+import { Plus, Heart, MessageCircle, Bookmark, ArrowLeft, Eye } from 'lucide-react';
 import { CommentSheet } from '@/components/CommentSheet';
 
 
@@ -60,6 +60,7 @@ interface Confession {
   status?: string;
   likeCount?: number;
   commentCount?: number;
+  viewCount?: number;
 }
 
 interface Category {
@@ -209,6 +210,7 @@ export default function CollegeConfessionsPage() {
             status: 'approved',
             likeCount: 0,
             commentCount: 0,
+            viewCount: 0,
         });
 
       setNewConfession('');
@@ -449,6 +451,11 @@ export default function CollegeConfessionsPage() {
                                     <MessageCircle className="w-4 h-4" />
                                     <span>{confession.commentCount || 0}</span>
                                 </Button>
+                                <Button variant="ghost" size="sm" className="flex items-center gap-2" disabled>
+                                    <Eye className="w-4 h-4" />
+                                    <span>{confession.viewCount || 0}</span>
+                                </Button>
+                                <div className="flex-grow"></div>
                                 <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleBookmark(confession)}>
                                     <Bookmark className={`w-4 h-4 ${userBookmarks.includes(confession.id) ? 'fill-current text-primary' : ''}`} />
                                     <span>Bookmark</span>

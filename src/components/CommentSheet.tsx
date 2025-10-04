@@ -31,6 +31,8 @@ interface CommentSheetProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const viewedConfessions = new Set<string>();
+
 export function CommentSheet({ confession, collegeId, open, onOpenChange }: CommentSheetProps) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState('');
@@ -42,6 +44,16 @@ export function CommentSheet({ confession, collegeId, open, onOpenChange }: Comm
 
   useEffect(() => {
     if (!firestore || !collegeId || !confession.id) return;
+
+    if (open && !viewedConfessions.has(confession.id)) {
+        const confessionRef = doc(firestore, 'colleges', collegeId, 'confessions', confession.id);
+        runTransaction(firestore, async (transaction) => {
+            transaction.update(confessionRef, { viewCount: increment(1) });
+        }).then(() => {
+            viewedConfessions.add(confession.id);
+        }).catch(err => console.error("Failed to increment view count", err));
+    }
+
 
     setIsLoading(true);
     const commentsQuery = query(
@@ -64,7 +76,7 @@ export function CommentSheet({ confession, collegeId, open, onOpenChange }: Comm
     );
 
     return () => unsubscribe();
-  }, [firestore, collegeId, confession.id, toast]);
+  }, [firestore, collegeId, confession.id, toast, open]);
 
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
