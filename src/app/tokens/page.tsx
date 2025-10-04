@@ -13,6 +13,7 @@ import {
   query,
   where,
   getDocs,
+  onSnapshot,
 } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -271,8 +272,3 @@ export default function TokensPage() {
     </div>
   );
 }
-
-// Add onSnapshot to imports to fix missing function
-import { onSnapshot } from 'firebase/firestore';
-
-    
