@@ -17,7 +17,7 @@ import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Bookmark, LogOut, Building2, User as UserIcon, MessageSquare, Coins, Home } from 'lucide-react';
+import { Bookmark, LogOut, Building2, User as UserIcon, MessageSquare, Coins, Home, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from './ui/button';
 import Image from 'next/image';
@@ -118,6 +118,14 @@ export default function AppSidebar() {
 
       <SidebarContent className="p-4">
         <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
+              <Link href="/">
+                <Sparkles />
+                <span>Welcome Page</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
               <Link href={collegeId ? `/college/${collegeId}` : '/'}>
