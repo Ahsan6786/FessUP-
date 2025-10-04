@@ -57,21 +57,21 @@ const LandingNav = () => {
     const { setTheme, theme } = useTheme();
 
     return (
-        <nav className="fixed top-0 left-0 right-0 z-50 p-4 bg-black/70 backdrop-blur-md">
+        <nav className="fixed top-0 left-0 right-0 z-50 p-4 bg-background/70 backdrop-blur-md">
             <div className="container mx-auto flex justify-between items-center">
-                <h1 className="text-2xl font-bold text-white tracking-wider">FessUp!</h1>
+                <h1 className="text-2xl font-bold text-foreground tracking-wider">FessUp!</h1>
                 <div className="flex items-center gap-2">
                      <Button
                         variant="ghost"
                         size="icon"
                         onClick={() => setTheme(theme === "light" ? "dark" : "light")}
                         aria-label="Toggle theme"
-                        className="text-white hover:bg-white/10 hover:text-white"
+                        className="text-foreground hover:bg-accent hover:text-accent-foreground"
                         >
                         <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
                         <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
                     </Button>
-                    <Button variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => setCollegeSelectionOpen(true)}>Login</Button>
+                    <Button variant="ghost" className="text-foreground hover:bg-accent hover:text-accent-foreground" onClick={() => setCollegeSelectionOpen(true)}>Login</Button>
                     <Button className="bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold transition-all duration-300 hover:shadow-lg hover:shadow-pink-500/50 rounded-full" onClick={() => setCollegeSelectionOpen(true)}>
                         Join Now
                     </Button>
@@ -85,25 +85,25 @@ export default function LandingPage() {
   const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
 
   return (
-    <div className="bg-[#0b0b0b] text-white font-body overflow-x-hidden">
+    <div className="bg-background text-foreground font-body overflow-x-hidden">
         <LandingNav />
         
         {/* Hero Section */}
         <section className="min-h-screen flex flex-col items-center justify-center text-center pt-20 relative overflow-hidden">
-            <div className="absolute inset-0 bg-grid-white/[0.05] [mask-image:radial-gradient(ellipse_at_center,transparent_20%,black)]"></div>
-             <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-transparent via-transparent to-[#0b0b0b] z-10"></div>
+            <div className="absolute inset-0 bg-grid-black/[0.05] dark:bg-grid-white/[0.05] [mask-image:radial-gradient(ellipse_at_center,transparent_20%,black)]"></div>
+             <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-transparent via-transparent to-background z-10"></div>
             <div className="container mx-auto px-4 z-20">
                 <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter font-heading mb-4 animate-fade-in-down">
                     Spill. Flirt. Confess. 🔥
                 </h1>
-                <p className="text-lg md:text-2xl text-white/80 font-heading mb-6 animate-fade-in-up delay-200">
+                <p className="text-lg md:text-2xl text-foreground/80 font-heading mb-6 animate-fade-in-up delay-200">
                     Your campus’ anonymous playground.
                 </p>
                 <div className="h-10 text-xl md:text-2xl font-semibold mb-8 font-heading animate-fade-in-up delay-300">
                     <Typewriter words={["Confess your crush 😳", "Spill your secrets 😈", "Share your chaos 🔥"]} />
                 </div>
                 <div className="flex gap-4 justify-center animate-fade-in-up delay-400">
-                    <Button size="lg" className="bg-primary text-black font-bold text-lg px-8 py-6 rounded-full transition-all duration-300 hover:scale-105 hover:neon-glow-primary" onClick={() => setCollegeSelectionOpen(true)}>
+                    <Button size="lg" className="bg-primary text-primary-foreground font-bold text-lg px-8 py-6 rounded-full transition-all duration-300 hover:scale-105 hover:neon-glow-primary" onClick={() => setCollegeSelectionOpen(true)}>
                         Start Fessing Up 💋
                     </Button>
                 </div>
@@ -121,10 +121,10 @@ export default function LandingPage() {
                         { icon: <Heart />, title: "Reacts That Hit", text: "Flames, hearts, and gasps — the only validation you need." },
                         { icon: <Zap />, title: "Raw. Real. Fun.", text: "Because fake filters belong on Instagram, not here." }
                     ].map((feature, i) => (
-                        <Card key={i} className="bg-white/5 border border-white/10 rounded-2xl p-6 text-center hover:border-primary hover:scale-105 transition-all duration-300">
+                        <Card key={i} className="bg-card border rounded-2xl p-6 text-center hover:border-primary hover:scale-105 transition-all duration-300 shadow-sm hover:shadow-lg">
                             <div className="flex justify-center mb-4 text-primary">{React.cloneElement(feature.icon, { size: 32 })}</div>
                             <h3 className="text-xl font-bold font-heading mb-2">{feature.title}</h3>
-                            <p className="text-white/70">{feature.text}</p>
+                            <p className="text-foreground/70">{feature.text}</p>
                         </Card>
                     ))}
                 </div>
@@ -132,7 +132,7 @@ export default function LandingPage() {
         </section>
 
         {/* How It Works Section */}
-        <section id="how_it_works" className="py-20 bg-white/5">
+        <section id="how_it_works" className="py-20 bg-muted/50">
             <div className="container mx-auto px-4 text-center">
                 <h2 className="text-4xl font-bold font-heading mb-12">How to FessUp 💬</h2>
                 <div className="relative flex flex-col md:flex-row justify-center items-center gap-8 md:gap-16">
@@ -143,11 +143,11 @@ export default function LandingPage() {
                         { icon: <Heart />, title: "React, Relate, Repeat" },
                     ].map((step, i) => (
                         <div key={i} className="flex flex-col items-center gap-4 z-10">
-                            <div className="bg-secondary text-white rounded-full p-5 border-4 border-[#0b0b0b]">
+                            <div className="bg-secondary text-secondary-foreground rounded-full p-5 border-4 border-background">
                                 {React.cloneElement(step.icon, { size: 40 })}
                             </div>
                             <h3 className="text-xl font-bold font-heading">{`Step ${i+1}`}</h3>
-                            <p className="text-white/80">{step.title}</p>
+                            <p className="text-foreground/80">{step.title}</p>
                         </div>
                     ))}
                 </div>
@@ -160,11 +160,11 @@ export default function LandingPage() {
                 <h2 className="text-4xl font-bold font-heading mb-12">The Campus Is Talking 👀</h2>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {[
-                        "\"I think my TA has better vibes than my ex 😩\"",
-                        "\"He smiled at me in the canteen again. I’m down bad.\"",
-                        "\"FessUp! made my boring lectures 10x spicier 💅\""
+                        "I think my TA has better vibes than my ex 😩",
+                        "He smiled at me in the canteen again. I’m down bad.",
+                        "FessUp! made my boring lectures 10x spicier 💅"
                     ].map((item, i) => (
-                        <Card key={i} className="bg-gradient-to-br from-pink-500/10 to-purple-500/10 border border-white/10 p-6 rounded-xl">
+                        <Card key={i} className="bg-gradient-to-br from-pink-500/10 to-purple-500/10 border p-6 rounded-xl">
                             <CardContent className="p-0">
                                 <p className="text-lg italic">"{item}"</p>
                             </CardContent>
@@ -180,10 +180,10 @@ export default function LandingPage() {
                 <h2 className="text-4xl font-bold font-heading mb-12">Colleges That Can’t Stop Fessing 💅</h2>
                 <div className="flex flex-wrap justify-center items-center gap-8">
                      {["mit-wpu.png", "symbiosis.png", "modern-college.png", "bharatiyavidyapeet.png"].map((logo, i) => (
-                        <Image key={i} src={`/${logo}`} alt="College Logo" width={150} height={50} className="grayscale hover:grayscale-0 transition-all duration-300" />
+                        <Image key={i} src={`/${logo}`} alt="College Logo" width={150} height={50} className="dark:grayscale hover:grayscale-0 transition-all duration-300" />
                      ))}
                 </div>
-                <p className="mt-8 text-white/60">More campuses joining every week 🚀</p>
+                <p className="mt-8 text-foreground/60">More campuses joining every week 🚀</p>
             </div>
         </section>
 
@@ -201,8 +201,8 @@ export default function LandingPage() {
         </section>
 
         {/* Footer */}
-        <footer className="py-8 border-t border-white/10">
-            <div className="container mx-auto px-4 text-center text-white/60">
+        <footer className="py-8 border-t border-border">
+            <div className="container mx-auto px-4 text-center text-foreground/60">
                 <p>Made with 🔥 by college kids who had too many secrets.</p>
                 <div className="flex justify-center gap-4 mt-4">
                     <a href="#" className="hover:text-primary">About</a>

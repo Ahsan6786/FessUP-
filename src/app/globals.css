@@ -6,46 +6,46 @@
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --foreground: 240 10% 3.9%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 240 10% 3.9%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 307 100% 65%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 258 90% 66%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --popover-foreground: 240 10% 3.9%;
+    --primary: 326 100% 65%; /* pink from #ff4ecd */
+    --primary-foreground: 326 100% 98%;
+    --secondary: 258 90% 66%; /* purple from #8b5cf6 */
+    --secondary-foreground: 258 90% 10%;
+    --muted: 240 5% 96.1%;
+    --muted-foreground: 240 4% 46.1%;
+    --accent: 240 5% 96.1%;
+    --accent-foreground: 240 6% 9.8%;
     --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 307 100% 65%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 6% 90%;
+    --input: 240 6% 90%;
+    --ring: 326 100% 65%;
   }
  
   .dark {
-    --background: 0 0% 4%;
-    --foreground: 210 40% 98%;
-    --card: 218 28% 15%;
-    --card-foreground: 210 40% 98%;
-    --popover: 218 28% 13%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 307 100% 65%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 258 90% 66%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --background: 240 10% 3.9%; /* #0b0b0b */
+    --foreground: 0 0% 98%; /* #ffffff */
+    --card: 240 10% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 240 10% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 326 100% 65%; /* pink from #ff4ecd */
+    --primary-foreground: 326 84% 9.8%;
+    --secondary: 258 90% 66%; /* purple from #8b5cf6 */
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 4% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 240 4% 15.9%;
+    --accent-foreground: 0 0% 98%;
     --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 22.5%;
-    --input: 217.2 32.6% 22.5%;
-    --ring: 307 100% 65%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 4% 15.9%;
+    --input: 240 4% 15.9%;
+    --ring: 326 100% 65%;
   }
 
   .love-birds-theme {
