@@ -21,6 +21,12 @@ import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
+// Helper to generate a random referral code
+const generateReferralCode = () => {
+    return Math.random().toString(36).substring(2, 8).toUpperCase();
+}
+
+
 export default function SignupPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -69,16 +75,23 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // Generate anonymous ID
+      // Generate anonymous ID & referral code
       const anonymousId = `Mystry${Math.floor(Math.random() * 9999999) + 1}`;
+      const referralCode = generateReferralCode();
 
-      // Create a user document in Firestore
+      // Create a user document in Firestore with token data
       await setDoc(doc(firestore, 'users', user.uid), {
           uid: user.uid,
           name: name,
           email: user.email,
           collegeId: collegeId,
           anonymousId: anonymousId,
+          tokens: 0, // Start with 0, user needs to claim initial reward
+          totalTokensEarned: 0,
+          totalTokensSpent: 0,
+          referralCode: referralCode,
+          referredBy: null,
+          hasClaimedInitialReward: false,
       });
 
       toast({ title: 'Account created successfully!' });
@@ -160,3 +173,5 @@ export default function SignupPage() {
     </div>
   );
 }
+
+    

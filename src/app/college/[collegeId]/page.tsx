@@ -19,6 +19,7 @@ import {
   runTransaction,
   getDocs,
   where,
+  updateDoc,
 } from 'firebase/firestore';
 import { useFirestore, useUser } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -73,6 +74,10 @@ interface UserLike {
     id: string;
 }
 
+interface UserData {
+    tokens: number;
+}
+
 
 export default function CollegeConfessionsPage() {
   const params = useParams();
@@ -89,6 +94,7 @@ export default function CollegeConfessionsPage() {
   const [selectedConfessionForComments, setSelectedConfessionForComments] = useState<Confession | null>(null);
   const [userBookmarks, setUserBookmarks] = useState<string[]>([]);
   const [userLikes, setUserLikes] = useState<string[]>([]);
+  const [userData, setUserData] = useState<UserData | null>(null);
 
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -121,25 +127,25 @@ export default function CollegeConfessionsPage() {
         return;
     }
 
-    const checkUserCollege = async () => {
-        const userDocRef = doc(firestore, 'users', user.uid);
-        const userDocSnap = await getDoc(userDocRef);
-
-        if (userDocSnap.exists()) {
-            const userData = userDocSnap.data();
-            if (userData.collegeId && userData.collegeId !== collegeId) {
+    const userDocRef = doc(firestore, 'users', user.uid);
+    const unsubscribeUser = onSnapshot(userDocRef, (docSnap) => {
+        if (docSnap.exists()) {
+            const fetchedUserData = docSnap.data() as UserData;
+            setUserData(fetchedUserData);
+            if (fetchedUserData.collegeId && fetchedUserData.collegeId !== collegeId) {
                 toast({
                     title: 'Redirecting...',
                     description: `You can only view confessions for your registered college.`,
                 });
-                router.push(`/college/${userData.collegeId}`);
+                router.push(`/college/${fetchedUserData.collegeId}`);
             }
         } else {
             router.push('/');
         }
-    };
+    });
 
-    checkUserCollege();
+
+    return () => unsubscribeUser();
   }, [user, isUserLoading, firestore, collegeId, router, toast]);
 
   useEffect(() => {
@@ -206,9 +212,13 @@ export default function CollegeConfessionsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) {
+    if (!user || !firestore || !collegeId) {
       toast({ title: 'Not logged in', description: 'You must be logged in to post a confession.', variant: 'destructive' });
       return;
+    }
+    if ((userData?.tokens ?? 0) < 5) {
+        toast({ title: 'Insufficient Tokens', description: 'You need at least 5 tokens to post a confession.', variant: 'destructive' });
+        return;
     }
     if (newConfession.trim().length < 10) {
       toast({ title: 'Too short!', description: 'Confession must be at least 10 characters long.', variant: 'destructive' });
@@ -221,24 +231,39 @@ export default function CollegeConfessionsPage() {
 
     setIsSubmitting(true);
 
-    if (!firestore || !collegeId) return;
+    const userDocRef = doc(firestore, 'users', user.uid);
 
     try {
-        await addDoc(collection(firestore, 'colleges', collegeId, 'confessions'), {
-            text: newConfession,
-            createdAt: serverTimestamp(),
-            authorId: user.uid,
-            categoryId: selectedCategory,
-            status: 'approved',
-            likeCount: 0,
-            commentCount: 0,
-            viewCount: 0,
+        await runTransaction(firestore, async (transaction) => {
+            const userDoc = await transaction.get(userDocRef);
+            if (!userDoc.exists() || userDoc.data().tokens < 5) {
+                throw new Error("Insufficient tokens.");
+            }
+
+            // Add new confession
+            const confessionRef = doc(collection(firestore, 'colleges', collegeId, 'confessions'));
+            transaction.set(confessionRef, {
+                text: newConfession,
+                createdAt: serverTimestamp(),
+                authorId: user.uid,
+                categoryId: selectedCategory,
+                status: 'approved', // Auto-approved for now
+                likeCount: 0,
+                commentCount: 0,
+                viewCount: 0,
+            });
+
+            // Deduct tokens
+            transaction.update(userDocRef, { 
+                tokens: increment(-5),
+                totalTokensSpent: increment(5),
+            });
         });
 
       setNewConfession('');
       setSelectedCategory('');
       setIsFormOpen(false);
-      toast({ title: 'Published!', description: 'Your confession is now live!' });
+      toast({ title: 'Published!', description: 'Your confession is now live! 5 tokens were used.' });
       
       // Play the sound effect
       new Audio('/music.mp3').play();
@@ -394,9 +419,12 @@ export default function CollegeConfessionsPage() {
         <ArrowLeft className="mr-2 h-4 w-4" /> Back
       </Button>
       <div className="mb-8 flex flex-col sm:flex-row justify-between items-center gap-4">
-        <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Recent Confessions
-        </h2>
+        <div className='flex flex-col gap-2'>
+            <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Recent Confessions
+            </h2>
+            {userData && <Badge variant="outline">Your Tokens: {userData.tokens}</Badge>}
+        </div>
         {isUserLoading ? (
             <Skeleton className="h-10 w-40 rounded-lg" />
         ) : user ? (
@@ -411,7 +439,7 @@ export default function CollegeConfessionsPage() {
                     <DialogHeader>
                         <DialogTitle>Share Your Secret</DialogTitle>
                         <DialogDescription>
-                            Your confession will be posted anonymously. Make it count.
+                            Your confession will be posted anonymously. This will cost 5 tokens.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
@@ -454,7 +482,7 @@ export default function CollegeConfessionsPage() {
                         <DialogClose asChild>
                             <Button type="button" variant="secondary">Cancel</Button>
                         </DialogClose>
-                        <Button type="submit" disabled={isSubmitting || noCategoriesExist}>
+                        <Button type="submit" disabled={isSubmitting || noCategoriesExist || (userData?.tokens ?? 0) < 5}>
                           {isSubmitting ? 'Submitting...' : 'Confess Anonymously'}
                         </Button>
                     </DialogFooter>
@@ -577,3 +605,5 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
+
+    

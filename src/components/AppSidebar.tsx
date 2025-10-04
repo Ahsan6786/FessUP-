@@ -16,7 +16,7 @@ import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Bookmark, LogOut, Building2, User as UserIcon, MessageSquare } from 'lucide-react';
+import { Bookmark, LogOut, Building2, User as UserIcon, MessageSquare, Coins } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from './ui/button';
 import Image from 'next/image';
@@ -121,6 +121,14 @@ export default function AppSidebar() {
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild variant="default" size="default">
+              <Link href="/tokens">
+                <Coins />
+                <span>Tokens & Referrals</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarContent>
 
@@ -133,3 +141,5 @@ export default function AppSidebar() {
     </Sidebar>
   );
 }
+
+    

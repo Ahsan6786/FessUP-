@@ -1,0 +1,278 @@
+
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useFirestore, useUser } from '@/firebase';
+import {
+  doc,
+  getDoc,
+  updateDoc,
+  increment,
+  runTransaction,
+  collection,
+  query,
+  where,
+  getDocs,
+} from 'firebase/firestore';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ArrowLeft, Coins, Gift, Copy, Check } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+
+interface UserData {
+  uid: string;
+  tokens: number;
+  totalTokensEarned: number;
+  totalTokensSpent: number;
+  referralCode: string;
+  referredBy: string | null;
+  hasClaimedInitialReward: boolean;
+}
+
+export default function TokensPage() {
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const [userData, setUserData] = useState<UserData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isCopied, setIsCopied] = useState(false);
+  const [referralCodeInput, setReferralCodeInput] = useState('');
+  const [isApplyingCode, setIsApplyingCode] = useState(false);
+  const [isClaimingReward, setIsClaimingReward] = useState(false);
+
+  useEffect(() => {
+    if (isUserLoading) return;
+    if (!user) {
+      router.push('/login');
+      return;
+    }
+    if (!firestore) return;
+
+    const userDocRef = doc(firestore, 'users', user.uid);
+    const unsubscribe = onSnapshot(userDocRef, (docSnap) => {
+      if (docSnap.exists()) {
+        setUserData({ uid: docSnap.id, ...docSnap.data() } as UserData);
+      } else {
+        toast({ title: 'Error', description: 'User data not found.', variant: 'destructive' });
+      }
+      setIsLoading(false);
+    }, (error) => {
+        console.error("Error fetching user data:", error);
+        toast({ title: 'Error', description: 'Could not fetch your data.', variant: 'destructive' });
+        setIsLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user, isUserLoading, firestore, router, toast]);
+
+  const handleCopyReferralCode = () => {
+    if (!userData?.referralCode) return;
+    navigator.clipboard.writeText(userData.referralCode);
+    setIsCopied(true);
+    toast({ title: 'Copied to clipboard!' });
+    setTimeout(() => setIsCopied(false), 2000);
+  };
+
+  const handleClaimReward = async () => {
+    if (!user || !firestore || !userData || userData.hasClaimedInitialReward) return;
+    setIsClaimingReward(true);
+    const userDocRef = doc(firestore, 'users', user.uid);
+    try {
+      await updateDoc(userDocRef, {
+        tokens: increment(30),
+        totalTokensEarned: increment(30),
+        hasClaimedInitialReward: true,
+      });
+      toast({ title: 'Reward Claimed!', description: '30 tokens have been added to your account.' });
+    } catch (error) {
+      toast({ title: 'Error', description: 'Could not claim reward.', variant: 'destructive' });
+    } finally {
+        setIsClaimingReward(false);
+    }
+  };
+
+  const handleApplyReferralCode = async () => {
+    if (!user || !firestore || !referralCodeInput.trim()) return;
+    if (userData?.referredBy) {
+        toast({ title: 'Already Referred', description: 'You have already used a referral code.', variant: 'destructive' });
+        return;
+    }
+    if (userData?.referralCode === referralCodeInput.trim()) {
+        toast({ title: 'Cannot use own code', description: 'You cannot use your own referral code.', variant: 'destructive' });
+        return;
+    }
+
+    setIsApplyingCode(true);
+    
+    const referralCode = referralCodeInput.trim();
+    const usersRef = collection(firestore, 'users');
+    const q = query(usersRef, where('referralCode', '==', referralCode));
+    
+    try {
+        const querySnapshot = await getDocs(q);
+        if (querySnapshot.empty) {
+            toast({ title: 'Invalid Code', description: 'This referral code does not exist.', variant: 'destructive' });
+            setIsApplyingCode(false);
+            return;
+        }
+
+        const referrerDoc = querySnapshot.docs[0];
+        const referrerId = referrerDoc.id;
+        const referrerDocRef = doc(firestore, 'users', referrerId);
+        const currentUserDocRef = doc(firestore, 'users', user.uid);
+
+        await runTransaction(firestore, async (transaction) => {
+            const currentUserSnap = await transaction.get(currentUserDocRef);
+            if (!currentUserSnap.exists() || currentUserSnap.data().referredBy) {
+                throw new Error("You have already used a referral code.");
+            }
+
+            // Give tokens to the current user
+            transaction.update(currentUserDocRef, {
+                tokens: increment(5),
+                totalTokensEarned: increment(5),
+                referredBy: referrerId,
+            });
+
+            // Give tokens to the referrer
+            transaction.update(referrerDocRef, {
+                tokens: increment(5),
+                totalTokensEarned: increment(5),
+            });
+        });
+
+        toast({ title: 'Success!', description: 'You and your friend have both received 5 tokens.' });
+        setReferralCodeInput('');
+    } catch (error) {
+        toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+        setIsApplyingCode(false);
+    }
+  };
+
+
+  return (
+    <div className="container mx-auto max-w-4xl px-4 py-8">
+      <Button variant="ghost" onClick={() => router.back()} className="mb-4">
+        <ArrowLeft className="mr-2 h-4 w-4" /> Back
+      </Button>
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold">Tokens & Referrals</h1>
+        <p className="text-muted-foreground">Manage your tokens and referral earnings.</p>
+      </div>
+      
+      {isLoading ? (
+        <Skeleton className="h-48 w-full" />
+      ) : userData ? (
+        <div className="grid gap-8 md:grid-cols-2">
+            <div className="md:col-span-2">
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-lg">
+                            <Coins className="text-primary" />
+                            Token Balance
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="grid grid-cols-3 gap-4 text-center">
+                        <div>
+                            <p className="text-3xl font-bold">{userData.tokens}</p>
+                            <p className="text-sm text-muted-foreground">Available</p>
+                        </div>
+                         <div>
+                            <p className="text-3xl font-bold text-green-500">{userData.totalTokensEarned}</p>
+                            <p className="text-sm text-muted-foreground">Total Earned</p>
+                        </div>
+                         <div>
+                            <p className="text-3xl font-bold text-red-500">{userData.totalTokensSpent}</p>
+                            <p className="text-sm text-muted-foreground">Total Spent</p>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+
+            <div>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="text-lg">Your Referral Code</CardTitle>
+                        <CardDescription>Share this code with your friends. You'll both get 5 tokens when they sign up!</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="flex items-center gap-2 p-2 rounded-lg bg-muted">
+                           <Input readOnly value={userData.referralCode} className="bg-transparent border-0 text-lg font-mono tracking-widest"/>
+                            <Button size="icon" variant="ghost" onClick={handleCopyReferralCode}>
+                                {isCopied ? <Check className="text-green-500" /> : <Copy />}
+                            </Button>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+
+             <div>
+                <Card>
+                     <CardHeader>
+                        <CardTitle className="text-lg">Apply Referral Code</CardTitle>
+                        <CardDescription>Enter a friend's code to earn 5 bonus tokens.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="flex items-center gap-2">
+                            <Input 
+                                placeholder="Enter code" 
+                                value={referralCodeInput}
+                                onChange={(e) => setReferralCodeInput(e.target.value)}
+                                disabled={isApplyingCode || !!userData.referredBy}
+                            />
+                            <Button 
+                                onClick={handleApplyReferralCode} 
+                                disabled={isApplyingCode || !!userData.referredBy}
+                            >
+                                {isApplyingCode ? 'Applying...' : 'Apply'}
+                            </Button>
+                        </div>
+                         {userData.referredBy && <p className="text-sm text-green-600 mt-2">You've already been referred!</p>}
+                    </CardContent>
+                </Card>
+            </div>
+
+            <div className="md:col-span-2">
+                 <Card className="bg-gradient-to-r from-primary/10 to-transparent">
+                    <CardHeader>
+                         <CardTitle className="flex items-center gap-2 text-lg">
+                            <Gift className="text-primary" />
+                            First Confession Reward
+                        </CardTitle>
+                        <CardDescription>Congratulations on joining! Claim your one-time welcome reward.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex justify-between items-center">
+                        <p className="font-bold text-green-500">+30 Tokens</p>
+                        <Button 
+                            onClick={handleClaimReward}
+                            disabled={isClaimingReward || userData.hasClaimedInitialReward}
+                        >
+                            {userData.hasClaimedInitialReward ? 'Claimed' : (isClaimingReward ? 'Claiming...' : 'Claim Reward')}
+                        </Button>
+                    </CardContent>
+                </Card>
+            </div>
+
+        </div>
+      ) : (
+          <div className="text-center py-16 border-2 border-dashed rounded-lg">
+            <h2 className="mt-4 text-xl font-semibold">Could not load data</h2>
+            <p className="mt-2 text-muted-foreground">
+              There was an issue fetching your token and referral information.
+            </p>
+          </div>
+      )}
+    </div>
+  );
+}
+
+// Add onSnapshot to imports to fix missing function
+import { onSnapshot } from 'firebase/firestore';
+
+    
