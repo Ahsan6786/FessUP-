@@ -27,11 +27,11 @@
   }
  
   .dark {
-    --background: 224 71% 4%;
+    --background: 218 28% 13%;
     --foreground: 210 40% 98%;
-    --card: 224 71% 8%;
+    --card: 218 28% 15%;
     --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
+    --popover: 218 28% 13%;
     --popover-foreground: 210 40% 98%;
     --primary: 210 40% 98%;
     --primary-foreground: 222.2 47.4% 11.2%;
@@ -43,8 +43,8 @@
     --accent-foreground: 210 40% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
+    --border: 217.2 32.6% 22.5%;
+    --input: 217.2 32.6% 22.5%;
     --ring: 210 40% 98%;
   }
 
@@ -109,25 +109,8 @@
     background-color: hsla(240, 10%, 3.9%, 0.8);
     border-color: hsla(217, 33%, 17%, 0.5);
   }
-
-  .sidebar-gradient {
-    @apply bg-gradient-to-br from-primary/95 to-primary/80;
-    background-size: 200% 200%;
-    animation: gradient-animation 15s ease infinite;
-  }
   
   .dark [data-sidebar="sidebar"] {
     background-color: #000;
-  }
-
-  .dark .sidebar-gradient {
-    background: linear-gradient(to bottom, hsl(var(--primary) / 0.9), hsl(var(--primary) / 0.8));
-    animation: none;
-  }
-  
-  @keyframes gradient-animation {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
   }
 }
