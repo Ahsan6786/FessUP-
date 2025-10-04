@@ -82,8 +82,7 @@ export default function MyConfessionsPage() {
 
         const confessionsQuery = query(
           collection(firestore, 'colleges', userCollegeId, 'confessions'),
-          where('authorId', '==', user.uid),
-          orderBy('createdAt', 'desc')
+          where('authorId', '==', user.uid)
         );
 
         const confessionsSnapshot = await getDocs(confessionsQuery);
@@ -92,6 +91,14 @@ export default function MyConfessionsPage() {
           collegeId: userCollegeId,
           ...doc.data()
         } as Confession));
+
+        // Sort on the client to avoid composite index requirement
+        fetchedConfessions.sort((a, b) => {
+            const dateA = a.createdAt?.toDate()?.getTime() || 0;
+            const dateB = b.createdAt?.toDate()?.getTime() || 0;
+            return dateB - dateA;
+        });
+
 
         setMyConfessions(fetchedConfessions);
 
