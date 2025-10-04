@@ -111,13 +111,13 @@
   }
 
   .sidebar-gradient {
-    @apply bg-gradient-to-br from-primary via-blue-500 to-purple-600;
+    @apply bg-gradient-to-br from-primary/90 to-primary;
     background-size: 200% 200%;
-    animation: gradient-animation 10s ease infinite;
+    animation: gradient-animation 15s ease infinite;
   }
 
   .dark .sidebar-gradient {
-    @apply from-primary/80 via-blue-500/80 to-purple-600/80;
+    @apply from-primary/80 to-primary;
   }
   
   @keyframes gradient-animation {
