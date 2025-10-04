@@ -86,15 +86,15 @@ export default function SignupPage() {
           email: user.email,
           collegeId: collegeId,
           anonymousId: anonymousId,
-          tokens: 0, // Start with 0, user needs to claim initial reward
-          totalTokensEarned: 0,
+          tokens: 30,
+          totalTokensEarned: 30,
           totalTokensSpent: 0,
           referralCode: referralCode,
           referredBy: null,
-          hasClaimedInitialReward: false,
+          hasClaimedInitialReward: true,
       });
 
-      toast({ title: 'Account created successfully!' });
+      toast({ title: 'Account created successfully! 30 tokens awarded.' });
       router.push(`/college/${collegeId}`);
 
     } catch (error: any) {
@@ -173,5 +173,3 @@ export default function SignupPage() {
     </div>
   );
 }
-
-    

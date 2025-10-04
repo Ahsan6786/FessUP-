@@ -200,7 +200,7 @@ export default function TokensPage() {
                  <Card>
                     <CardHeader>
                         <CardTitle className="text-lg">Your Referral Code</CardTitle>
-                        <CardDescription>Share this code with your friends. You'll both get 5 tokens when they sign up!</CardDescription>
+                        <CardDescription>Share this code with your friends. You'll both get 5 tokens when they use it!</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div className="flex items-center gap-2 p-2 rounded-lg bg-muted">
@@ -229,7 +229,7 @@ export default function TokensPage() {
                             />
                             <Button 
                                 onClick={handleApplyReferralCode} 
-                                disabled={isApplyingCode || !!userData.referredBy}
+                                disabled={isApplyingCode || !!userData.referredBy || !referralCodeInput.trim()}
                             >
                                 {isApplyingCode ? 'Applying...' : 'Apply'}
                             </Button>
@@ -244,17 +244,16 @@ export default function TokensPage() {
                     <CardHeader>
                          <CardTitle className="flex items-center gap-2 text-lg">
                             <Gift className="text-primary" />
-                            First Confession Reward
+                            Welcome Reward
                         </CardTitle>
-                        <CardDescription>Congratulations on joining! Claim your one-time welcome reward.</CardDescription>
+                        <CardDescription>Congratulations on joining! You have been awarded 30 tokens to get you started.</CardDescription>
                     </CardHeader>
                     <CardContent className="flex justify-between items-center">
                         <p className="font-bold text-green-500">+30 Tokens</p>
                         <Button 
-                            onClick={handleClaimReward}
-                            disabled={isClaimingReward || userData.hasClaimedInitialReward}
+                            disabled={true}
                         >
-                            {userData.hasClaimedInitialReward ? 'Claimed' : (isClaimingReward ? 'Claiming...' : 'Claim Reward')}
+                            Claimed
                         </Button>
                     </CardContent>
                 </Card>
