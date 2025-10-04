@@ -351,7 +351,11 @@ export default function CollegeConfessionsPage() {
 
 
   const getCategoryName = (categoryId: string) => {
-    return categories.find(cat => cat.id === categoryId)?.name || 'General';
+    const name = categories.find(cat => cat.id === categoryId)?.name || 'General';
+    if (name === 'Relationship') {
+        return 'Love birds';
+    }
+    return name;
   }
 
   const filteredConfessions = useMemo(() => {
@@ -401,7 +405,7 @@ export default function CollegeConfessionsPage() {
                             <SelectContent>
                               {categories.map((category) => (
                                 <SelectItem key={category.id} value={category.id}>
-                                  {category.name}
+                                  {category.name === 'Relationship' ? 'Love birds' : category.name}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -471,7 +475,7 @@ export default function CollegeConfessionsPage() {
               <TabsTrigger value="all" className="flex-1 justify-center">All</TabsTrigger>
               {categories.map((category) => (
                 <TabsTrigger key={category.id} value={category.id} className="flex-1 justify-center">
-                  {category.name}
+                  {category.name === 'Relationship' ? 'Love birds' : category.name}
                 </TabsTrigger>
               ))}
             </TabsList>
