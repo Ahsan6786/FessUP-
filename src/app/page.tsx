@@ -10,6 +10,7 @@ import { useCollegeSelection } from '@/app/layout';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { useTheme } from "next-themes";
+import Link from 'next/link';
 
 
 const Typewriter = ({ words }: { words: string[] }) => {
@@ -74,7 +75,9 @@ const LandingNav = () => {
                         <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
                         <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
                     </Button>
-                    <Button variant="ghost" className="text-foreground hover:bg-accent hover:text-accent-foreground" onClick={() => setCollegeSelectionOpen(true)}>Login</Button>
+                    <Button asChild variant="ghost" className="text-foreground hover:bg-accent hover:text-accent-foreground">
+                        <Link href="/login">Login</Link>
+                    </Button>
                     <Button className="bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold transition-all duration-300 hover:shadow-lg hover:shadow-pink-500/50 rounded-full" onClick={() => setCollegeSelectionOpen(true)}>
                         Join Now
                     </Button>
@@ -217,7 +220,3 @@ export default function LandingPage() {
     </div>
   );
 }
-
-    
-
-    
