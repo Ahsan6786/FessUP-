@@ -15,16 +15,17 @@ import { doc, getDoc } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Bookmark, LogOut, Building2, User as UserIcon, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from './ui/button';
+import Image from 'next/image';
 
 const colleges = [
-    { id: 'mit-wpu', name: 'MIT-WPU' },
-    { id: 'symbiosis', name: 'Symbiosis' },
-    { id: 'modern-college', name: 'Modern College' },
-    { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth' },
+    { id: 'mit-wpu', name: 'MIT-WPU', logo: '/mit-wpu.png' },
+    { id: 'symbiosis', name: 'Symbiosis', logo: '/symbiosis.png' },
+    { id: 'modern-college', name: 'Modern College', logo: '/modern-college.png' },
+    { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth', logo: '/bharatiya-vidyapeeth.png' },
 ];
 
 export default function AppSidebar() {
@@ -35,6 +36,7 @@ export default function AppSidebar() {
   const [userName, setUserName] = useState<string | null>(null);
   const [userInitial, setUserInitial] = useState<string>('');
   const [collegeName, setCollegeName] = useState<string | null>(null);
+  const [collegeLogo, setCollegeLogo] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -48,6 +50,7 @@ export default function AppSidebar() {
           setUserInitial(name ? name.charAt(0).toUpperCase() : '');
           const userCollege = colleges.find(c => c.id === userData.collegeId);
           setCollegeName(userCollege ? userCollege.name : null);
+          setCollegeLogo(userCollege ? userCollege.logo : null);
         }
       }
     };
@@ -58,6 +61,7 @@ export default function AppSidebar() {
         setUserName(null);
         setCollegeName(null);
         setUserInitial('');
+        setCollegeLogo(null);
     }
   }, [user, isUserLoading, firestore]);
 
@@ -81,7 +85,12 @@ export default function AppSidebar() {
           </Avatar>
           <div className="flex flex-col">
             <span className="font-semibold text-lg">{userName || 'User'}</span>
-            {collegeName && <span className="text-sm text-muted-foreground flex items-center gap-1"><Building2 className="w-3 h-3" />{collegeName}</span>}
+            {collegeName && (
+                <div className="text-sm text-muted-foreground flex items-center gap-2">
+                    {collegeLogo && <Image src={collegeLogo} alt={`${collegeName} logo`} width={16} height={16} className="rounded-sm" />}
+                    <span>{collegeName}</span>
+                </div>
+            )}
           </div>
         </div>
       </SidebarHeader>

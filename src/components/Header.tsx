@@ -21,13 +21,13 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useCollegeSelection } from '@/app/layout';
-
+import Image from 'next/image';
 
 const colleges = [
-  { id: 'mit-wpu', name: 'MIT-WPU' },
-  { id: 'symbiosis', name: 'Symbiosis' },
-  { id: 'modern-college', name: 'Modern College' },
-  { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth' },
+  { id: 'mit-wpu', name: 'MIT-WPU', logo: '/mit-wpu.png' },
+  { id: 'symbiosis', name: 'Symbiosis', logo: '/symbiosis.png' },
+  { id: 'modern-college', name: 'Modern College', logo: '/modern-college.png' },
+  { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth', logo: '/bharatiya-vidyapeeth.png' },
 ];
 
 export default function Header() {
@@ -40,6 +40,7 @@ export default function Header() {
   const [userName, setUserName] = useState<string | null>(null);
   const [collegeId, setCollegeId] = useState<string | null>(null);
   const [collegeName, setCollegeName] = useState<string | null>(null);
+  const [collegeLogo, setCollegeLogo] = useState<string | null>(null);
   const isMobile = useIsMobile();
   const [hasMounted, setHasMounted] = useState(false);
   const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
@@ -61,6 +62,7 @@ export default function Header() {
                 const userCollege = colleges.find(c => c.id === userData.collegeId);
                 if (userCollege) {
                     setCollegeName(userCollege.name);
+                    setCollegeLogo(userCollege.logo);
                 }
             }
         }
@@ -73,6 +75,7 @@ export default function Header() {
         setUserName(null);
         setCollegeId(null);
         setCollegeName(null);
+        setCollegeLogo(null);
       }
     }
   }, [user, isUserLoading, firestore, pathname]);
@@ -83,6 +86,7 @@ export default function Header() {
       setUserName(null);
       setCollegeId(null);
       setCollegeName(null);
+      setCollegeLogo(null);
       localStorage.removeItem('selectedCollege');
       router.push('/');
     }
@@ -95,9 +99,13 @@ export default function Header() {
           <div className="flex items-center gap-2">
             {hasMounted && user && isMobile && <SidebarTrigger />}
             <Link href={user && collegeId ? `/college/${collegeId}` : "/"} className="flex items-center gap-2 text-lg sm:text-xl font-bold text-primary">
-                <EyeOff />
-                <span className="hidden sm:inline">FessUP!</span>
-                <span className="sm:hidden">FessUP!</span>
+                {collegeLogo ? (
+                    <Image src={collegeLogo} alt={`${collegeName} Logo`} width={28} height={28} className="rounded-md" />
+                ) : (
+                    <EyeOff />
+                )}
+                <span className="hidden sm:inline">{collegeName || 'FessUP!'}</span>
+                <span className="sm:hidden">{collegeName || 'FessUP!'}</span>
             </Link>
           </div>
           <nav className="flex items-center gap-2 sm:gap-4">
