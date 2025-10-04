@@ -462,7 +462,7 @@ export default function CollegeConfessionsPage() {
                             Category
                           </Label>
                           <Select onValueChange={setSelectedCategory} value={selectedCategory} disabled={noCategoriesExist || areCategoriesLoading}>
-                            <SelectTrigger id="category">
+                            <SelectTrigger id="category" className="rounded-xl">
                               <SelectValue placeholder={areCategoriesLoading ? "Loading categories..." : (noCategoriesExist ? "No categories available" : "Select a category")} />
                             </SelectTrigger>
                             <SelectContent>
@@ -619,5 +619,4 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
-
     
