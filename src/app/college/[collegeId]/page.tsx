@@ -309,7 +309,7 @@ export default function CollegeConfessionsPage() {
         <ArrowLeft className="mr-2 h-4 w-4" /> Back
       </Button>
       <div className="mb-8 flex flex-col sm:flex-row justify-between items-center gap-4">
-        <h2 className="text-2xl font-bold tracking-tight text-foreground">
+        <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           Recent Confessions
         </h2>
         {isUserLoading ? (
@@ -407,10 +407,10 @@ export default function CollegeConfessionsPage() {
           </div>
         ) : (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="w-full h-auto justify-start overflow-x-auto">
-              <TabsTrigger value="all">All</TabsTrigger>
+            <TabsList className="w-full h-auto justify-center">
+              <TabsTrigger value="all" className="flex-1 justify-center">All</TabsTrigger>
               {categories.map((category) => (
-                <TabsTrigger key={category.id} value={category.id}>
+                <TabsTrigger key={category.id} value={category.id} className="flex-1 justify-center">
                   {category.name}
                 </TabsTrigger>
               ))}
