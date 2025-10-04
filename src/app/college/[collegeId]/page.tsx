@@ -494,9 +494,9 @@ export default function CollegeConfessionsPage() {
                     </div>
                     <DialogFooter>
                         <DialogClose asChild>
-                            <Button type="button" variant="secondary">Cancel</Button>
+                            <Button type="button" variant="secondary" className="rounded-lg">Cancel</Button>
                         </DialogClose>
-                        <Button type="submit" disabled={isSubmitting || noCategoriesExist || (userData?.tokens ?? 0) < 5}>
+                        <Button type="submit" disabled={isSubmitting || noCategoriesExist || (userData?.tokens ?? 0) < 5} className="rounded-lg">
                           {isSubmitting ? 'Submitting...' : 'Confess Anonymously'}
                         </Button>
                     </DialogFooter>
