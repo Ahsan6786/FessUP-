@@ -76,6 +76,7 @@ interface UserLike {
 
 interface UserData {
     tokens: number;
+    collegeId: string;
 }
 
 
@@ -101,23 +102,39 @@ export default function CollegeConfessionsPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
-  const relationshipCategoryId = useMemo(() => {
-    return categories.find(cat => cat.name === 'Relationship')?.id;
+  const categoryThemes = useMemo(() => {
+    const themes: Record<string, string> = {};
+    const relationshipCat = categories.find(cat => cat.name === 'Relationship');
+    const academicsCat = categories.find(cat => cat.name === 'Academics');
+    const teachersCat = categories.find(cat => cat.name === 'Teachers');
+    
+    if (relationshipCat) themes[relationshipCat.id] = 'love-birds-theme';
+    if (academicsCat) themes[academicsCat.id] = 'academics-theme';
+    if (teachersCat) themes[teachersCat.id] = 'teachers-theme';
+    
+    return themes;
   }, [categories]);
 
   useEffect(() => {
-    if (relationshipCategoryId) {
-        if (activeTab === relationshipCategoryId) {
-            document.documentElement.classList.add('love-birds-theme');
-        } else {
-            document.documentElement.classList.remove('love-birds-theme');
-        }
+    const themeClass = categoryThemes[activeTab];
+    
+    // Remove all possible theme classes first
+    Object.values(categoryThemes).forEach(className => {
+      document.documentElement.classList.remove(className);
+    });
+
+    // Add the active theme class if it exists
+    if (themeClass) {
+      document.documentElement.classList.add(themeClass);
     }
-    // Cleanup on component unmount
+    
+    // Cleanup on component unmount or when activeTab changes
     return () => {
-        document.documentElement.classList.remove('love-birds-theme');
+      if (themeClass) {
+        document.documentElement.classList.remove(themeClass);
+      }
     }
-  }, [activeTab, relationshipCategoryId]);
+  }, [activeTab, categoryThemes]);
 
   useEffect(() => {
     if (isUserLoading || !firestore) return;

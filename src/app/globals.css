@@ -61,9 +61,38 @@
     --secondary: 340 15% 15%;
     --border: 340 15% 20%;
     --input: 340 15% 20%;
-    --background: 240 10% 3.9%;
-    --card: 240 10% 3.9%;
   }
+
+  .academics-theme {
+    --primary: 221.2 83.2% 53.3%;
+    --primary-foreground: 210 40% 98%;
+    --ring: 221.2 83.2% 53.3%;
+  }
+
+  .dark.academics-theme {
+    --primary: 217 91% 60%;
+    --primary-foreground: 224 71% 4%;
+    --ring: 217 91% 60%;
+    --secondary: 220 25% 15%;
+    --border: 220 25% 20%;
+    --input: 220 25% 20%;
+  }
+  
+  .teachers-theme {
+    --primary: 142.1 76.2% 36.3%;
+    --primary-foreground: 142.1 76.2% 96.3%;
+    --ring: 142.1 76.2% 36.3%;
+  }
+
+  .dark.teachers-theme {
+    --primary: 142.1 70.2% 45.3%;
+    --primary-foreground: 142.1 70.2% 5.3%;
+    --ring: 142.1 70.2% 45.3%;
+    --secondary: 140 20% 15%;
+    --border: 140 20% 20%;
+    --input: 140 20% 20%;
+  }
+
 
   .token-voucher-theme {
     --primary: 340 82% 56%; /* Hot Pink */
