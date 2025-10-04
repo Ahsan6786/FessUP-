@@ -1,35 +1,35 @@
 /**
- * @file Firebase Security Rules for Firestore.
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a role-based access control model, combined with ownership constraints, to protect data integrity and user privacy.
  *
- * @core_philosophy This ruleset enforces a strict ownership model for user-specific data and a public-read, owner-write model for shared content like confessions and categories.
+ * Data Structure:
+ * - /colleges/{collegeId}: Stores college information; publicly readable.
+ * - /categories/{categoryId}: Stores confession categories; publicly readable.
+ * - /colleges/{collegeId}/confessions/{confessionId}: Stores confessions, publicly readable, but write-protected by the author.
+ * - /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}: Stores comments on confessions; write-protected by the author.
+ * - /users/{userId}: Stores user profiles, accessible only to the user themselves.
+ * - /users/{userId}/bookmarks/{bookmarkId}: Stores user bookmarks; accessible only to the user.
+ * - /users/{userId}/likes/{likeId}: Stores user likes; accessible only to the user.
  *
- * @data_structure
- * - /colleges/{collegeId}: Stores college information. Publicly readable.
- * - /categories/{categoryId}: Stores confession categories. Publicly readable.
- * - /colleges/{collegeId}/confessions/{confessionId}: Stores confessions for a specific college. Publicly readable, owner-only writes.
- * - /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}: Stores comments for a specific confession. Owner-only writes.
- * - /users/{userId}: Stores user information. Owner-only access.
- * - /users/{userId}/bookmarks/{bookmarkId}: Stores user's bookmarked confessions. Owner-only access.
- * - /users/{userId}/likes/{likeId}: Stores user's likes. Owner-only access.
- *
- * @key_security_decisions
- * - Users can only access their own user documents and associated subcollections (bookmarks, likes).
- * - Confessions and categories are publicly readable but can only be created/modified/deleted by authorized users (enforced via authorId field).
+ * Key Security Decisions:
+ * - Users can only read and write their own profile data.
+ * - Confessions and Categories are publicly readable but can only be created by authorized users.
+ * - Data validation is minimal in this prototype phase, focusing on relational integrity and authorization.
  * - Listing of users is disallowed.
  *
- * @denormalization_for_authorization
- * - Confessions require an `authorId` field to enforce owner-only writes.
+ * Denormalization for Authorization:
+ * - Confessions store the authorId, enabling ownership checks for updates and deletes.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows read-only access to college information.
+     * @description Allows anyone to read college information.
      * @path /colleges/{collegeId}
-     * @allow (get, list): if true - Any user can read college information.
-     * @deny (create, update, delete): if false - No one can create, update, or delete college documents directly.
-     * @principle Publicly readable data.
+     * @allow (get, list)
+     * @deny (create, update, delete)
+     * @principle Public read access for college information.
      */
     match /colleges/{collegeId} {
       allow get, list: if true;
@@ -37,11 +37,11 @@ service cloud.firestore {
     }
 
     /**
-     * @description Allows read-only access to confession categories.
+     * @description Allows anyone to read confession categories.
      * @path /categories/{categoryId}
-     * @allow (get, list): if true - Any user can read category information.
-     * @deny (create, update, delete): if false - No one can create, update, or delete category documents directly.
-     * @principle Publicly readable data.
+     * @allow (get, list)
+     * @deny (create, update, delete)
+     * @principle Public read access for confession categories.
      */
     match /categories/{categoryId} {
       allow get, list: if true;
@@ -49,76 +49,83 @@ service cloud.firestore {
     }
 
     /**
-     * @description Allows public read access to confessions, but restricts writes to the owner.
+     * @description Allows anyone to read confessions, but restricts creation, updates, and deletion to the author.
      * @path /colleges/{collegeId}/confessions/{confessionId}
-     * @allow (get, list): if true - Any user can read confessions.
-     * @allow (create): if request.auth != null && request.resource.data.authorId == request.auth.uid; - Allows creating a confession if the authorId matches the authenticated user's ID.
-     * @allow (update, delete): if isSignedIn() && isExistingOwner(request.auth.uid, resource.data.authorId); - Allows updating/deleting a confession if the user is signed in and is the owner.
-     * @deny (create): if request.resource.data.authorId != request.auth.uid; - Denies confession creation if the authorId does not match the authenticated user's ID.
-     * @deny (update, delete): if !isSignedIn() || !isExistingOwner(request.auth.uid, resource.data.authorId); - Denies updating/deleting a confession if the user is not signed in or not the owner.
-     * @principle Public read, owner-only writes with ownership validation.
+     * @allow (get, list)
+     * @allow (create) User with authorId in reqeust data matches request.auth.uid
+     * @allow (update, delete) User is the owner
+     * @deny If any other condition is met
+     * @principle Public read, owner-only write access for confessions.
      */
     match /colleges/{collegeId}/confessions/{confessionId} {
       allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update, delete: if isSignedIn() && isExistingOwner(request.auth.uid, resource.data.authorId);
-    }
-
-     /**
-      * @description Allows creating comments on confessions, but restricts modification and deletion.
-      * @path /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}
-      * @allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid; - Only allow if the user is signed in and matches the comment's authorId.
-      * @allow get, list: if true; -  Allows anyone to read comments
-      * @allow update, delete: if false; -  Disable updates and deletes.
-      * @deny create: if !isSignedIn() || request.resource.data.authorId != request.auth.uid; - Deny if the user is not signed in or doesn't match the authorId.
-      * @principle Owner-only writes, public reads for comments.
-      */
-    match /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId} {
-        allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-        allow get, list: if true;
-        allow update, delete: if false;
+      allow create: if request.resource.data.authorId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.authorId);
+      allow delete: if isExistingOwner(resource.data.authorId);
     }
 
     /**
-     * @description Enforces strict user-ownership for user documents.
+     * @description Allows anyone to read comments, but restricts creation, updates, and deletion to the author.
+     * @path /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}
+     * @allow (get, list)
+     * @allow (create) User with authorId in reqeust data matches request.auth.uid
+     * @allow (update, delete) User is the owner
+     * @deny If any other condition is met
+     * @principle Public read, owner-only write access for comments.
+     */
+    match /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId} {
+      allow get, list: if true;
+      allow create: if request.resource.data.authorId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.authorId);
+      allow delete: if isExistingOwner(resource.data.authorId);
+    }
+
+    /**
+     * @description Restricts access to user documents to the owner only.
      * @path /users/{userId}
-     * @allow (get): if isOwner(userId); - Allows getting a user document if the user ID matches the authenticated user's ID.
-     * @allow (create): if isOwner(userId); - Allows creating a user document if the user ID matches the authenticated user's ID (self-creation).
-     * @allow (update): if isOwner(userId); - Allows updating a user document if the user ID matches the authenticated user's ID.
-     * @allow (delete): if isExistingOwner(userId, userId); - Allows deleting a user document if the user ID matches the authenticated user's ID.
-     * @deny (list): if true; -  Listing users is not allowed.
-     * @principle Strict user-ownership.
+     * @allow (create) User can create their own document if userId matches request.auth.uid
+     * @allow (get, update, delete) User is the owner
+     * @deny If any other condition is met
+     * @principle Enforces user-ownership for profile data.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isExistingOwner(userId, userId);
       allow list: if false;
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Enforces strict user-ownership for bookmarks.
+     * @description Restricts access to bookmarks to the owner only.
      * @path /users/{userId}/bookmarks/{bookmarkId}
-     * @allow (get, list, create, update, delete): if isOwner(userId); - Allows all operations if the user ID matches the authenticated user's ID.
-     * @principle Strict user-ownership for bookmarks.
+     * @allow (create, get, list, update, delete) User is the owner
+     * @deny If any other condition is met
+     * @principle Enforces user-ownership for bookmarks.
      */
     match /users/{userId}/bookmarks/{bookmarkId} {
-      allow get, list, create, update, delete: if isOwner(userId);
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
-    /**
-     * @description Enforces strict user-ownership for likes.
+     /**
+     * @description Restricts access to likes to the owner only.
      * @path /users/{userId}/likes/{likeId}
-     * @allow (get, list, create, update, delete): if isOwner(userId); - Allows all operations if the user ID matches the authenticated user's ID.
-     * @principle Strict user-ownership for likes.
+     * @allow (create, get, list, update, delete) User is the owner
+     * @deny If any other condition is met
+     * @principle Enforces user-ownership for likes.
      */
     match /users/{userId}/likes/{likeId} {
-      allow get, list, create, update, delete: if isOwner(userId);
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
   }
 
-  // Helper functions
+  // Helper Functions
   function isSignedIn() {
     return request.auth != null;
   }
@@ -127,7 +134,7 @@ service cloud.firestore {
     return request.auth.uid == userId;
   }
 
-  function isExistingOwner(userId, ownerId) {
-    return isSignedIn() && isOwner(userId) && resource != null && resource.data.authorId == ownerId;
+  function isExistingOwner(userId) {
+      return isSignedIn() && isOwner(userId) && resource != null;
   }
 }
