@@ -444,7 +444,7 @@ export default function CollegeConfessionsPage() {
         ) : user ? (
           <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
             <DialogTrigger asChild>
-                <Button>
+                <Button className="rounded-lg">
                     <Plus className="mr-2 h-4 w-4" /> New Confession
                 </Button>
             </DialogTrigger>
