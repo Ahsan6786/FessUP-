@@ -1,25 +1,29 @@
 /**
- * @description This ruleset enforces a strict user-ownership model for user-specific data
- *              and allows public read access to college, category, and confession data.
- *              Private chats between users are secured using a shared access model.
- * @dataStructure
- * - /colleges/{collegeId}: Stores public college information.
- * - /categories/{categoryId}: Stores public confession categories.
- * - /colleges/{collegeId}/confessions/{confessionId}: Stores public confessions for each college.
- * - /users/{userId}: Stores private user information.
- * - /users/{userId}/bookmarks/{bookmarkId}: Stores user-specific bookmarks.
- * - /users/{userId}/likes/{likeId}: Stores user-specific likes.
- * - /chats/{chatId}: Stores metadata for private chats between two users.
- * - /chats/{chatId}/messages/{messageId}: Stores messages within a specific chat.
- * @keySecurityDecisions
- * - Users can only read and write their own data under /users/{userId}.
- * - Listing of users is disallowed for privacy.
- * - Colleges, categories, and confessions are publicly readable.
- * - Chats and chat messages are only accessible to the participants.
- * @denormalizationForAuthorization
- * - Confessions have an `authorId` field to enable owner-only writes, as opposed to needing to query the user document.
- * @structuralSegregation
- * - Public confessions are stored separately from private user data.
+ * @file Firebase Security Rules for Firestore.
+ *
+ * @Core Philosophy:
+ * This ruleset prioritizes security by enforcing strict access control based on
+ * resource ownership and defined roles. It assumes a data model where users
+ * own their data and can only access/modify resources explicitly shared with them.
+ *
+ * @Data Structure:
+ * - /colleges/{collegeId}: Public college information.
+ * - /categories/{categoryId}: Public confession categories.
+ * - /colleges/{collegeId}/confessions/{confessionId}: Confessions within a college,
+ *   authored by users.
+ * - /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}: Comments on a specific confession.
+ * - /users/{userId}: User profiles, accessible only by the user themselves.
+ * - /users/{userId}/bookmarks/{bookmarkId}: Bookmarks created by a user.
+ * - /users/{userId}/likes/{likeId}: Likes created by a user.
+ * - /chats/{chatId}: Metadata for 1-to-1 chats, with access restricted to participants.
+ * - /chats/{chatId}/messages/{messageId}: Messages within a chat, only accessible to participants.
+ * - /videoChatQueue/{queueId}: Queue for video chats, open for authenticated users.
+ *
+ * @Key Security Decisions:
+ * - User listing is disabled for privacy.
+ * - Colleges and Categories are globally readable but not writable via the client.
+ * - Chats are secured using a shared access model based on `participantIds`.
+ * - Video chat queue is open for authenticated users to facilitate matchmaking.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -35,6 +39,38 @@ service cloud.firestore {
     match /colleges/{collegeId} {
       allow get, list: if true;
       allow create, update, delete: if false;
+
+        /**
+         * @description Allows anyone to read confessions, but only the author can modify or delete them.
+         * @path /colleges/{collegeId}/confessions/{confessionId}
+         * @allow (get, list): Any user can read confession information.
+         * @allow (create): Any authenticated user can create a confession with their authorId.
+         * @allow (update, delete): Only the author of the confession can modify or delete it.
+         * @deny (create): A user cannot create a confession with an authorId that doesn't match their own.
+         * @deny (update, delete): A user cannot modify or delete a confession they didn't author.
+         * @principle Public read, owner-only writes, validates authorId on create.
+         */
+        match /confessions/{confessionId} {
+            allow get, list: if true;
+            allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
+            allow update, delete: if isExistingOwner(resource.data.authorId);
+
+            /**
+             * @description Allows anyone to read comments, but only the author can modify or delete them.
+             * @path /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}
+             * @allow (get, list): Any user can read comment information.
+             * @allow (create): Any authenticated user can create a comment with their authorId.
+             * @allow (update, delete): Only the author of the comment can modify or delete it.
+             * @deny (create): A user cannot create a comment with an authorId that doesn't match their own.
+             * @deny (update, delete): A user cannot modify or delete a comment they didn't author.
+             * @principle Public read, owner-only writes, validates authorId on create.
+             */
+            match /comments/{commentId} {
+                allow get, list: if true;
+                allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
+                allow update, delete: if isExistingOwner(resource.data.authorId);
+            }
+        }
     }
 
     /**
@@ -49,37 +85,7 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
-    /**
-     * @description Allows anyone to read confessions, but only the author can modify or delete them.
-     * @path /colleges/{collegeId}/confessions/{confessionId}
-     * @allow (get, list): Any user can read confession information.
-     * @allow (create): Any authenticated user can create a confession with their authorId.
-     * @allow (update, delete): Only the author of the confession can modify or delete it.
-     * @deny (create): A user cannot create a confession with an authorId that doesn't match their own.
-     * @deny (update, delete): A user cannot modify or delete a confession they didn't author.
-     * @principle Public read, owner-only writes, validates authorId on create.
-     */
-    match /colleges/{collegeId}/confessions/{confessionId} {
-      allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update, delete: if isExistingOwner(resource.data.authorId);
-    }
 
-       /**
-         * @description Allows anyone to read comments, but only the author can modify or delete them.
-         * @path /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}
-         * @allow (get, list): Any user can read comment information.
-         * @allow (create): Any authenticated user can create a comment with their authorId.
-         * @allow (update, delete): Only the author of the comment can modify or delete it.
-         * @deny (create): A user cannot create a comment with an authorId that doesn't match their own.
-         * @deny (update, delete): A user cannot modify or delete a comment they didn't author.
-         * @principle Public read, owner-only writes, validates authorId on create.
-         */
-    match /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId} {
-      allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update, delete: if isExistingOwner(resource.data.authorId);
-    }
 
     /**
      * @description Enforces user-ownership for user documents. Users can only read and write their own data.
@@ -95,34 +101,34 @@ service cloud.firestore {
       allow create: if isOwner(userId);
       allow update: if isOwner(userId);
       allow delete: if isOwner(userId);
-    }
 
-    /**
-     * @description Enforces user-ownership for bookmarks. Users can only read and write their own bookmarks.
-     * @path /users/{userId}/bookmarks/{bookmarkId}
-     * @allow (get, create, update, delete, list): Only the user with the matching userId can perform these operations.
-     * @deny (get, create, update, delete, list): Any other user cannot access or modify this data.
-     * @principle Enforces document ownership for all operations.
-     */
-    match /users/{userId}/bookmarks/{bookmarkId} {
-      allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
-    }
+        /**
+         * @description Enforces user-ownership for bookmarks. Users can only read and write their own bookmarks.
+         * @path /users/{userId}/bookmarks/{bookmarkId}
+         * @allow (get, create, update, delete, list): Only the user with the matching userId can perform these operations.
+         * @deny (get, create, update, delete, list): Any other user cannot access or modify this data.
+         * @principle Enforces document ownership for all operations.
+         */
+        match /bookmarks/{bookmarkId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId);
+          allow update: if isOwner(userId);
+          allow delete: if isOwner(userId);
+        }
 
-    /**
-     * @description Enforces user-ownership for likes. Users can only read and write their own likes.
-     * @path /users/{userId}/likes/{likeId}
-     * @allow (get, create, update, delete, list): Only the user with the matching userId can perform these operations.
-     * @deny (get, create, update, delete, list): Any other user cannot access or modify this data.
-     * @principle Enforces document ownership for all operations.
-     */
-     match /users/{userId}/likes/{likeId} {
-      allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+        /**
+         * @description Enforces user-ownership for likes. Users can only read and write their own likes.
+         * @path /users/{userId}/likes/{likeId}
+         * @allow (get, create, update, delete, list): Only the user with the matching userId can perform these operations.
+         * @deny (get, create, update, delete, list): Any other user cannot access or modify this data.
+         * @principle Enforces document ownership for all operations.
+         */
+         match /likes/{likeId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId);
+          allow update: if isOwner(userId);
+          allow delete: if isOwner(userId);
+        }
     }
 
     /**
@@ -139,21 +145,32 @@ service cloud.firestore {
       allow create: if isSignedIn() && request.resource.data.participantIds.size() == 2 && request.auth.uid in request.resource.data.participantIds;
       allow update: if isSignedIn() && request.auth.uid in resource.data.participantIds;
       allow delete: if isSignedIn() && request.auth.uid in resource.data.participantIds;
+
+        /**
+         * @description Allows only the participants of a chat to read and write the chat messages.
+         * @path /chats/{chatId}/messages/{messageId}
+         * @allow (get, list): Only a participant of the chat can read the chat messages.
+         * @allow (create): Only a participant of the chat can create a chat message.
+         * @allow (update, delete): No one can update or delete chat messages (messages are immutable).
+         * @deny (get, list, create): Any other user cannot access or modify this data.
+         * @principle Shared access model for private chats, immutable messages.
+         */
+        match /messages/{messageId} {
+          allow get, list: if isSignedIn() && get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds.hasAny([request.auth.uid]);
+          allow create: if isSignedIn() && get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds.hasAny([request.auth.uid]);
+          allow update, delete: if false;
+        }
     }
 
     /**
-     * @description Allows only the participants of a chat to read and write the chat messages.
-     * @path /chats/{chatId}/messages/{messageId}
-     * @allow (get, list): Only a participant of the chat can read the chat messages.
-     * @allow (create): Only a participant of the chat can create a chat message.
-     * @allow (update, delete): No one can update or delete chat messages (messages are immutable).
-     * @deny (get, list, create): Any other user cannot access or modify this data.
-     * @principle Shared access model for private chats, immutable messages.
+     * @description Allows any authenticated user to create, read, update, and delete documents
+     *              in the video chat queue. This is necessary for the matching logic to work.
+     * @path /videoChatQueue/{queueId}
+     * @allow (get, list, create, update, delete): Any authenticated user can interact with the queue.
+     * @principle Open access for authenticated users to facilitate matchmaking.
      */
-    match /chats/{chatId}/messages/{messageId} {
-      allow get, list: if isSignedIn() && get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds.hasAny([request.auth.uid]);
-      allow create: if isSignedIn() && get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds.hasAny([request.auth.uid]);
-      allow update, delete: if false;
+    match /videoChatQueue/{queueId} {
+      allow get, list, create, update, delete: if isSignedIn();
     }
 
     // Helper functions
