@@ -9,6 +9,7 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarFooter,
+  useSidebar,
 } from '@/components/ui/sidebar';
 import { useUser, useAuth, useFirestore } from '@/firebase';
 import { doc, getDoc } from 'firebase/firestore';
@@ -16,7 +17,7 @@ import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Bookmark, LogOut, Building2, User as UserIcon, MessageSquare, Coins } from 'lucide-react';
+import { Bookmark, LogOut, Building2, User as UserIcon, MessageSquare, Coins, Home } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from './ui/button';
 import Image from 'next/image';
@@ -33,8 +34,10 @@ export default function AppSidebar() {
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
+  const { isMobile, setOpenMobile } = useSidebar();
   const [userName, setUserName] = useState<string | null>(null);
   const [userInitial, setUserInitial] = useState<string>('');
+  const [collegeId, setCollegeId] = useState<string | null>(null);
   const [collegeName, setCollegeName] = useState<string | null>(null);
   const [collegeLogo, setCollegeLogo] = useState<string | null>(null);
 
@@ -48,6 +51,7 @@ export default function AppSidebar() {
           const name = userData.name;
           setUserName(name);
           setUserInitial(name ? name.charAt(0).toUpperCase() : '');
+          setCollegeId(userData.collegeId);
           const userCollege = colleges.find(c => c.id === userData.collegeId);
           setCollegeName(userCollege ? userCollege.name : null);
           setCollegeLogo(userCollege ? userCollege.logo : null);
@@ -62,15 +66,23 @@ export default function AppSidebar() {
         setCollegeName(null);
         setUserInitial('');
         setCollegeLogo(null);
+        setCollegeId(null);
     }
   }, [user, isUserLoading, firestore]);
 
   const handleLogout = async () => {
     if (auth) {
+      handleMobileNav();
       await signOut(auth);
       router.push('/');
     }
   };
+
+  const handleMobileNav = () => {
+    if (isMobile) {
+        setOpenMobile(false);
+    }
+  }
   
   if (!user) {
     return null;
@@ -98,7 +110,15 @@ export default function AppSidebar() {
       <SidebarContent className="p-4">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild variant="default" size="default">
+            <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
+              <Link href={collegeId ? `/college/${collegeId}` : '/'}>
+                <Home />
+                <span>Home</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
               <Link href="/my-confessions">
                 <UserIcon />
                 <span>My Confessions</span>
@@ -106,7 +126,7 @@ export default function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild variant="default" size="default">
+            <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
               <Link href="/bookmarks">
                 <Bookmark />
                 <span>My Bookmarks</span>
@@ -114,7 +134,7 @@ export default function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
            <SidebarMenuItem>
-            <SidebarMenuButton asChild variant="default" size="default">
+            <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
               <Link href="/chats">
                 <MessageSquare />
                 <span>My Chats</span>
@@ -122,7 +142,7 @@ export default function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild variant="default" size="default">
+            <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
               <Link href="/tokens">
                 <Coins />
                 <span>Tokens & Referrals</span>
@@ -141,5 +161,3 @@ export default function AppSidebar() {
     </Sidebar>
   );
 }
-
-    
