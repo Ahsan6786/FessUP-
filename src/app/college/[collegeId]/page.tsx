@@ -444,7 +444,7 @@ export default function CollegeConfessionsPage() {
         ) : user ? (
           <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
             <DialogTrigger asChild>
-                <Button className="rounded-lg">
+                <Button className="rounded-full">
                     <Plus className="mr-2 h-4 w-4" /> New Confession
                 </Button>
             </DialogTrigger>
@@ -534,7 +534,7 @@ export default function CollegeConfessionsPage() {
           </div>
         ) : (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="w-full h-auto justify-center">
+            <TabsList className="w-full h-auto justify-start px-0 bg-transparent gap-2">
               <TabsTrigger value="all" className="flex-1 justify-center">All</TabsTrigger>
               {categories.map((category) => (
                 <TabsTrigger key={category.id} value={category.id} className="flex-1 justify-center">
