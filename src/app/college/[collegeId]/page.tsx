@@ -534,10 +534,10 @@ export default function CollegeConfessionsPage() {
           </div>
         ) : (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="h-auto px-0 bg-transparent gap-2 max-w-full overflow-x-auto">
-              <TabsTrigger value="all" className="justify-center">All</TabsTrigger>
+            <TabsList className="h-auto p-0 bg-transparent gap-2 flex-wrap">
+              <TabsTrigger value="all" className="px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm">All</TabsTrigger>
               {categories.map((category) => (
-                <TabsTrigger key={category.id} value={category.id} className="justify-center">
+                <TabsTrigger key={category.id} value={category.id} className="px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm">
                   {category.name === 'Relationship' ? 'Love birds' : category.name}
                 </TabsTrigger>
               ))}
