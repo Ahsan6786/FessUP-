@@ -14,11 +14,10 @@ import {
   onSnapshot,
   addDoc,
   updateDoc,
-  deleteDoc,
-  getDocs,
   getDoc,
-  query,
   writeBatch,
+  query,
+  getDocs
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -70,14 +69,30 @@ export default function VideoChatPage() {
     if (remoteVideoRef.current) remoteVideoRef.current.srcObject = null;
   }, []);
 
-  const handleEndCall = useCallback(() => {
+  const handleEndCall = useCallback(async () => {
     cleanup();
-    if(chatId) {
-      router.push(`/chats/${chatId}`);
-    } else {
-      router.push('/chats');
+    if (firestore && chatId) {
+        // Optional: Clean up signaling collections in Firestore on call end
+        const chatDocRef = doc(firestore, 'chats', chatId);
+        const offerCandidatesRef = collection(chatDocRef, 'offerCandidates');
+        const answerCandidatesRef = collection(chatDocRef, 'answerCandidates');
+        
+        try {
+            const batch = writeBatch(firestore);
+            const [offerSnapshot, answerSnapshot] = await Promise.all([
+                getDocs(query(offerCandidatesRef)),
+                getDocs(query(answerCandidatesRef)),
+            ]);
+            offerSnapshot.forEach(doc => batch.delete(doc.ref));
+            answerSnapshot.forEach(doc => batch.delete(doc.ref));
+            batch.update(chatDocRef, { offer: null, answer: null });
+            await batch.commit();
+        } catch (error) {
+            console.error("Error cleaning up signaling data:", error);
+        }
     }
-  }, [cleanup, router, chatId]);
+    router.push(`/chats/${chatId}`);
+  }, [cleanup, router, chatId, firestore]);
 
   // Setup local media stream
   useEffect(() => {
@@ -97,7 +112,6 @@ export default function VideoChatPage() {
           title: 'Camera Access Denied',
           description: 'Please enable camera and microphone permissions in your browser settings.',
         });
-        handleEndCall();
       }
     };
 
@@ -107,7 +121,7 @@ export default function VideoChatPage() {
     return () => {
       cleanup();
     };
-  }, [toast, handleEndCall, cleanup]);
+  }, [toast, cleanup]);
 
   // Main WebRTC Logic
   useEffect(() => {
@@ -124,13 +138,12 @@ export default function VideoChatPage() {
     });
 
     // Set up remote stream handling
-    const remoteStream = new MediaStream();
     pc.ontrack = (event) => {
-      event.streams[0].getTracks().forEach(track => {
-        remoteStream.addTrack(track);
-      });
       if (remoteVideoRef.current) {
-        remoteVideoRef.current.srcObject = remoteStream;
+        if (!remoteVideoRef.current.srcObject) {
+          remoteVideoRef.current.srcObject = new MediaStream();
+        }
+        (remoteVideoRef.current.srcObject as MediaStream).addTrack(event.track);
       }
     };
     
@@ -142,139 +155,112 @@ export default function VideoChatPage() {
     };
 
     const chatDocRef = doc(firestore, 'chats', chatId);
-    const offerCandidatesRef = collection(chatDocRef, 'offer');
-    const answerCandidatesRef = collection(chatDocRef, 'answer');
-
-    // Caller: Collect ICE candidates and save to Firestore
-    pc.onicecandidate = (event) => {
-      if (event.candidate) {
-        addDoc(offerCandidatesRef, event.candidate.toJSON())
-        .catch(error => {
-          const contextualError = new FirestorePermissionError({
-            operation: 'create',
-            path: offerCandidatesRef.path,
-            requestResourceData: event.candidate.toJSON(),
-          });
-          errorEmitter.emit('permission-error', contextualError);
-        });
-      }
-    };
+    const offerCandidatesRef = collection(chatDocRef, 'offerCandidates');
+    const answerCandidatesRef = collection(chatDocRef, 'answerCandidates');
+    let isCaller = false;
 
     // Main signaling logic
     const initializeSignaling = async () => {
-        const chatSnap = await getDoc(chatDocRef);
-        if (!chatSnap.exists()) {
-            toast({ title: 'Chat not found', variant: 'destructive'});
-            handleEndCall();
-            return;
-        }
-
+      // Determine if user is caller or answerer
+      const chatSnap = await getDoc(chatDocRef);
+      if (!chatSnap.exists()) {
+        toast({ title: "Chat doesn't exist", variant: 'destructive' });
+        return;
+      }
+      
+      const chatData = chatSnap.data();
+      const participants = chatData.participantIds;
+      // Let's define the caller as the first participant in the array
+      // This is a simple but consistent way to determine roles.
+      if (participants[0] === user.uid) {
+        isCaller = true;
+      }
+      
+      if (isCaller) {
         // --- Caller Logic ---
-        if (!chatSnap.data().offer) {
-            // Clean up any previous signaling data
-            const batch = writeBatch(firestore);
-            const [offerSnapshot, answerSnapshot] = await Promise.all([
-                getDocs(offerCandidatesRef),
-                getDocs(answerCandidatesRef)
-            ]);
-            offerSnapshot.forEach(doc => batch.delete(doc.ref));
-            answerSnapshot.forEach(doc => batch.delete(doc.ref));
-            batch.update(chatDocRef, { offer: null, answer: null });
-            await batch.commit();
+        
+        // Clean up any previous signaling data
+        const batch = writeBatch(firestore);
+        const [offerSnapshot, answerSnapshot] = await Promise.all([
+            getDocs(offerCandidatesRef),
+            getDocs(answerCandidatesRef)
+        ]);
+        offerSnapshot.forEach(doc => batch.delete(doc.ref));
+        answerSnapshot.forEach(doc => batch.delete(doc.ref));
+        await batch.commit();
+        
+        // Create offer
+        pc.onicecandidate = event => {
+          if (event.candidate) {
+            addDoc(offerCandidatesRef, event.candidate.toJSON());
+          }
+        };
 
-            const offerDescription = await pc.createOffer();
-            await pc.setLocalDescription(offerDescription);
-            const offerPayload = { sdp: offerDescription.sdp, type: offerDescription.type };
-            await updateDoc(chatDocRef, { offer: offerPayload });
-        }
+        const offerDescription = await pc.createOffer();
+        await pc.setLocalDescription(offerDescription);
+
+        const offerPayload = { sdp: offerDescription.sdp, type: offerDescription.type };
+        await updateDoc(chatDocRef, { offer: offerPayload, answer: null });
+
+        // Listen for answer
+        onSnapshot(chatDocRef, (snapshot) => {
+          const data = snapshot.data();
+          if (!pc.currentRemoteDescription && data?.answer) {
+            const answerDescription = new RTCSessionDescription(data.answer);
+            pc.setRemoteDescription(answerDescription);
+          }
+        });
+
+        // Listen for answerer's ICE candidates
+        onSnapshot(answerCandidatesRef, (snapshot) => {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === 'added') {
+              const candidate = new RTCIceCandidate(change.doc.data());
+              pc.addIceCandidate(candidate);
+            }
+          });
+        });
+
+      } else {
+        // --- Answerer Logic ---
+        pc.onicecandidate = event => {
+          if (event.candidate) {
+            addDoc(answerCandidatesRef, event.candidate.toJSON());
+          }
+        };
+
+        // Listen for offer
+        onSnapshot(chatDocRef, async (snapshot) => {
+          const data = snapshot.data();
+          if (data?.offer && !pc.currentRemoteDescription) {
+            const offerDescription = new RTCSessionDescription(data.offer);
+            await pc.setRemoteDescription(offerDescription);
+
+            const answerDescription = await pc.createAnswer();
+            await pc.setLocalDescription(answerDescription);
+
+            const answerPayload = { type: answerDescription.type, sdp: answerDescription.sdp };
+            await updateDoc(chatDocRef, { answer: answerPayload });
+          }
+        });
+
+        // Listen for caller's ICE candidates
+        onSnapshot(offerCandidatesRef, (snapshot) => {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === 'added') {
+                const candidate = new RTCIceCandidate(change.doc.data());
+                pc.addIceCandidate(candidate);
+            }
+          });
+        });
+      }
     };
     
     initializeSignaling();
 
-    // --- Common Logic for both Caller and Answerer ---
-    // Listen for the other party's SDP (offer or answer)
-    const unsubscribeChat = onSnapshot(chatDocRef, async (snapshot) => {
-      const data = snapshot.data();
-      if (!data) return;
-
-      // If we are the answerer and an offer appears
-      if (data.offer && !pc.currentRemoteDescription) {
-        const offerDescription = new RTCSessionDescription(data.offer);
-        await pc.setRemoteDescription(offerDescription);
-
-        const answerDescription = await pc.createAnswer();
-        await pc.setLocalDescription(answerDescription);
-
-        const answerPayload = { type: answerDescription.type, sdp: answerDescription.sdp };
-        await updateDoc(chatDocRef, { answer: answerPayload });
-
-        // As answerer, our ICE candidates go to the 'answer' collection
-        pc.onicecandidate = (event) => {
-          event.candidate && addDoc(answerCandidatesRef, event.candidate.toJSON())
-           .catch(error => {
-            const contextualError = new FirestorePermissionError({
-              operation: 'create',
-              path: answerCandidatesRef.path,
-              requestResourceData: event.candidate.toJSON(),
-            });
-            errorEmitter.emit('permission-error', contextualError);
-          });
-        };
-      }
-      
-      // If we are the caller and an answer appears
-       if (data.answer && !pc.currentRemoteDescription) {
-          const answerDescription = new RTCSessionDescription(data.answer);
-          await pc.setRemoteDescription(answerDescription);
-       }
-    },
-    (error) => {
-        const contextualError = new FirestorePermissionError({
-            operation: 'get',
-            path: chatDocRef.path,
-        });
-        errorEmitter.emit('permission-error', contextualError);
-    });
-
-    // Listen for ICE candidates from the other party
-    const unsubscribeOfferCandidates = onSnapshot(offerCandidatesRef, (snapshot) => {
-      snapshot.docChanges().forEach((change) => {
-        if (change.type === 'added') {
-          const candidate = new RTCIceCandidate(change.doc.data());
-          pc.addIceCandidate(candidate);
-        }
-      });
-    }, (error) => {
-        const contextualError = new FirestorePermissionError({
-            operation: 'list',
-            path: offerCandidatesRef.path,
-        });
-        errorEmitter.emit('permission-error', contextualError);
-    });
-    
-    const unsubscribeAnswerCandidates = onSnapshot(answerCandidatesRef, (snapshot) => {
-      snapshot.docChanges().forEach((change) => {
-        if (change.type === 'added') {
-          const candidate = new RTCIceCandidate(change.doc.data());
-          pc.addIceCandidate(candidate);
-        }
-      });
-    }, (error) => {
-      const contextualError = new FirestorePermissionError({
-        operation: 'list',
-        path: answerCandidatesRef.path,
-      });
-      errorEmitter.emit('permission-error', contextualError);
-    });
-
-
-    // Cleanup listeners
-    return () => {
-      unsubscribeChat();
-      unsubscribeOfferCandidates();
-      unsubscribeAnswerCandidates();
-    };
-
+    // The main useEffect should not return a cleanup function here,
+    // as it can cause issues with the async initialization.
+    // Cleanup is handled by the component unmount effect.
   }, [isUserLoading, user, firestore, chatId, toast, handleEndCall]);
 
 
@@ -350,5 +336,4 @@ export default function VideoChatPage() {
     </div>
   );
 }
-
-    
+ 
