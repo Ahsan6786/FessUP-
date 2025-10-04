@@ -109,7 +109,7 @@ export default function LandingPage() {
              <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-transparent via-transparent to-background z-10"></div>
             <div className="container mx-auto px-4 z-20">
                 <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter font-heading mb-4 animate-fade-in-down">
-                    Spill. Flirt. Confess. 🔥
+                    Spill, Flirt, Confess. 🔥
                 </h1>
                 <p className="text-lg md:text-2xl text-foreground/80 font-heading mb-6 animate-fade-in-up delay-200">
                     Your campus’ anonymous playground.
