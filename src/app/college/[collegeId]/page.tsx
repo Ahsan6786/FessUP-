@@ -18,6 +18,7 @@ import {
   deleteDoc,
   runTransaction,
   getDocs,
+  where,
 } from 'firebase/firestore';
 import { useFirestore, useUser } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -47,7 +48,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Heart, MessageCircle, Bookmark, ArrowLeft, Eye } from 'lucide-react';
+import { Plus, Heart, MessageCircle, Bookmark, ArrowLeft, Eye, Mail } from 'lucide-react';
 import { CommentSheet } from '@/components/CommentSheet';
 
 
@@ -293,6 +294,57 @@ export default function CollegeConfessionsPage() {
     }
   };
 
+  const handleStartChat = async (confession: Confession) => {
+    if (!user || !firestore) {
+        toast({ title: 'Please log in', description: 'You need to be logged in to start a chat.', variant: 'destructive' });
+        return;
+    }
+    if (user.uid === confession.authorId) {
+        toast({ title: "Can't chat with yourself", description: 'You cannot start a chat about your own confession.', variant: 'destructive' });
+        return;
+    }
+
+    // Check if a chat already exists between these two users for this confession
+    const chatsRef = collection(firestore, 'chats');
+    const existingChatQuery = query(
+        chatsRef, 
+        where('confessionId', '==', confession.id),
+        where('participantIds', 'array-contains', user.uid)
+    );
+    
+    const querySnapshot = await getDocs(existingChatQuery);
+    let existingChatId: string | null = null;
+    
+    querySnapshot.forEach(doc => {
+        const chat = doc.data();
+        if (chat.participantIds.includes(confession.authorId)) {
+            existingChatId = doc.id;
+        }
+    });
+
+    if (existingChatId) {
+        router.push(`/chats/${existingChatId}`);
+    } else {
+        // Create a new chat
+        try {
+            const newChatRef = await addDoc(chatsRef, {
+                participantIds: [user.uid, confession.authorId],
+                confessionId: confession.id,
+                confessionText: confession.text.substring(0, 100), // Store a snippet
+                lastMessage: 'Chat started...',
+                lastMessageAt: serverTimestamp(),
+                // You might also want to store participant names/initials for display
+                [`p_${user.uid}_name`]: 'You',
+                [`p_${confession.authorId}_name`]: 'Anonymous',
+            });
+            router.push(`/chats/${newChatRef.id}`);
+        } catch (error) {
+            console.error("Error starting chat:", error);
+            toast({ title: 'Error', description: 'Could not start a new chat.', variant: 'destructive' });
+        }
+    }
+};
+
 
   const getCategoryName = (categoryId: string) => {
     return categories.find(cat => cat.id === categoryId)?.name || 'General';
@@ -456,9 +508,14 @@ export default function CollegeConfessionsPage() {
                                     <span>{confession.viewCount || 0}</span>
                                 </Button>
                                 <div className="flex-grow"></div>
+                                {user && user.uid !== confession.authorId && (
+                                <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleStartChat(confession)}>
+                                    <Mail className="w-4 h-4" />
+                                    <span>Chat</span>
+                                </Button>
+                                )}
                                 <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleBookmark(confession)}>
                                     <Bookmark className={`w-4 h-4 ${userBookmarks.includes(confession.id) ? 'fill-current text-primary' : ''}`} />
-                                    <span>Bookmark</span>
                                 </Button>
                             </div>
                         </CardContent>

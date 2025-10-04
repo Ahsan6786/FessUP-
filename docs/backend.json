@@ -91,6 +91,36 @@
             "createdAt": { "type": "string", "format": "date-time" }
         },
         "required": ["confessionId", "collegeId", "createdAt"]
+    },
+    "Chat": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Chat",
+      "type": "object",
+      "description": "A private, anonymous conversation between two users.",
+      "properties": {
+        "participantIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Array containing the UIDs of the two participants."
+        },
+        "lastMessage": { "type": "string", "description": "The text of the last message sent." },
+        "lastMessageAt": { "type": "string", "format": "date-time", "description": "Timestamp of the last message." },
+        "confessionId": { "type": "string", "description": "The ID of the confession that initiated the chat." },
+        "confessionText": { "type": "string", "description": "A snippet of the original confession text." }
+      },
+      "required": ["participantIds", "lastMessageAt", "confessionId", "confessionText"]
+    },
+    "ChatMessage": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChatMessage",
+      "type": "object",
+      "description": "A single message within a chat.",
+      "properties": {
+        "text": { "type": "string" },
+        "senderId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["text", "senderId", "createdAt"]
     }
   },
   "auth": {
@@ -152,6 +182,22 @@
             "entityName": "Like",
             "schema": { "$ref": "#/backend/entities/Like" },
             "description": "Tracks which confessions a user has liked."
+        }
+      },
+      {
+        "path": "/chats/{chatId}",
+        "definition": {
+            "entityName": "Chat",
+            "schema": { "$ref": "#/backend/entities/Chat" },
+            "description": "Stores metadata for a private, anonymous conversation."
+        }
+      },
+      {
+        "path": "/chats/{chatId}/messages/{messageId}",
+        "definition": {
+            "entityName": "ChatMessage",
+            "schema": { "$ref": "#/backend/entities/ChatMessage" },
+            "description": "Stores the messages for a specific chat."
         }
       }
     ]
