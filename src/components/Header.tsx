@@ -20,6 +20,8 @@ import { useTheme } from "next-themes";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { doc, getDoc } from 'firebase/firestore';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 
 
 const colleges = [
@@ -40,6 +42,7 @@ export default function Header() {
   const [collegeId, setCollegeId] = useState<string | null>(null);
   const [collegeName, setCollegeName] = useState<string | null>(null);
   const [isCollegeSelectionOpen, setIsCollegeSelectionOpen] = useState(false);
+  const isMobile = useIsMobile();
 
 
   useEffect(() => {
@@ -89,13 +92,16 @@ export default function Header() {
 
   return (
     <>
-      <header className="bg-card border-b sticky top-0 z-50">
+      <header className="bg-card border-b sticky top-0 z-40">
         <div className="container mx-auto flex justify-between items-center p-4">
-          <Link href={user && collegeId ? `/college/${collegeId}` : "/"} className="flex items-center gap-2 text-lg sm:text-xl font-bold text-primary">
-            <EyeOff />
-            <span className="hidden sm:inline">College Confessions</span>
-            <span className="sm:hidden">Confessions</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            {user && isMobile && <SidebarTrigger />}
+            <Link href={user && collegeId ? `/college/${collegeId}` : "/"} className="flex items-center gap-2 text-lg sm:text-xl font-bold text-primary">
+                <EyeOff />
+                <span className="hidden sm:inline">College Confessions</span>
+                <span className="sm:hidden">Confessions</span>
+            </Link>
+          </div>
           <nav className="flex items-center gap-2 sm:gap-4">
             <Button
               variant="ghost"
@@ -110,34 +116,36 @@ export default function Header() {
             {isUserLoading ? (
               <div className="h-10 w-10 bg-muted rounded-full animate-pulse" />
             ) : user ? (
-               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                   <Button variant="ghost" size="icon">
-                      <CircleUserRound className="h-5 w-5 sm:h-6 sm:w-6" />
-                   </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align='end'>
-                  <DropdownMenuLabel>Signed in as {userName || user.email}</DropdownMenuLabel>
-                  {collegeName && (
-                     <DropdownMenuItem disabled className="text-muted-foreground focus:bg-transparent focus:text-muted-foreground">
-                        <Building2 className='mr-2 h-4 w-4' />
-                        {collegeName}
+               isMobile ? (
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon">
+                        <CircleUserRound className="h-5 w-5 sm:h-6 sm:w-6" />
+                    </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align='end'>
+                    <DropdownMenuLabel>Signed in as {userName || user.email}</DropdownMenuLabel>
+                    {collegeName && (
+                        <DropdownMenuItem disabled className="text-muted-foreground focus:bg-transparent focus:text-muted-foreground">
+                            <Building2 className='mr-2 h-4 w-4' />
+                            {collegeName}
+                        </DropdownMenuItem>
+                    )}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild className="cursor-pointer">
+                        <Link href="/bookmarks">
+                            <Bookmark className='mr-2 h-4 w-4' />
+                            My Bookmarks
+                        </Link>
                     </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild className="cursor-pointer">
-                    <Link href="/bookmarks">
-                        <Bookmark className='mr-2 h-4 w-4' />
-                        My Bookmarks
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout} className='text-destructive cursor-pointer'>
-                    <LogOut className='mr-2 h-4 w-4' />
-                    Logout
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleLogout} className='text-destructive cursor-pointer'>
+                        <LogOut className='mr-2 h-4 w-4' />
+                        Logout
+                    </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+               ) : null
             ) : (
               <div className="flex gap-2">
                 <Button asChild variant="ghost">

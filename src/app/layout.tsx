@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import Header from '@/components/Header';
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { SidebarProvider } from '@/components/ui/sidebar';
+import AppSidebar from '@/components/AppSidebar';
 
 export const metadata: Metadata = {
   title: 'MITWPU Confessions',
@@ -31,8 +33,13 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <FirebaseClientProvider>
-            <Header />
-            <main>{children}</main>
+            <SidebarProvider>
+                <AppSidebar />
+                <div className="flex flex-col w-full">
+                    <Header />
+                    <main>{children}</main>
+                </div>
+            </SidebarProvider>
             <Toaster />
           </FirebaseClientProvider>
         </ThemeProvider>
