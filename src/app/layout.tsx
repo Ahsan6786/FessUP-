@@ -56,7 +56,9 @@ export default function RootLayout({
     router.push(`/signup`);
   };
 
+  const isAuthPage = pathname === '/login' || pathname === '/signup';
   const isLandingPage = pathname === '/';
+  const showAppLayout = !isLandingPage && !isAuthPage;
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -77,9 +79,7 @@ export default function RootLayout({
           <FirebaseClientProvider>
             <CollegeSelectionContext.Provider value={{ isOpen: isCollegeSelectionOpen, setIsOpen: setIsCollegeSelectionOpen }}>
               <SidebarProvider>
-                {isLandingPage ? (
-                  <>{children}</>
-                ) : (
+                {showAppLayout ? (
                   <>
                     <AppSidebar />
                     <div className="flex flex-col w-full">
@@ -87,6 +87,8 @@ export default function RootLayout({
                         <main>{children}</main>
                     </div>
                   </>
+                ) : (
+                  <>{children}</>
                 )}
               </SidebarProvider>
               <Toaster />
