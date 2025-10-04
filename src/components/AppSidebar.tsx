@@ -40,6 +40,7 @@ export default function AppSidebar() {
   const [collegeId, setCollegeId] = useState<string | null>(null);
   const [collegeName, setCollegeName] = useState<string | null>(null);
   const [collegeLogo, setCollegeLogo] = useState<string | null>(null);
+  const [userTokens, setUserTokens] = useState<number | null>(null);
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -52,6 +53,7 @@ export default function AppSidebar() {
           setUserName(name);
           setUserInitial(name ? name.charAt(0).toUpperCase() : '');
           setCollegeId(userData.collegeId);
+          setUserTokens(userData.tokens);
           const userCollege = colleges.find(c => c.id === userData.collegeId);
           setCollegeName(userCollege ? userCollege.name : null);
           setCollegeLogo(userCollege ? userCollege.logo : null);
@@ -67,6 +69,7 @@ export default function AppSidebar() {
         setUserInitial('');
         setCollegeLogo(null);
         setCollegeId(null);
+        setUserTokens(null);
     }
   }, [user, isUserLoading, firestore]);
 
@@ -101,6 +104,12 @@ export default function AppSidebar() {
                 <div className="text-sm text-muted-foreground flex items-center gap-2">
                     {collegeLogo && <Image src={collegeLogo} alt={`${collegeName} logo`} width={16} height={16} className="rounded-sm" />}
                     <span>{collegeName}</span>
+                </div>
+            )}
+            {userTokens !== null && (
+                 <div className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
+                    <Coins className="w-4 h-4 text-primary"/>
+                    <span>{userTokens} Tokens</span>
                 </div>
             )}
           </div>

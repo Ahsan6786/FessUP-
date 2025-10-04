@@ -49,7 +49,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Heart, MessageCircle, Bookmark, ArrowLeft, Eye, Mail } from 'lucide-react';
+import { Plus, Heart, MessageCircle, Bookmark, ArrowLeft, Eye, Mail, Coins } from 'lucide-react';
 import { CommentSheet } from '@/components/CommentSheet';
 
 
@@ -437,7 +437,7 @@ export default function CollegeConfessionsPage() {
             <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               Recent Confessions
             </h2>
-            {userData && <Badge variant="outline">Your Tokens: {userData.tokens}</Badge>}
+            {userData && <Badge variant="outline" className="flex items-center gap-2"><Coins className="w-4 h-4" /> Your Tokens: {userData.tokens}</Badge>}
         </div>
         {isUserLoading ? (
             <Skeleton className="h-10 w-40 rounded-lg" />
