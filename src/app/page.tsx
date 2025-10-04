@@ -215,6 +215,14 @@ export default function LandingPage() {
             </div>
         </section>
 
+        {/* Big Logo Section */}
+        <section className="py-16 sm:py-20">
+            <div className="container mx-auto px-4 flex flex-col items-center text-center">
+                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-8">The Icon of Anonymity</h2>
+                <Image src="/logo.png" alt="FessUp! Large Logo" width={200} height={200} className="transition-transform duration-300 hover:scale-110" />
+            </div>
+        </section>
+
         {/* Footer */}
         <footer className="py-8 border-t border-border">
             <div className="container mx-auto px-4 text-center text-foreground/60">
@@ -229,6 +237,8 @@ export default function LandingPage() {
     </div>
   );
 }
+    
+
     
 
     
