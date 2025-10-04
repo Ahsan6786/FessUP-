@@ -20,9 +20,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Coins, Gift, Copy, Check, Ticket, Star } from 'lucide-react';
+import { Coins, Gift, Copy, Check, Ticket, Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+
 
 interface UserData {
   uid: string;
@@ -100,7 +103,16 @@ export default function TokensPage() {
       });
       toast({ title: 'Reward Claimed!', description: '30 tokens have been added to your account.' });
     } catch (error) {
-      toast({ title: 'Error', description: 'Could not claim reward.', variant: 'destructive' });
+      const permissionError = new FirestorePermissionError({
+          path: userDocRef.path,
+          operation: 'update',
+          requestResourceData: {
+              tokens: increment(30),
+              totalTokensEarned: increment(30),
+              hasClaimedInitialReward: true,
+          }
+      });
+      errorEmitter.emit('permission-error', permissionError);
     } finally {
         setIsClaimingReward(false);
     }
@@ -159,7 +171,15 @@ export default function TokensPage() {
         toast({ title: 'Success!', description: 'You and your friend have both received 5 tokens.' });
         setReferralCodeInput('');
     } catch (error) {
-        toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
+        const permissionError = new FirestorePermissionError({
+            path: `/users/{userId}`, 
+            operation: 'update',
+            requestResourceData: { 
+                tokens: 'increment(5)',
+                referredBy: '{referrerId}',
+            },
+        });
+        errorEmitter.emit('permission-error', permissionError);
     } finally {
         setIsApplyingCode(false);
     }
@@ -277,3 +297,5 @@ export default function TokensPage() {
     </div>
   );
 }
+
+    
