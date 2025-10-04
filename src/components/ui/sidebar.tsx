@@ -203,7 +203,7 @@ const Sidebar = React.forwardRef<
             data-mobile="true"
             className={cn(
               "w-[--sidebar-width] p-0 text-primary-foreground [&>button]:hidden",
-              "sidebar-gradient"
+              className
             )}
             style={
               {
@@ -256,8 +256,7 @@ const Sidebar = React.forwardRef<
           <div
             data-sidebar="sidebar"
             className={cn(
-              "flex h-full w-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-border group-data-[variant=floating]:shadow text-card-foreground",
-              "sidebar-gradient"
+              "flex h-full w-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-border group-data-[variant=floating]:shadow text-card-foreground"
             )}
           >
             {children}
