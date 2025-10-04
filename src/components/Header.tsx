@@ -6,7 +6,7 @@ import { Button } from './ui/button';
 import { useUser, useAuth, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter, usePathname } from 'next/navigation';
-import { EyeOff, LogOut, Moon, Sun, Bookmark } from 'lucide-react';
+import { EyeOff, LogOut, Moon, Sun, Bookmark, CircleUserRound } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -55,7 +55,12 @@ export default function Header() {
     }
     
     if (!isUserLoading) {
-      fetchUserData();
+      if (user) {
+        fetchUserData();
+      } else {
+        setUserName(null);
+        setCollegeId(null);
+      }
     }
   }, [user, isUserLoading, firestore, pathname]);
 
@@ -96,12 +101,12 @@ export default function Header() {
             </Button>
 
             {isUserLoading ? (
-              <div className="h-10 w-24 bg-muted rounded-md animate-pulse" />
+              <div className="h-10 w-10 bg-muted rounded-full animate-pulse" />
             ) : user ? (
                <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                   <Button variant="outline">
-                      {userName || user.email}
+                   <Button variant="ghost" size="icon">
+                      <CircleUserRound className="h-5 w-5 sm:h-6 sm:w-6" />
                    </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align='end'>
