@@ -36,8 +36,8 @@ export function useCollegeSelection() {
 const colleges = [
   { id: 'mit-wpu', name: 'MIT-WPU', logo: '/mit-wpu.png' },
   { id: 'symbiosis', name: 'Symbiosis', logo: '/symbiosis.png' },
-  { id: 'modern-college', name: 'Modern College', logo: '/modern-college.png' },
-  { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth', logo: '/bharatiyavidyapeet.png' },
+  { id: 'modern-college', name: 'Modern College', logo: '/modern-college.png?v=2' },
+  { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth', logo: '/bharatiyavidyapeet.png?v=2' },
 ];
 
 
@@ -114,7 +114,7 @@ export default function RootLayout({
                             variant="outline"
                             size="lg"
                             onClick={() => handleCollegeSelect(college.id)}
-                            className="h-20 text-lg transition-all duration-200 hover:bg-primary hover:text-primary-foreground hover:scale-105 flex items-center justify-start gap-4 px-4 rounded-xl"
+                            className="h-20 text-lg transition-all duration-200 hover:bg-primary hover:text-primary-foreground hover:scale-105 flex items-center justify-start gap-4 rounded-xl"
                           >
                             <Image src={college.logo} alt={`${college.name} logo`} width={40} height={40} className="rounded-md" />
                             <span>{college.name}</span>

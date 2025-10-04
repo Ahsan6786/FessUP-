@@ -179,7 +179,7 @@ export default function LandingPage() {
             <div className="container mx-auto px-4 text-center">
                 <h2 className="text-4xl font-bold font-heading mb-12">Colleges That Can’t Stop Fessing 💅</h2>
                 <div className="flex flex-wrap justify-center items-center gap-8">
-                     {["mit-wpu.png", "symbiosis.png", "modern-college.png", "bharatiyavidyapeet.png"].map((logo, i) => (
+                     {["mit-wpu.png", "symbiosis.png", "modern-college.png?v=2", "bharatiyavidyapeet.png?v=2"].map((logo, i) => (
                         <Image key={i} src={`/${logo}`} alt="College Logo" width={150} height={50} className="hover:grayscale-0 transition-all duration-300" />
                      ))}
                 </div>
