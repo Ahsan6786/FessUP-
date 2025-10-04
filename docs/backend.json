@@ -9,9 +9,10 @@
       "properties": {
         "uid": { "type": "string" },
         "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
         "collegeId": { "type": "string" }
       },
-      "required": ["uid", "email", "collegeId"]
+      "required": ["uid", "email", "name", "collegeId"]
     },
     "College": {
       "$schema": "http://json-schema.org/draft-07/schema#",

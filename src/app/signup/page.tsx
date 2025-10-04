@@ -22,6 +22,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
 export default function SignupPage() {
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -55,6 +56,14 @@ export default function SignupPage() {
         });
         return;
     };
+    if (name.trim().length === 0) {
+      toast({
+        title: 'Name is required',
+        description: 'Please enter your name.',
+        variant: 'destructive',
+      });
+      return;
+    }
     setIsLoading(true);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
@@ -63,6 +72,7 @@ export default function SignupPage() {
       // Create a user document in Firestore
       await setDoc(doc(firestore, 'users', user.uid), {
           uid: user.uid,
+          name: name,
           email: user.email,
           collegeId: collegeId,
       });
@@ -96,6 +106,17 @@ export default function SignupPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignup} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Name</Label>
+              <Input
+                id="name"
+                type="text"
+                placeholder="John Doe"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input

@@ -36,29 +36,34 @@ export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const { setTheme, theme } = useTheme()
+  const [userName, setUserName] = useState<string | null>(null);
   const [collegeId, setCollegeId] = useState<string | null>(null);
   const [isCollegeSelectionOpen, setIsCollegeSelectionOpen] = useState(false);
 
 
   useEffect(() => {
-    const fetchUserCollege = async () => {
+    const fetchUserData = async () => {
         if (user && firestore) {
             const userDocRef = doc(firestore, 'users', user.uid);
             const userDocSnap = await getDoc(userDocRef);
             if (userDocSnap.exists()) {
-                setCollegeId(userDocSnap.data().collegeId);
+                const userData = userDocSnap.data();
+                setCollegeId(userData.collegeId);
+                setUserName(userData.name);
             }
         }
     }
     
     if (!isUserLoading) {
-      fetchUserCollege();
+      fetchUserData();
     }
   }, [user, isUserLoading, firestore, pathname]);
 
   const handleLogout = async () => {
     if (auth) {
       await signOut(auth);
+      setUserName(null);
+      setCollegeId(null);
       localStorage.removeItem('selectedCollege');
       router.push('/');
     }
@@ -96,11 +101,11 @@ export default function Header() {
                <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                    <Button variant="outline">
-                      {user.email || "My Account"}
+                      {userName || user.email}
                    </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align='end'>
-                  <DropdownMenuLabel>Signed in as {user.email}</DropdownMenuLabel>
+                  <DropdownMenuLabel>Signed in as {userName || user.email}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild className="cursor-pointer">
                     <Link href="/bookmarks">
