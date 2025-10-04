@@ -19,7 +19,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Video } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -145,11 +145,6 @@ export default function ChatRoomPage() {
                      <p className="text-sm text-muted-foreground truncate">Re: "{chatDetails.confessionText}..."</p>
                 ) : <Skeleton className="h-5 w-48" />}
             </div>
-            <Button asChild variant="outline">
-                <Link href={`/video-chat/${chatId}`}>
-                    <Video className="mr-2 h-4 w-4" /> Video Call
-                </Link>
-            </Button>
         </div>
 
       <div ref={scrollAreaRef} className="flex-1 overflow-y-auto space-y-4 pr-2 -mr-2 mb-4">
