@@ -218,6 +218,10 @@ export default function CollegeConfessionsPage() {
       setSelectedCategory('');
       setIsFormOpen(false);
       toast({ title: 'Published!', description: 'Your confession is now live!' });
+      
+      // Play the sound effect
+      new Audio('/music.mp3').play();
+
     } catch(error) {
        console.error("Error posting confession:", error);
        toast({ title: 'Error posting confession', description: (error as Error).message, variant: 'destructive' });
