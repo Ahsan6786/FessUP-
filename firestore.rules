@@ -1,29 +1,30 @@
 /**
- * @file Firebase Security Rules for Firestore.
+ * @file firestore.rules
+ * @description This ruleset enforces a security model with the following principles:
  *
- * @Core Philosophy:
- * This ruleset prioritizes security by enforcing strict access control based on
- * resource ownership and defined roles. It assumes a data model where users
- * own their data and can only access/modify resources explicitly shared with them.
+ * Core Philosophy:
+ * - Users can only manage their own data.
+ * - Public read access for some collections (e.g., colleges, categories, confessions), with controlled write access.
+ * - Shared access for private chats.
  *
- * @Data Structure:
- * - /colleges/{collegeId}: Public college information.
- * - /categories/{categoryId}: Public confession categories.
- * - /colleges/{collegeId}/confessions/{confessionId}: Confessions within a college,
- *   authored by users.
- * - /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}: Comments on a specific confession.
- * - /users/{userId}: User profiles, accessible only by the user themselves.
- * - /users/{userId}/bookmarks/{bookmarkId}: Bookmarks created by a user.
- * - /users/{userId}/likes/{likeId}: Likes created by a user.
- * - /chats/{chatId}: Metadata for 1-to-1 chats, with access restricted to participants.
- * - /chats/{chatId}/messages/{messageId}: Messages within a chat, only accessible to participants.
- * - /videoChatQueue/{queueId}: Queue for video chats, open for authenticated users.
+ * Data Structure:
+ * - Data is organized into top-level collections like `colleges`, `categories`, `confessions`, `users`, `chats`, and `videoChatQueue`.
+ * - User-specific data (bookmarks, likes) is nested under `/users/{userId}`.
+ * - Chat messages are nested under `/chats/{chatId}/messages/{messageId}`.
  *
- * @Key Security Decisions:
- * - User listing is disabled for privacy.
- * - Colleges and Categories are globally readable but not writable via the client.
- * - Chats are secured using a shared access model based on `participantIds`.
- * - Video chat queue is open for authenticated users to facilitate matchmaking.
+ * Key Security Decisions:
+ * - User listing is disallowed for privacy.
+ * - Colleges and Categories are publicly readable but not writable by clients.
+ * - Confessions are publicly readable but writable only by their authors.
+ * - Chats are accessible only to the participants.
+ * - Video chat queue is open to any authenticated user.
+ *
+ * Denormalization for Authorization:
+ * - Confessions store the `authorId` directly on the document to avoid needing to `get()` user data for authorization.
+ * - Chats store the `participantIds` array directly on the document to avoid needing to query a separate collection.
+ *
+ * Structural Segregation:
+ * - Drafts are not used in this model.  All content is either public (confessions) or private (chats).
  */
 rules_version = '2';
 service cloud.firestore {
@@ -44,7 +45,7 @@ service cloud.firestore {
          * @description Allows anyone to read confessions, but only the author can modify or delete them.
          * @path /colleges/{collegeId}/confessions/{confessionId}
          * @allow (get, list): Any user can read confession information.
-         * @allow (create): Any authenticated user can create a confession with their authorId.
+         * @allow (create): Any authenticated user can create a confession with their authorId matching their UID.
          * @allow (update, delete): Only the author of the confession can modify or delete it.
          * @deny (create): A user cannot create a confession with an authorId that doesn't match their own.
          * @deny (update, delete): A user cannot modify or delete a confession they didn't author.
@@ -56,10 +57,10 @@ service cloud.firestore {
             allow update, delete: if isExistingOwner(resource.data.authorId);
 
             /**
-             * @description Allows anyone to read comments, but only the author can modify or delete them.
+             * @description Allows anyone to read comments, and authenticated users to create comments. Only the author can modify or delete them.
              * @path /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}
              * @allow (get, list): Any user can read comment information.
-             * @allow (create): Any authenticated user can create a comment with their authorId.
+             * @allow (create): Any authenticated user can create a comment with their authorId matching their UID.
              * @allow (update, delete): Only the author of the comment can modify or delete it.
              * @deny (create): A user cannot create a comment with an authorId that doesn't match their own.
              * @deny (update, delete): A user cannot modify or delete a comment they didn't author.
@@ -99,8 +100,8 @@ service cloud.firestore {
       allow get: if isOwner(userId);
       allow list: if false;
       allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
 
         /**
          * @description Enforces user-ownership for bookmarks. Users can only read and write their own bookmarks.
@@ -112,8 +113,8 @@ service cloud.firestore {
         match /bookmarks/{bookmarkId} {
           allow get, list: if isOwner(userId);
           allow create: if isOwner(userId);
-          allow update: if isOwner(userId);
-          allow delete: if isOwner(userId);
+          allow update: if isExistingOwner(userId);
+          allow delete: if isExistingOwner(userId);
         }
 
         /**
@@ -126,8 +127,8 @@ service cloud.firestore {
          match /likes/{likeId} {
           allow get, list: if isOwner(userId);
           allow create: if isOwner(userId);
-          allow update: if isOwner(userId);
-          allow delete: if isOwner(userId);
+          allow update: if isExistingOwner(userId);
+          allow delete: if isExistingOwner(userId);
         }
     }
 
@@ -147,7 +148,7 @@ service cloud.firestore {
       allow delete: if isSignedIn() && request.auth.uid in resource.data.participantIds;
 
         /**
-         * @description Allows only the participants of a chat to read and write the chat messages.
+         * @description Allows only the participants of a chat to read and create chat messages. Messages cannot be updated or deleted.
          * @path /chats/{chatId}/messages/{messageId}
          * @allow (get, list): Only a participant of the chat can read the chat messages.
          * @allow (create): Only a participant of the chat can create a chat message.
@@ -157,7 +158,7 @@ service cloud.firestore {
          */
         match /messages/{messageId} {
           allow get, list: if isSignedIn() && get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds.hasAny([request.auth.uid]);
-          allow create: if isSignedIn() && get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds.hasAny([request.auth.uid]);
+          allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid && get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds.hasAny([request.auth.uid]);
           allow update, delete: if false;
         }
     }
@@ -183,7 +184,7 @@ service cloud.firestore {
     }
 
     function isExistingOwner(ownerId) {
-        return isSignedIn() && request.auth.uid == ownerId && resource != null;
+        return isOwner(ownerId) && resource != null;
     }
   }
 }
