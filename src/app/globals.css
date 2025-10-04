@@ -55,9 +55,25 @@
   }
 
   .dark .love-birds-theme {
-    --primary: 340 82% 56%;
-    --primary-foreground: 340 82% 98%;
-    --ring: 340 82% 56%;
+    --background: 240 10% 3.9%;
+    --foreground: 210 40% 98%;
+    --card: 240 10% 3.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 240 10% 3.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 340 92% 70%; /* A brighter pink for dark mode */
+    --primary-foreground: 240 10% 3.9%;
+    --secondary: 340 15% 15%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 340 15% 15%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 340 15% 15%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 340 15% 20%;
+    --input: 340 15% 20%;
+    --ring: 340 92% 70%;
   }
 }
 
