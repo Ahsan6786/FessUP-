@@ -92,6 +92,11 @@ export default function Header() {
     }
   };
 
+  const isLandingPage = pathname === '/';
+  if (isLandingPage && hasMounted) {
+    return null; // Don't render the main header on the landing page
+  }
+
   return (
     <>
       <header className="bg-card border-b sticky top-0 z-40">

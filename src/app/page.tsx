@@ -1,90 +1,204 @@
 
 'use client';
 
+import React from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { EyeOff } from 'lucide-react';
-import { useState, useEffect } from 'react';
-import { SplashScreen } from '@/components/SplashScreen';
-import { cn } from '@/lib/utils';
+import { Card, CardContent } from '@/components/ui/card';
+import { Flame, Heart, Lock, School, Zap, MessageCircle } from 'lucide-react';
 import { useCollegeSelection } from '@/app/layout';
+import { cn } from '@/lib/utils';
+import Image from 'next/image';
+import { useEffect, useState } from 'react';
 
-export default function CollegeSelectionPage() {
-  const router = useRouter();
-  const [isLoading, setIsLoading] = useState(true);
-  const [showContent, setShowContent] = useState(false);
-  const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
+const Typewriter = ({ words }: { words: string[] }) => {
+  const [index, setIndex] = useState(0);
+  const [subIndex, setSubIndex] = useState(0);
+  const [blink, setBlink] = useState(true);
+  const [reverse, setReverse] = useState(false);
 
   useEffect(() => {
-    const audio = new Audio('/music2.mp3');
-    let hasInteracted = false;
+    if (subIndex === words[index].length + 1 && !reverse) {
+      setTimeout(() => setReverse(true), 1000);
+      return;
+    }
 
-    const playAudioOnFirstInteraction = () => {
-      if (!hasInteracted) {
-        hasInteracted = true;
-        audio.play().catch(error => console.error("Audio play failed:", error));
-        // Clean up listeners once the audio starts playing
-        document.removeEventListener('click', playAudioOnFirstInteraction);
-        document.removeEventListener('keydown', playAudioOnFirstInteraction);
-      }
-    };
+    if (subIndex === 0 && reverse) {
+      setReverse(false);
+      setIndex((prev) => (prev + 1) % words.length);
+      return;
+    }
 
-    document.addEventListener('click', playAudioOnFirstInteraction);
-    document.addEventListener('keydown', playAudioOnFirstInteraction);
-    
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-      // This short delay allows the fade-out animation of the splash screen to start
-      // before we render the main content.
-      setTimeout(() => setShowContent(true), 500);
-    }, 4000);
+    const timeout = setTimeout(() => {
+      setSubIndex((prev) => prev + (reverse ? -1 : 1));
+    }, 100);
 
-    return () => {
-      clearTimeout(timer);
-      audio.pause();
-      audio.currentTime = 0;
-      document.removeEventListener('click', playAudioOnFirstInteraction);
-      document.removeEventListener('keydown', playAudioOnFirstInteraction);
-    };
-  }, []);
+    return () => clearTimeout(timeout);
+  }, [subIndex, index, reverse, words]);
 
+  useEffect(() => {
+    const blinkTimeout = setTimeout(() => {
+      setBlink((prev) => !prev);
+    }, 500);
+    return () => clearTimeout(blinkTimeout);
+  }, [blink]);
 
   return (
-    <>
-      <SplashScreen isLoading={isLoading} onAnimationEnd={() => {}} />
+    <span className="bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 text-gradient">
+      {`${words[index].substring(0, subIndex)}${blink ? '|' : ' '}`}
+    </span>
+  );
+};
 
-      <div className={cn("transition-opacity duration-500", showContent ? 'opacity-100' : 'opacity-0')}>
-        <div className="container mx-auto flex min-h-[calc(100vh-65px)] items-center justify-center p-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center max-w-6xl w-full">
-            <div className="text-center md:text-left">
-              <h1 className="text-4xl md:text-6xl font-bold tracking-tighter text-primary animate-fade-in-down">
-                Unfiltered. Unapologetic.
-              </h1>
-              <p className="mt-4 text-lg md:text-xl text-muted-foreground animate-fade-in-up delay-200">
-                This is your space to be real. Raw, uncensored thoughts only. Your identity is a secret we keep. No names. No consequences. Just confessions.
-              </p>
-              <div className="mt-8 flex gap-4 justify-center md:justify-start animate-fade-in-up delay-400">
-                <Button size="lg" variant="outline" onClick={() => setCollegeSelectionOpen(true)}>
-                  Enter the Void
-                </Button>
-              </div>
+
+const LandingNav = () => {
+    const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
+
+    return (
+        <nav className="fixed top-0 left-0 right-0 z-50 p-4 bg-black/70 backdrop-blur-md">
+            <div className="container mx-auto flex justify-between items-center">
+                <h1 className="text-2xl font-bold text-white tracking-wider">FessUp!</h1>
+                <div className="flex items-center gap-2">
+                    <Button variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => setCollegeSelectionOpen(true)}>Login</Button>
+                    <Button className="bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold transition-all duration-300 hover:shadow-lg hover:shadow-pink-500/50" onClick={() => setCollegeSelectionOpen(true)}>
+                        Join Now
+                    </Button>
+                </div>
             </div>
-            <Card className="w-full max-w-md text-center shadow-2xl animate-fade-in scale-95 hover:scale-100 transition-transform duration-300">
-              <CardHeader>
-                <EyeOff className="mx-auto h-12 w-12 text-primary" />
-                <CardTitle className="mt-4 text-3xl font-bold">Absolutely Anonymous</CardTitle>
-                <CardDescription className="text-md pt-2">
-                  What happens here, stays here. We don't track, we don't tell. Your secrets are safe.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">Ready to join the chaos? Sign up.</p>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </div>
-    </>
+        </nav>
+    )
+}
+
+export default function LandingPage() {
+  const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
+
+  return (
+    <div className="bg-[#0b0b0b] text-white font-body overflow-x-hidden">
+        <LandingNav />
+        
+        {/* Hero Section */}
+        <section className="min-h-screen flex flex-col items-center justify-center text-center pt-20 relative overflow-hidden">
+            <div className="absolute inset-0 bg-grid-white/[0.05] [mask-image:radial-gradient(ellipse_at_center,transparent_20%,black)]"></div>
+             <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-transparent via-transparent to-[#0b0b0b] z-10"></div>
+            <div className="container mx-auto px-4 z-20">
+                <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter font-heading mb-4 animate-fade-in-down">
+                    Spill. Flirt. Confess. 🔥
+                </h1>
+                <p className="text-lg md:text-2xl text-white/80 font-heading mb-6 animate-fade-in-up delay-200">
+                    Your campus’ anonymous playground.
+                </p>
+                <div className="h-10 text-xl md:text-2xl font-semibold mb-8 font-heading animate-fade-in-up delay-300">
+                    <Typewriter words={["Confess your crush 😳", "Spill your secrets 😈", "Share your chaos 🔥"]} />
+                </div>
+                <div className="flex gap-4 justify-center animate-fade-in-up delay-400">
+                    <Button size="lg" className="bg-primary text-black font-bold text-lg px-8 py-6 rounded-full transition-all duration-300 hover:scale-105 hover:neon-glow-primary" onClick={() => setCollegeSelectionOpen(true)}>
+                        Start Fessing Up 💋
+                    </Button>
+                </div>
+            </div>
+        </section>
+
+        {/* Features Section */}
+        <section id="features" className="py-20">
+            <div className="container mx-auto px-4 text-center">
+                <h2 className="text-4xl font-bold font-heading mb-12">What Makes FessUp! Hot 🔥</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    {[
+                        { icon: <Lock />, title: "Totally Anonymous", text: "Say it loud, say it proud — no one knows it’s you 😏" },
+                        { icon: <Flame />, title: "Campus Only", text: "Spill the tea in your college circle, not the whole world." },
+                        { icon: <Heart />, title: "Reacts That Hit", text: "Flames, hearts, and gasps — the only validation you need." },
+                        { icon: <Zap />, title: "Raw. Real. Fun.", text: "Because fake filters belong on Instagram, not here." }
+                    ].map((feature, i) => (
+                        <Card key={i} className="bg-white/5 border border-white/10 rounded-2xl p-6 text-center hover:border-primary hover:scale-105 transition-all duration-300">
+                            <div className="flex justify-center mb-4 text-primary">{React.cloneElement(feature.icon, { size: 32 })}</div>
+                            <h3 className="text-xl font-bold font-heading mb-2">{feature.title}</h3>
+                            <p className="text-white/70">{feature.text}</p>
+                        </Card>
+                    ))}
+                </div>
+            </div>
+        </section>
+
+        {/* How It Works Section */}
+        <section id="how_it_works" className="py-20 bg-white/5">
+            <div className="container mx-auto px-4 text-center">
+                <h2 className="text-4xl font-bold font-heading mb-12">How to FessUp 💬</h2>
+                <div className="relative flex flex-col md:flex-row justify-center items-center gap-8 md:gap-16">
+                    <div className="hidden md:block absolute top-1/2 left-0 w-full h-0.5 bg-gradient-to-r from-transparent via-purple-500 to-transparent -translate-y-1/2"></div>
+                    {[
+                        { icon: <School />, title: "Pick Your College" },
+                        { icon: <MessageCircle />, title: "Drop a Confession" },
+                        { icon: <Heart />, title: "React, Relate, Repeat" },
+                    ].map((step, i) => (
+                        <div key={i} className="flex flex-col items-center gap-4 z-10">
+                            <div className="bg-secondary text-white rounded-full p-5 border-4 border-[#0b0b0b]">
+                                {React.cloneElement(step.icon, { size: 40 })}
+                            </div>
+                            <h3 className="text-xl font-bold font-heading">{`Step ${i+1}`}</h3>
+                            <p className="text-white/80">{step.title}</p>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </section>
+
+        {/* Sample Feed Section */}
+        <section id="feed" className="py-20">
+            <div className="container mx-auto px-4 text-center">
+                <h2 className="text-4xl font-bold font-heading mb-12">The Campus Is Talking 👀</h2>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {[
+                        "\"I think my TA has better vibes than my ex 😩\"",
+                        "\"He smiled at me in the canteen again. I’m down bad.\"",
+                        "\"FessUp! made my boring lectures 10x spicier 💅\""
+                    ].map((item, i) => (
+                        <Card key={i} className="bg-gradient-to-br from-pink-500/10 to-purple-500/10 border border-white/10 p-6 rounded-xl">
+                            <CardContent className="p-0">
+                                <p className="text-lg italic">"{item}"</p>
+                            </CardContent>
+                        </Card>
+                    ))}
+                </div>
+            </div>
+        </section>
+
+        {/* Colleges Section */}
+        <section className="py-20">
+            <div className="container mx-auto px-4 text-center">
+                <h2 className="text-4xl font-bold font-heading mb-12">Colleges That Can’t Stop Fessing 💅</h2>
+                <div className="flex flex-wrap justify-center items-center gap-8">
+                     {["mit-wpu.png", "symbiosis.png", "modern-college.png", "bharatiyavidyapeet.png"].map((logo, i) => (
+                        <Image key={i} src={`/${logo}`} alt="College Logo" width={150} height={50} className="grayscale hover:grayscale-0 transition-all duration-300" />
+                     ))}
+                </div>
+                <p className="mt-8 text-white/60">More campuses joining every week 🚀</p>
+            </div>
+        </section>
+
+        {/* CTA Section */}
+        <section className="py-20">
+            <div className="container mx-auto px-4 text-center">
+                 <div className="bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 rounded-2xl p-12 relative overflow-hidden">
+                    <h2 className="text-4xl font-bold font-heading text-white mb-4">Got Something to Confess? 👀</h2>
+                    <p className="text-lg text-white/80 mb-8">Join FessUp! — the boldest confession space for college students in India.</p>
+                    <Button size="lg" className="bg-white text-black font-bold text-lg px-8 py-6 rounded-full transition-all duration-300 hover:scale-105 animate-pulse-slow" onClick={() => setCollegeSelectionOpen(true)}>
+                        Join the Hype 💋
+                    </Button>
+                </div>
+            </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="py-8 border-t border-white/10">
+            <div className="container mx-auto px-4 text-center text-white/60">
+                <p>Made with 🔥 by college kids who had too many secrets.</p>
+                <div className="flex justify-center gap-4 mt-4">
+                    <a href="#" className="hover:text-primary">About</a>
+                    <a href="#" className="hover:text-primary">Privacy</a>
+                    <a href="#" className="hover:text-primary">Terms</a>
+                </div>
+            </div>
+        </footer>
+    </div>
   );
 }

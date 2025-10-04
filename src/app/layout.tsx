@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import Image from 'next/image';
 
 interface CollegeSelectionContextType {
@@ -48,6 +48,7 @@ export default function RootLayout({
 }>) {
   const [isCollegeSelectionOpen, setIsCollegeSelectionOpen] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
 
   const handleCollegeSelect = (collegeId: string) => {
     localStorage.setItem('selectedCollege', collegeId);
@@ -55,30 +56,38 @@ export default function RootLayout({
     router.push(`/signup`);
   };
 
+  const isLandingPage = pathname === '/';
+
   return (
     <html lang="en" suppressHydrationWarning>
        <head>
         <title>FessUP!</title>
-        <meta name="description" content="A simple, anonymous confession board." />
+        <meta name="description" content="India’s boldest college confession app 😈💋. A no-filter, anonymous space where students spill their secrets, crush confessions, 2 a.m. thoughts, and campus tea — totally unfiltered, totally you." />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
       </head>
       <body className={cn('antialiased min-h-screen bg-background font-body')}>
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
+          defaultTheme="dark"
           enableSystem
           disableTransitionOnChange
         >
           <FirebaseClientProvider>
             <CollegeSelectionContext.Provider value={{ isOpen: isCollegeSelectionOpen, setIsOpen: setIsCollegeSelectionOpen }}>
               <SidebarProvider>
-                  <AppSidebar />
-                  <div className="flex flex-col w-full">
-                      <Header />
-                      <main>{children}</main>
-                  </div>
+                {isLandingPage ? (
+                  <>{children}</>
+                ) : (
+                  <>
+                    <AppSidebar />
+                    <div className="flex flex-col w-full">
+                        <Header />
+                        <main>{children}</main>
+                    </div>
+                  </>
+                )}
               </SidebarProvider>
               <Toaster />
               <Dialog open={isCollegeSelectionOpen} onOpenChange={setIsCollegeSelectionOpen}>
