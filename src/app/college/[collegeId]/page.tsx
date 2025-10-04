@@ -448,7 +448,7 @@ export default function CollegeConfessionsPage() {
                     <Plus className="mr-2 h-4 w-4" /> New Confession
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent className="sm:max-w-[425px] rounded-2xl">
                  <form onSubmit={handleSubmit}>
                     <DialogHeader>
                         <DialogTitle>Share Your Secret</DialogTitle>
@@ -488,15 +488,15 @@ export default function CollegeConfessionsPage() {
                             placeholder="I need to confess that..."
                             rows={6}
                             required
-                            className="rounded-lg"
+                            className="rounded-xl"
                           />
                         </div>
                     </div>
                     <DialogFooter>
                         <DialogClose asChild>
-                            <Button type="button" variant="secondary" className="rounded-lg">Cancel</Button>
+                            <Button type="button" variant="secondary" className="rounded-full">Cancel</Button>
                         </DialogClose>
-                        <Button type="submit" disabled={isSubmitting || noCategoriesExist || (userData?.tokens ?? 0) < 5} className="rounded-lg">
+                        <Button type="submit" disabled={isSubmitting || noCategoriesExist || (userData?.tokens ?? 0) < 5} className="rounded-full">
                           {isSubmitting ? 'Submitting...' : 'Confess Anonymously'}
                         </Button>
                     </DialogFooter>
@@ -619,3 +619,5 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
+
+    
