@@ -109,4 +109,20 @@
     background-color: hsla(240, 10%, 3.9%, 0.8);
     border-color: hsla(217, 33%, 17%, 0.5);
   }
+
+  .sidebar-gradient {
+    @apply bg-gradient-to-br from-primary via-blue-500 to-purple-600;
+    background-size: 200% 200%;
+    animation: gradient-animation 10s ease infinite;
+  }
+
+  .dark .sidebar-gradient {
+    @apply from-primary/80 via-blue-500/80 to-purple-600/80;
+  }
+  
+  @keyframes gradient-animation {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
 }
