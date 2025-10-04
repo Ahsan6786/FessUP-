@@ -33,7 +33,7 @@ const Typewriter = ({ words }: { words: string[] }) => {
 
     const timeout = setTimeout(() => {
       setSubIndex((prev) => prev + (reverse ? -1 : 1));
-    }, 100);
+    }, 50);
 
     return () => clearTimeout(timeout);
   }, [subIndex, index, reverse, words]);
