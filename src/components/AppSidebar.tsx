@@ -92,7 +92,7 @@ export default function AppSidebar() {
   }
 
   return (
-    <Sidebar className="dark:bg-black dark:text-white">
+    <Sidebar>
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10">

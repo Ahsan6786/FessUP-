@@ -202,7 +202,7 @@ const Sidebar = React.forwardRef<
             data-sidebar="sidebar"
             data-mobile="true"
             className={cn(
-              "w-[--sidebar-width] p-0 text-primary-foreground [&>button]:hidden",
+              "w-[--sidebar-width] p-0 bg-card text-card-foreground [&>button]:hidden",
               className
             )}
             style={
