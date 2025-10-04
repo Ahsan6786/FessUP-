@@ -168,9 +168,6 @@ export default function TokensPage() {
 
   return (
     <div className="container mx-auto max-w-4xl px-4 py-8">
-      <Button variant="ghost" onClick={() => router.back()} className="mb-4">
-        <ArrowLeft className="mr-2 h-4 w-4" /> Back
-      </Button>
       <div className="mb-8 text-center">
         <h1 className="text-4xl font-bold tracking-tighter bg-gradient-to-r from-primary to-blue-400 text-transparent bg-clip-text">Tokens & Referrals</h1>
         <p className="text-muted-foreground mt-2">Manage your tokens and referral earnings.</p>

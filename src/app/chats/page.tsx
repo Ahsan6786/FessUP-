@@ -68,9 +68,6 @@ export default function ChatsPage() {
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-8">
-      <Button variant="ghost" onClick={() => router.back()} className="mb-4">
-        <ArrowLeft className="mr-2 h-4 w-4" /> Back
-      </Button>
       <h1 className="text-3xl font-bold mb-8">My Chats</h1>
       <div className="space-y-4">
         {isLoading ? (

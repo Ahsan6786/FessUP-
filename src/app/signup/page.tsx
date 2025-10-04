@@ -109,11 +109,6 @@ export default function SignupPage() {
 
   return (
     <div className="container flex flex-col items-center justify-center py-12">
-      <div className="w-full max-w-sm mb-4">
-        <Button variant="ghost" onClick={() => router.back()}>
-          <ArrowLeft className="mr-2 h-4 w-4" /> Back
-        </Button>
-      </div>
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Sign Up</CardTitle>

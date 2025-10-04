@@ -415,9 +415,6 @@ export default function CollegeConfessionsPage() {
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-8">
-       <Button variant="ghost" onClick={() => router.back()} className="mb-4">
-        <ArrowLeft className="mr-2 h-4 w-4" /> Back
-      </Button>
       <div className="mb-8 flex flex-col sm:flex-row justify-between items-center gap-4">
         <div className='flex flex-col gap-2'>
             <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -605,5 +602,3 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
-
-    
