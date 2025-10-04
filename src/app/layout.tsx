@@ -69,7 +69,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
       </head>
-      <body className={cn('antialiased min-h-screen bg-background font-body')}>
+      <body className={cn('antialiased min-h-screen bg-background font-body overflow-x-hidden')}>
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"

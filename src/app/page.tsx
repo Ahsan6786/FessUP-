@@ -71,9 +71,9 @@ const LandingNav = () => {
             <div className="container mx-auto flex justify-between items-center">
                 <div className="flex items-center gap-3">
                     <Image src="/logo.png" alt="FessUp! Logo" width={40} height={40} />
-                    <h1 className="text-2xl font-bold text-foreground tracking-wider">FessUp!</h1>
+                    <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-wider">FessUp!</h1>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 sm:gap-2">
                      <Button
                         variant="ghost"
                         size="icon"
@@ -84,10 +84,10 @@ const LandingNav = () => {
                         <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
                         <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
                     </Button>
-                    <Button asChild variant="ghost" className="text-foreground hover:bg-accent hover:text-accent-foreground">
+                    <Button asChild variant="ghost" className="text-foreground hover:bg-accent hover:text-accent-foreground text-sm sm:text-base">
                         <Link href="/login">Login</Link>
                     </Button>
-                    <Button className="bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold transition-all duration-300 hover:shadow-lg hover:shadow-pink-500/50 rounded-full" onClick={() => setCollegeSelectionOpen(true)}>
+                    <Button size="sm" className="bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold transition-all duration-300 hover:shadow-lg hover:shadow-pink-500/50 rounded-full sm:size-auto sm:px-4 sm:py-2 text-sm sm:text-base" onClick={() => setCollegeSelectionOpen(true)}>
                         Join Now
                     </Button>
                 </div>
@@ -126,9 +126,9 @@ export default function LandingPage() {
         </section>
 
         {/* Features Section */}
-        <section id="features" className="py-20">
+        <section id="features" className="py-16 sm:py-20">
             <div className="container mx-auto px-4 text-center">
-                <h2 className="text-4xl font-bold font-heading mb-12">What Makes FessUp! Hot 🔥</h2>
+                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">What Makes FessUp! Hot 🔥</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                     {[
                         { icon: <Lock />, title: "Totally Anonymous", text: "Say it loud, say it proud — no one knows it’s you 😏" },
@@ -147,9 +147,9 @@ export default function LandingPage() {
         </section>
 
         {/* How It Works Section */}
-        <section id="how_it_works" className="py-20 bg-muted/50">
+        <section id="how_it_works" className="py-16 sm:py-20 bg-muted/50">
             <div className="container mx-auto px-4 text-center">
-                <h2 className="text-4xl font-bold font-heading mb-12">How to FessUp 💬</h2>
+                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">How to FessUp 💬</h2>
                 <div className="relative flex flex-col md:flex-row justify-center items-center gap-8 md:gap-16">
                     <div className="hidden md:block absolute top-1/2 left-0 w-full h-0.5 bg-gradient-to-r from-transparent via-purple-500 to-transparent -translate-y-1/2"></div>
                     {[
@@ -170,9 +170,9 @@ export default function LandingPage() {
         </section>
 
         {/* Sample Feed Section */}
-        <section id="feed" className="py-20">
+        <section id="feed" className="py-16 sm:py-20">
             <div className="container mx-auto px-4 text-center">
-                <h2 className="text-4xl font-bold font-heading mb-12">The Campus Is Talking 👀</h2>
+                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">The Campus Is Talking 👀</h2>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {[
                         "I think my TA has better vibes than my ex 😩",
@@ -190,9 +190,9 @@ export default function LandingPage() {
         </section>
 
         {/* Colleges Section */}
-        <section className="py-20">
+        <section className="py-16 sm:py-20">
             <div className="container mx-auto px-4 text-center">
-                <h2 className="text-4xl font-bold font-heading mb-12">Colleges That Can’t Stop Fessing 💅</h2>
+                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Colleges That Can’t Stop Fessing 💅</h2>
                 <div className="flex flex-wrap justify-center items-center gap-8">
                      {["mit-wpu.png", "symbiosis.png", "modern-college.png?v=2", "bharatiyavidyapeet.png?v=2"].map((logo, i) => (
                         <Image key={i} src={`/${logo}`} alt="College Logo" width={120} height={40} className="transition-all duration-300" />
@@ -203,11 +203,11 @@ export default function LandingPage() {
         </section>
 
         {/* CTA Section */}
-        <section className="py-20">
+        <section className="py-16 sm:py-20">
             <div className="container mx-auto px-4 text-center">
-                 <div className="bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 rounded-2xl p-12 relative overflow-hidden">
-                    <h2 className="text-4xl font-bold font-heading text-white mb-4">Got Something to Confess? 👀</h2>
-                    <p className="text-lg text-white/80 mb-8">Join FessUp! — the boldest confession space for college students in India.</p>
+                 <div className="bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 rounded-2xl p-8 sm:p-12 relative overflow-hidden">
+                    <h2 className="text-3xl sm:text-4xl font-bold font-heading text-white mb-4">Got Something to Confess? 👀</h2>
+                    <p className="text-base sm:text-lg text-white/80 mb-8">Join FessUp! — the boldest confession space for college students in India.</p>
                     <Button size="lg" className="bg-white text-black font-bold text-lg px-8 py-6 rounded-full transition-all duration-300 hover:scale-105 animate-pulse-slow" onClick={() => setCollegeSelectionOpen(true)}>
                         Join the Hype 💋
                     </Button>
@@ -229,5 +229,3 @@ export default function LandingPage() {
     </div>
   );
 }
-
-    
