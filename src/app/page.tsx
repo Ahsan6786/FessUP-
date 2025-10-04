@@ -60,7 +60,7 @@ const LandingNav = () => {
                 <h1 className="text-2xl font-bold text-white tracking-wider">FessUp!</h1>
                 <div className="flex items-center gap-2">
                     <Button variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => setCollegeSelectionOpen(true)}>Login</Button>
-                    <Button className="bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold transition-all duration-300 hover:shadow-lg hover:shadow-pink-500/50" onClick={() => setCollegeSelectionOpen(true)}>
+                    <Button className="bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold transition-all duration-300 hover:shadow-lg hover:shadow-pink-500/50 rounded-full" onClick={() => setCollegeSelectionOpen(true)}>
                         Join Now
                     </Button>
                 </div>
