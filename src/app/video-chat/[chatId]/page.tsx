@@ -16,6 +16,7 @@ import {
   updateDoc,
   deleteDoc,
   getDocs,
+  getDoc,
   query,
   where,
 } from 'firebase/firestore';
