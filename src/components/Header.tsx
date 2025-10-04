@@ -20,6 +20,7 @@ import { useTheme } from "next-themes";
 import { doc, getDoc } from 'firebase/firestore';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { useCollegeSelection } from '@/app/layout';
 
 
 const colleges = [
@@ -29,7 +30,7 @@ const colleges = [
   { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth' },
 ];
 
-export default function Header({ onSignUpClick }: { onSignUpClick: () => void }) {
+export default function Header() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const firestore = useFirestore();
@@ -41,6 +42,7 @@ export default function Header({ onSignUpClick }: { onSignUpClick: () => void })
   const [collegeName, setCollegeName] = useState<string | null>(null);
   const isMobile = useIsMobile();
   const [hasMounted, setHasMounted] = useState(false);
+  const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
 
   useEffect(() => {
     setHasMounted(true);
@@ -94,8 +96,8 @@ export default function Header({ onSignUpClick }: { onSignUpClick: () => void })
             {hasMounted && user && isMobile && <SidebarTrigger />}
             <Link href={user && collegeId ? `/college/${collegeId}` : "/"} className="flex items-center gap-2 text-lg sm:text-xl font-bold text-primary">
                 <EyeOff />
-                <span className="hidden sm:inline">College Confessions</span>
-                <span className="sm:hidden">Confessions</span>
+                <span className="hidden sm:inline">FessUP!</span>
+                <span className="sm:hidden">FessUP!</span>
             </Link>
           </div>
           <nav className="flex items-center gap-2 sm:gap-4">
@@ -147,7 +149,7 @@ export default function Header({ onSignUpClick }: { onSignUpClick: () => void })
                 <Button asChild variant="ghost">
                   <Link href="/login">Login</Link>
                 </Button>
-                <Button onClick={onSignUpClick}>
+                <Button onClick={() => setCollegeSelectionOpen(true)}>
                   Sign Up
                 </Button>
               </div>

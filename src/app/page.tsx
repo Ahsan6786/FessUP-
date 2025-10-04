@@ -8,11 +8,13 @@ import { EyeOff } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { SplashScreen } from '@/components/SplashScreen';
 import { cn } from '@/lib/utils';
+import { useCollegeSelection } from '@/app/layout';
 
-export default function CollegeSelectionPage({ setCollegeSelectionOpen }: { setCollegeSelectionOpen: (isOpen: boolean) => void; }) {
+export default function CollegeSelectionPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
   const [showContent, setShowContent] = useState(false);
+  const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
 
   useEffect(() => {
     const audio = new Audio('/music2.mp3');
