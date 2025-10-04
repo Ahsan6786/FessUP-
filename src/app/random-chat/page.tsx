@@ -67,12 +67,23 @@ export default function RandomChatLobby() {
         setStatus(`Partner found! Creating chat...`);
 
         // Create a new video chat session
-        const newChatDoc = await addDoc(collection(firestore, 'chats'), {
+        const newChatData = {
             participantIds: [user.uid, partnerId],
             isRandomVideoChat: true,
             createdAt: serverTimestamp(),
             lastMessage: "Video chat started",
             lastMessageAt: serverTimestamp(),
+        };
+
+        const newChatDoc = await addDoc(collection(firestore, 'chats'), newChatData)
+        .catch(error => {
+            const contextualError = new FirestorePermissionError({
+                operation: 'create',
+                path: 'chats',
+                requestResourceData: newChatData
+            });
+            errorEmitter.emit('permission-error', contextualError);
+            throw contextualError; // prevent further execution
         });
         
         const batch = writeBatch(firestore);
@@ -128,7 +139,7 @@ export default function RandomChatLobby() {
     return () => {
       unsubscribe();
       // If the component unmounts (e.g., user navigates away), remove them from the queue
-      if (queueDocIdRef.current) {
+      if (queueDocIdRef.current && firestore) {
         deleteDoc(doc(firestore, 'videoChatQueue', queueDocIdRef.current));
         queueDocIdRef.current = null;
       }
