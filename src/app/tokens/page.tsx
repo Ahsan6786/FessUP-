@@ -20,8 +20,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Coins, Gift, Copy, Check } from 'lucide-react';
+import { ArrowLeft, Coins, Gift, Copy, Check, Ticket, Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { cn } from '@/lib/utils';
 
 interface UserData {
   uid: string;
@@ -45,6 +46,14 @@ export default function TokensPage() {
   const [referralCodeInput, setReferralCodeInput] = useState('');
   const [isApplyingCode, setIsApplyingCode] = useState(false);
   const [isClaimingReward, setIsClaimingReward] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.classList.add('token-voucher-theme');
+    // Cleanup on component unmount
+    return () => {
+        document.documentElement.classList.remove('token-voucher-theme');
+    }
+  }, []);
 
   useEffect(() => {
     if (isUserLoading) return;
@@ -162,9 +171,9 @@ export default function TokensPage() {
       <Button variant="ghost" onClick={() => router.back()} className="mb-4">
         <ArrowLeft className="mr-2 h-4 w-4" /> Back
       </Button>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold">Tokens & Referrals</h1>
-        <p className="text-muted-foreground">Manage your tokens and referral earnings.</p>
+      <div className="mb-8 text-center">
+        <h1 className="text-4xl font-bold tracking-tighter bg-gradient-to-r from-primary to-blue-400 text-transparent bg-clip-text">Tokens & Referrals</h1>
+        <p className="text-muted-foreground mt-2">Manage your tokens and referral earnings.</p>
       </div>
       
       {isLoading ? (
@@ -172,92 +181,92 @@ export default function TokensPage() {
       ) : userData ? (
         <div className="grid gap-8 md:grid-cols-2">
             <div className="md:col-span-2">
-                <Card>
+                <Card className="bg-secondary/50 border-border">
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-lg">
-                            <Coins className="text-primary" />
+                        <CardTitle className="flex items-center gap-2 text-lg text-secondary-foreground">
+                            <Coins />
                             Token Balance
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="grid grid-cols-3 gap-4 text-center">
                         <div>
-                            <p className="text-3xl font-bold">{userData.tokens}</p>
+                            <p className="text-4xl font-bold text-secondary-foreground">{userData.tokens}</p>
                             <p className="text-sm text-muted-foreground">Available</p>
                         </div>
                          <div>
-                            <p className="text-3xl font-bold text-green-500">{userData.totalTokensEarned}</p>
+                            <p className="text-4xl font-bold text-green-500">{userData.totalTokensEarned}</p>
                             <p className="text-sm text-muted-foreground">Total Earned</p>
                         </div>
                          <div>
-                            <p className="text-3xl font-bold text-red-500">{userData.totalTokensSpent}</p>
+                            <p className="text-4xl font-bold text-destructive">{userData.totalTokensSpent}</p>
                             <p className="text-sm text-muted-foreground">Total Spent</p>
                         </div>
                     </CardContent>
                 </Card>
             </div>
 
-            <div>
-                 <Card>
-                    <CardHeader>
-                        <CardTitle className="text-lg">Your Referral Code</CardTitle>
-                        <CardDescription>Share this code with your friends. You'll both get 5 tokens when they use it!</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="flex items-center gap-2 p-2 rounded-lg bg-muted">
-                           <Input readOnly value={userData.referralCode} className="bg-transparent border-0 text-lg font-mono tracking-widest"/>
-                            <Button size="icon" variant="ghost" onClick={handleCopyReferralCode}>
-                                {isCopied ? <Check className="text-green-500" /> : <Copy />}
-                            </Button>
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
+            <Card className="md:col-span-2 bg-gradient-to-br from-primary to-blue-500 text-primary-foreground p-6 relative overflow-hidden flex flex-col justify-between shadow-lg">
+                <div className="absolute -top-4 -right-4 w-24 h-24 bg-white/10 rounded-full"></div>
+                <div className="absolute -bottom-8 -left-8 w-32 h-32 border-4 border-dashed border-white/20 rounded-full"></div>
+                <div>
+                    <CardTitle className="text-2xl flex items-center gap-2">
+                        <Ticket /> Your Referral Voucher
+                    </CardTitle>
+                    <CardDescription className="text-primary-foreground/80 mt-1">Share this code with friends. You'll both get 5 tokens!</CardDescription>
+                </div>
+                <div className="flex items-center gap-4 mt-6 p-3 rounded-lg bg-black/20 border border-dashed border-white/30">
+                    <Input readOnly value={userData.referralCode} className="bg-transparent border-0 text-2xl font-mono tracking-widest flex-1 text-white placeholder:text-white/70 focus-visible:ring-0 focus-visible:ring-offset-0"/>
+                    <Button size="icon" variant="ghost" className="hover:bg-white/20" onClick={handleCopyReferralCode}>
+                        {isCopied ? <Check className="text-green-400" /> : <Copy />}
+                    </Button>
+                </div>
+            </Card>
 
-             <div>
-                <Card>
-                     <CardHeader>
-                        <CardTitle className="text-lg">Apply Referral Code</CardTitle>
-                        <CardDescription>Enter a friend's code to earn 5 bonus tokens.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="flex items-center gap-2">
-                            <Input 
-                                placeholder="Enter code" 
-                                value={referralCodeInput}
-                                onChange={(e) => setReferralCodeInput(e.target.value)}
-                                disabled={isApplyingCode || !!userData.referredBy}
-                            />
-                            <Button 
-                                onClick={handleApplyReferralCode} 
-                                disabled={isApplyingCode || !!userData.referredBy || !referralCodeInput.trim()}
-                            >
-                                {isApplyingCode ? 'Applying...' : 'Apply'}
-                            </Button>
-                        </div>
-                         {userData.referredBy && <p className="text-sm text-green-600 mt-2">You've already been referred!</p>}
-                    </CardContent>
-                </Card>
-            </div>
 
-            <div className="md:col-span-2">
-                 <Card className="bg-gradient-to-r from-primary/10 to-transparent">
-                    <CardHeader>
-                         <CardTitle className="flex items-center gap-2 text-lg">
-                            <Gift className="text-primary" />
-                            Welcome Reward
-                        </CardTitle>
-                        <CardDescription>Congratulations on joining! You have been awarded 30 tokens to get you started.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex justify-between items-center">
-                        <p className="font-bold text-green-500">+30 Tokens</p>
+            <Card className="border-border bg-card">
+                 <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <Star /> Apply Referral Code
+                    </CardTitle>
+                    <CardDescription>Enter a friend's code to earn 5 bonus tokens.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex items-center gap-2">
+                        <Input 
+                            placeholder="Enter code" 
+                            value={referralCodeInput}
+                            onChange={(e) => setReferralCodeInput(e.target.value)}
+                            disabled={isApplyingCode || !!userData.referredBy}
+                        />
                         <Button 
-                            disabled={true}
+                            onClick={handleApplyReferralCode} 
+                            disabled={isApplyingCode || !!userData.referredBy || !referralCodeInput.trim()}
                         >
-                            Claimed
+                            {isApplyingCode ? '...' : 'Apply'}
                         </Button>
-                    </CardContent>
-                </Card>
-            </div>
+                    </div>
+                     {userData.referredBy && <p className="text-sm text-green-500 mt-2 font-semibold">You've already been referred!</p>}
+                </CardContent>
+            </Card>
+
+            <Card className="bg-gradient-to-r from-green-500/10 to-transparent border-green-500/30">
+                <CardHeader>
+                     <CardTitle className="flex items-center gap-2 text-lg">
+                        <Gift className="text-green-500" />
+                        Welcome Reward
+                    </CardTitle>
+                    <CardDescription>Congratulations on joining! You have been awarded 30 tokens to get you started.</CardDescription>
+                </CardHeader>
+                <CardContent className="flex justify-between items-center">
+                    <p className="font-bold text-green-500">+30 Tokens</p>
+                    <Button 
+                        disabled={true}
+                        variant="secondary"
+                    >
+                        Claimed
+                    </Button>
+                </CardContent>
+            </Card>
 
         </div>
       ) : (

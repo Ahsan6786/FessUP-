@@ -64,6 +64,30 @@
     --background: 240 10% 3.9%;
     --card: 240 10% 3.9%;
   }
+
+  .token-voucher-theme {
+    --primary: 340 82% 56%; /* Hot Pink */
+    --primary-foreground: 340 82% 98%;
+    --secondary: 221 83% 96%; /* Light Blue */
+    --secondary-foreground: 221 83% 20%;
+    --accent: 221 83% 90%; /* A slightly darker blue */
+    --accent-foreground: 221 83% 10%;
+    --ring: 340 82% 56%;
+  }
+  
+  .dark.token-voucher-theme {
+    --background: 230 20% 10%;
+    --primary: 340 92% 70%; /* Brighter Pink */
+    --primary-foreground: 240 10% 3.9%;
+    --secondary: 220 25% 15%; /* Dark Blue */
+    --secondary-foreground: 220 25% 90%;
+    --accent: 220 25% 25%;
+    --accent-foreground: 210 40% 98%;
+    --ring: 340 92% 70%;
+    --card: 230 20% 12%;
+    --border: 220 25% 25%;
+    --input: 220 25% 20%;
+  }
 }
 
 @layer base {
