@@ -69,12 +69,16 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
+      // Generate anonymous ID
+      const anonymousId = `Mystry${Math.floor(Math.random() * 9999999) + 1}`;
+
       // Create a user document in Firestore
       await setDoc(doc(firestore, 'users', user.uid), {
           uid: user.uid,
           name: name,
           email: user.email,
           collegeId: collegeId,
+          anonymousId: anonymousId,
       });
 
       toast({ title: 'Account created successfully!' });
