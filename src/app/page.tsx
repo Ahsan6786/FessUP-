@@ -59,7 +59,10 @@ const LandingNav = () => {
     return (
         <nav className="fixed top-0 left-0 right-0 z-50 p-4 bg-background/70 backdrop-blur-md">
             <div className="container mx-auto flex justify-between items-center">
-                <h1 className="text-2xl font-bold text-foreground tracking-wider">FessUp!</h1>
+                <div className="flex items-center gap-3">
+                    <Image src="/logo.png" alt="FessUp! Logo" width={32} height={32} />
+                    <h1 className="text-2xl font-bold text-foreground tracking-wider">FessUp!</h1>
+                </div>
                 <div className="flex items-center gap-2">
                      <Button
                         variant="ghost"
@@ -214,5 +217,7 @@ export default function LandingPage() {
     </div>
   );
 }
+
+    
 
     
