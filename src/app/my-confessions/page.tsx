@@ -13,7 +13,7 @@ import {
   doc,
   getDoc,
 } from 'firebase/firestore';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDistanceToNow } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
@@ -41,6 +41,7 @@ interface Category {
 
 export default function MyConfessionsPage() {
   const [myConfessions, setMyConfessions] = useState<Confession[]>([]);
+  const [totalStats, setTotalStats] = useState({ likes: 0, comments: 0 });
   const [isLoading, setIsLoading] = useState(true);
   const [categories, setCategories] = useState<Category[]>([]);
   const { user, isUserLoading } = useUser();
@@ -99,7 +100,16 @@ export default function MyConfessionsPage() {
             return dateB - dateA;
         });
 
-
+        // Calculate total stats
+        const totals = fetchedConfessions.reduce(
+            (acc, confession) => {
+              acc.likes += confession.likeCount || 0;
+              acc.comments += confession.commentCount || 0;
+              return acc;
+            },
+            { likes: 0, comments: 0 }
+          );
+        setTotalStats(totals);
         setMyConfessions(fetchedConfessions);
 
       } catch (error) {
@@ -127,7 +137,36 @@ export default function MyConfessionsPage() {
       <Button variant="ghost" onClick={() => router.back()} className="mb-4">
         <ArrowLeft className="mr-2 h-4 w-4" /> Back
       </Button>
-      <h1 className="text-3xl font-bold mb-8">My Confessions</h1>
+      <h1 className="text-3xl font-bold mb-6">My Confessions</h1>
+
+      <Card className="mb-8">
+        <CardHeader>
+            <CardTitle className="text-lg">Your Stats</CardTitle>
+        </CardHeader>
+        <CardContent>
+            {isLoading ? (
+                <div className="flex gap-8">
+                    <Skeleton className="h-8 w-24" />
+                    <Skeleton className="h-8 w-24" />
+                </div>
+            ) : (
+                <div className="flex items-center gap-8 text-lg">
+                    <div className="flex items-center gap-2">
+                        <Heart className="w-5 h-5 text-destructive" />
+                        <span className="font-bold">{totalStats.likes}</span>
+                        <span className="text-muted-foreground">Likes</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <MessageCircle className="w-5 h-5 text-primary" />
+                        <span className="font-bold">{totalStats.comments}</span>
+                        <span className="text-muted-foreground">Comments</span>
+                    </div>
+                </div>
+            )}
+        </CardContent>
+      </Card>
+
+
       <div className="space-y-6">
         {isLoading ? (
           <div className="space-y-4">
