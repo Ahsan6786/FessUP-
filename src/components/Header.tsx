@@ -6,7 +6,7 @@ import { Button } from './ui/button';
 import { useUser, useAuth, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter, usePathname } from 'next/navigation';
-import { EyeOff, LogOut, Moon, Sun, Bookmark, CircleUserRound } from 'lucide-react';
+import { EyeOff, LogOut, Moon, Sun, Bookmark, CircleUserRound, Building2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,6 +38,7 @@ export default function Header() {
   const { setTheme, theme } = useTheme()
   const [userName, setUserName] = useState<string | null>(null);
   const [collegeId, setCollegeId] = useState<string | null>(null);
+  const [collegeName, setCollegeName] = useState<string | null>(null);
   const [isCollegeSelectionOpen, setIsCollegeSelectionOpen] = useState(false);
 
 
@@ -50,6 +51,10 @@ export default function Header() {
                 const userData = userDocSnap.data();
                 setCollegeId(userData.collegeId);
                 setUserName(userData.name);
+                const userCollege = colleges.find(c => c.id === userData.collegeId);
+                if (userCollege) {
+                    setCollegeName(userCollege.name);
+                }
             }
         }
     }
@@ -60,6 +65,7 @@ export default function Header() {
       } else {
         setUserName(null);
         setCollegeId(null);
+        setCollegeName(null);
       }
     }
   }, [user, isUserLoading, firestore, pathname]);
@@ -69,6 +75,7 @@ export default function Header() {
       await signOut(auth);
       setUserName(null);
       setCollegeId(null);
+      setCollegeName(null);
       localStorage.removeItem('selectedCollege');
       router.push('/');
     }
@@ -111,6 +118,12 @@ export default function Header() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align='end'>
                   <DropdownMenuLabel>Signed in as {userName || user.email}</DropdownMenuLabel>
+                  {collegeName && (
+                     <DropdownMenuItem disabled className="text-muted-foreground focus:bg-transparent focus:text-muted-foreground">
+                        <Building2 className='mr-2 h-4 w-4' />
+                        {collegeName}
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild className="cursor-pointer">
                     <Link href="/bookmarks">
