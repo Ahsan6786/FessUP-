@@ -1,15 +1,16 @@
 
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Flame, Heart, Lock, School, Zap, MessageCircle } from 'lucide-react';
+import { Flame, Heart, Lock, School, Zap, MessageCircle, Moon, Sun } from 'lucide-react';
 import { useCollegeSelection } from '@/app/layout';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useTheme } from "next-themes";
+
 
 const Typewriter = ({ words }: { words: string[] }) => {
   const [index, setIndex] = useState(0);
@@ -53,12 +54,23 @@ const Typewriter = ({ words }: { words: string[] }) => {
 
 const LandingNav = () => {
     const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
+    const { setTheme, theme } = useTheme();
 
     return (
         <nav className="fixed top-0 left-0 right-0 z-50 p-4 bg-black/70 backdrop-blur-md">
             <div className="container mx-auto flex justify-between items-center">
                 <h1 className="text-2xl font-bold text-white tracking-wider">FessUp!</h1>
                 <div className="flex items-center gap-2">
+                     <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+                        aria-label="Toggle theme"
+                        className="text-white hover:bg-white/10 hover:text-white"
+                        >
+                        <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+                        <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+                    </Button>
                     <Button variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => setCollegeSelectionOpen(true)}>Login</Button>
                     <Button className="bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold transition-all duration-300 hover:shadow-lg hover:shadow-pink-500/50 rounded-full" onClick={() => setCollegeSelectionOpen(true)}>
                         Join Now
