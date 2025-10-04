@@ -37,7 +37,7 @@ const colleges = [
   { id: 'mit-wpu', name: 'MIT-WPU', logo: '/mit-wpu.png' },
   { id: 'symbiosis', name: 'Symbiosis', logo: '/symbiosis.png' },
   { id: 'modern-college', name: 'Modern College', logo: '/modern-college.png' },
-  { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth', logo: '/bharatiya-vidyapeeth.png' },
+  { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth', logo: '/bharatiyavidyapeet.png' },
 ];
 
 
