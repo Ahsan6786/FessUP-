@@ -27,13 +27,13 @@
   }
  
   .dark {
-    --background: 222.2 84% 4.9%;
+    --background: 224 71% 4%;
     --foreground: 210 40% 98%;
-    --card: 222.2 84% 6.9%;
+    --card: 224 71% 8%;
     --card-foreground: 210 40% 98%;
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
+    --primary: 210 40% 98%;
     --primary-foreground: 222.2 47.4% 11.2%;
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
@@ -45,7 +45,7 @@
     --destructive-foreground: 210 40% 98%;
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
-    --ring: 217.2 91.2% 59.8%;
+    --ring: 210 40% 98%;
   }
 
   .love-birds-theme {
@@ -111,13 +111,18 @@
   }
 
   .sidebar-gradient {
-    @apply bg-gradient-to-br from-primary/90 to-primary;
+    @apply bg-gradient-to-br from-primary/95 to-primary/80;
     background-size: 200% 200%;
     animation: gradient-animation 15s ease infinite;
   }
+  
+  .dark [data-sidebar="sidebar"] {
+    background-color: #000;
+  }
 
   .dark .sidebar-gradient {
-    @apply from-primary/80 to-primary;
+    background: linear-gradient(to bottom, hsl(var(--primary) / 0.9), hsl(var(--primary) / 0.8));
+    animation: none;
   }
   
   @keyframes gradient-animation {
