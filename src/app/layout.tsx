@@ -1,3 +1,7 @@
+
+'use client';
+
+import React from 'react';
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
@@ -7,20 +11,45 @@ import Header from '@/components/Header';
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { SidebarProvider } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
+import { useState } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { EyeOff } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useRouter } from 'next/navigation';
 
-export const metadata: Metadata = {
-  title: 'MITWPU Confessions',
-  description: 'A simple, anonymous confession board.',
-};
+// export const metadata: Metadata = {
+//   title: 'MITWPU Confessions',
+//   description: 'A simple, anonymous confession board.',
+// };
+
+const colleges = [
+  { id: 'mit-wpu', name: 'MIT-WPU' },
+  { id: 'symbiosis', name: 'Symbiosis' },
+  { id: 'modern-college', name: 'Modern College' },
+  { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth' },
+];
+
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const [isCollegeSelectionOpen, setIsCollegeSelectionOpen] = useState(false);
+  const router = useRouter();
+
+  const handleCollegeSelect = (collegeId: string) => {
+    localStorage.setItem('selectedCollege', collegeId);
+    setIsCollegeSelectionOpen(false);
+    router.push(`/signup`);
+  };
+
   return (
     <html lang="en" suppressHydrationWarning>
        <head>
+        <title>MITWPU Confessions</title>
+        <meta name="description" content="A simple, anonymous confession board." />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet" />
@@ -36,11 +65,47 @@ export default function RootLayout({
             <SidebarProvider>
                 <AppSidebar />
                 <div className="flex flex-col w-full">
-                    <Header />
-                    <main>{children}</main>
+                    <Header onSignUpClick={() => setIsCollegeSelectionOpen(true)} />
+                    <main>{
+                      React.cloneElement(children as React.ReactElement, { setCollegeSelectionOpen: setIsCollegeSelectionOpen })
+                    }</main>
                 </div>
             </SidebarProvider>
             <Toaster />
+            <Dialog open={isCollegeSelectionOpen} onOpenChange={setIsCollegeSelectionOpen}>
+              <DialogContent className="sm:max-w-[625px] w-full p-0">
+                <Card className="w-full text-center border-0 shadow-none">
+                  <DialogHeader className="p-6">
+                    <DialogTitle asChild>
+                      <CardHeader>
+                          <EyeOff className="mx-auto h-12 w-12 text-primary" />
+                          <CardTitle className="mt-4 text-3xl font-bold">Enter the Board</CardTitle>
+                      </CardHeader>
+                    </DialogTitle>
+                    <DialogDescription asChild>
+                      <CardDescription className="text-md pt-2">
+                        Please select your college to begin the sign up process.
+                      </CardDescription>
+                    </DialogDescription>
+                  </DialogHeader>
+                  <CardContent className="p-6 pt-0">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      {colleges.map((college) => (
+                        <Button
+                          key={college.id}
+                          variant="outline"
+                          size="lg"
+                          onClick={() => handleCollegeSelect(college.id)}
+                          className="h-16 text-lg transition-all duration-200 hover:bg-primary hover:text-primary-foreground hover:scale-105"
+                        >
+                          {college.name}
+                        </Button>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              </DialogContent>
+            </Dialog>
           </FirebaseClientProvider>
         </ThemeProvider>
       </body>

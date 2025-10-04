@@ -9,16 +9,28 @@ import { useState, useEffect } from 'react';
 import { SplashScreen } from '@/components/SplashScreen';
 import { cn } from '@/lib/utils';
 
-export default function CollegeSelectionPage() {
+export default function CollegeSelectionPage({ setCollegeSelectionOpen }: { setCollegeSelectionOpen: (isOpen: boolean) => void; }) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
   const [showContent, setShowContent] = useState(false);
 
   useEffect(() => {
-    // Play audio
     const audio = new Audio('/music2.mp3');
-    audio.play().catch(error => console.error("Audio play failed:", error));
+    let hasInteracted = false;
 
+    const playAudioOnFirstInteraction = () => {
+      if (!hasInteracted) {
+        hasInteracted = true;
+        audio.play().catch(error => console.error("Audio play failed:", error));
+        // Clean up listeners once the audio starts playing
+        document.removeEventListener('click', playAudioOnFirstInteraction);
+        document.removeEventListener('keydown', playAudioOnFirstInteraction);
+      }
+    };
+
+    document.addEventListener('click', playAudioOnFirstInteraction);
+    document.addEventListener('keydown', playAudioOnFirstInteraction);
+    
     const timer = setTimeout(() => {
       setIsLoading(false);
       // This short delay allows the fade-out animation of the splash screen to start
@@ -30,6 +42,8 @@ export default function CollegeSelectionPage() {
       clearTimeout(timer);
       audio.pause();
       audio.currentTime = 0;
+      document.removeEventListener('click', playAudioOnFirstInteraction);
+      document.removeEventListener('keydown', playAudioOnFirstInteraction);
     };
   }, []);
 
@@ -49,7 +63,7 @@ export default function CollegeSelectionPage() {
                 This is your space to be real. Raw, uncensored thoughts only. Your identity is a secret we keep. No names. No consequences. Just confessions.
               </p>
               <div className="mt-8 flex gap-4 justify-center md:justify-start animate-fade-in-up delay-400">
-                <Button size="lg" variant="outline" onClick={() => router.push('/login')}>
+                <Button size="lg" variant="outline" onClick={() => setCollegeSelectionOpen(true)}>
                   Enter the Void
                 </Button>
               </div>

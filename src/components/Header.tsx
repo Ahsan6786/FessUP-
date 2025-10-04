@@ -17,8 +17,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useEffect, useState } from 'react';
 import { useTheme } from "next-themes";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { doc, getDoc } from 'firebase/firestore';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -31,7 +29,7 @@ const colleges = [
   { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth' },
 ];
 
-export default function Header() {
+export default function Header({ onSignUpClick }: { onSignUpClick: () => void }) {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const firestore = useFirestore();
@@ -41,8 +39,12 @@ export default function Header() {
   const [userName, setUserName] = useState<string | null>(null);
   const [collegeId, setCollegeId] = useState<string | null>(null);
   const [collegeName, setCollegeName] = useState<string | null>(null);
-  const [isCollegeSelectionOpen, setIsCollegeSelectionOpen] = useState(false);
   const isMobile = useIsMobile();
+  const [hasMounted, setHasMounted] = useState(false);
+
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
 
 
   useEffect(() => {
@@ -84,18 +86,12 @@ export default function Header() {
     }
   };
 
-  const handleCollegeSelect = (collegeId: string) => {
-    localStorage.setItem('selectedCollege', collegeId);
-    setIsCollegeSelectionOpen(false);
-    router.push(`/signup`);
-  };
-
   return (
     <>
       <header className="bg-card border-b sticky top-0 z-40">
         <div className="container mx-auto flex justify-between items-center p-4">
           <div className="flex items-center gap-2">
-            {user && isMobile && <SidebarTrigger />}
+            {hasMounted && user && isMobile && <SidebarTrigger />}
             <Link href={user && collegeId ? `/college/${collegeId}` : "/"} className="flex items-center gap-2 text-lg sm:text-xl font-bold text-primary">
                 <EyeOff />
                 <span className="hidden sm:inline">College Confessions</span>
@@ -116,7 +112,7 @@ export default function Header() {
             {isUserLoading ? (
               <div className="h-10 w-10 bg-muted rounded-full animate-pulse" />
             ) : user ? (
-               isMobile ? (
+               hasMounted && isMobile ? (
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon">
@@ -151,7 +147,7 @@ export default function Header() {
                 <Button asChild variant="ghost">
                   <Link href="/login">Login</Link>
                 </Button>
-                <Button onClick={() => setIsCollegeSelectionOpen(true)}>
+                <Button onClick={onSignUpClick}>
                   Sign Up
                 </Button>
               </div>
@@ -159,41 +155,6 @@ export default function Header() {
           </nav>
         </div>
       </header>
-
-      <Dialog open={isCollegeSelectionOpen} onOpenChange={setIsCollegeSelectionOpen}>
-        <DialogContent className="sm:max-w-[625px] w-full p-0">
-          <Card className="w-full text-center border-0 shadow-none">
-            <DialogHeader className="p-6">
-              <DialogTitle asChild>
-                <CardHeader>
-                    <EyeOff className="mx-auto h-12 w-12 text-primary" />
-                    <CardTitle className="mt-4 text-3xl font-bold">Enter the Board</CardTitle>
-                </CardHeader>
-              </DialogTitle>
-              <DialogDescription asChild>
-                <CardDescription className="text-md pt-2">
-                  Please select your college to begin the sign up process.
-                </CardDescription>
-              </DialogDescription>
-            </DialogHeader>
-            <CardContent className="p-6 pt-0">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {colleges.map((college) => (
-                  <Button
-                    key={college.id}
-                    variant="outline"
-                    size="lg"
-                    onClick={() => handleCollegeSelect(college.id)}
-                    className="h-16 text-lg transition-all duration-200 hover:bg-primary hover:text-primary-foreground hover:scale-105"
-                  >
-                    {college.name}
-                  </Button>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
