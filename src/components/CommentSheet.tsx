@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { useFirestore, useUser } from '@/firebase';
-import { collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, Timestamp, doc, runTransaction, increment } from 'firebase/firestore';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -79,13 +79,21 @@ export function CommentSheet({ confession, collegeId, open, onOpenChange }: Comm
 
     setIsSubmitting(true);
     if (!firestore) return;
+    
+    const confessionRef = doc(firestore, 'colleges', collegeId, 'confessions', confession.id);
+    const commentsColRef = collection(confessionRef, 'comments');
 
     try {
-      await addDoc(collection(firestore, 'colleges', collegeId, 'confessions', confession.id, 'comments'), {
-        text: newComment,
-        authorId: user.uid,
-        createdAt: serverTimestamp(),
-      });
+        await runTransaction(firestore, async (transaction) => {
+             // Add the new comment
+            transaction.set(doc(commentsColRef), {
+                text: newComment,
+                authorId: user.uid,
+                createdAt: serverTimestamp(),
+            });
+            // Update the comment count on the confession
+            transaction.update(confessionRef, { commentCount: increment(1) });
+        });
       setNewComment('');
     } catch (error) {
       console.error('Error adding comment:', error);

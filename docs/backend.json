@@ -37,7 +37,8 @@
         "submissionDate": { "type": "string", "format": "date-time" },
         "isApproved": { "type": "boolean" },
         "authorId": { "type": "string" },
-        "likeCount": { "type": "number" }
+        "likeCount": { "type": "number" },
+        "commentCount": { "type": "number" }
       },
       "required": ["id", "categoryId", "content", "submissionDate", "authorId"]
     },

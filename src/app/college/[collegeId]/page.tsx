@@ -59,6 +59,7 @@ interface Confession {
   categoryId: string;
   status?: string;
   likeCount?: number;
+  commentCount?: number;
 }
 
 interface Category {
@@ -207,6 +208,7 @@ export default function CollegeConfessionsPage() {
             categoryId: selectedCategory,
             status: 'approved',
             likeCount: 0,
+            commentCount: 0,
         });
 
       setNewConfession('');
@@ -445,7 +447,7 @@ export default function CollegeConfessionsPage() {
                                 </Button>
                                 <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => setSelectedConfessionForComments(confession)}>
                                     <MessageCircle className="w-4 h-4" />
-                                    <span>Comment</span>
+                                    <span>{confession.commentCount || 0}</span>
                                 </Button>
                                 <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleBookmark(confession)}>
                                     <Bookmark className={`w-4 h-4 ${userBookmarks.includes(confession.id) ? 'fill-current text-primary' : ''}`} />

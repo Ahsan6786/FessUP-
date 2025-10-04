@@ -16,7 +16,7 @@ import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Bookmark, LogOut, Building2 } from 'lucide-react';
+import { Bookmark, LogOut, Building2, User as UserIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from './ui/button';
 
@@ -88,6 +88,14 @@ export default function AppSidebar() {
 
       <SidebarContent className="p-4">
         <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild variant="default" size="default">
+              <Link href="/my-confessions">
+                <UserIcon />
+                <span>My Confessions</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton asChild variant="default" size="default">
               <Link href="/bookmarks">
