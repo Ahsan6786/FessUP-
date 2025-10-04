@@ -19,7 +19,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isLoading }) => {
         isLoading ? 'opacity-100' : 'opacity-0 pointer-events-none'
       )}
     >
-      <div className="animate-pulse-slow">
+      <div className="animate-logo-creation">
         <EyeOff className="h-24 w-24 text-primary" />
       </div>
       <h1 className="mt-6 text-5xl font-bold tracking-tighter text-primary animate-fade-in-up">
