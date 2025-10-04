@@ -496,7 +496,7 @@ export default function CollegeConfessionsPage() {
                         <DialogClose asChild>
                             <Button type="button" variant="secondary" className="rounded-full">Cancel</Button>
                         </DialogClose>
-                        <Button type="submit" disabled={isSubmitting || noCategoriesExist || (userData?.tokens ?? 0) < 5} className="rounded-full">
+                        <Button type="submit" disabled={isSubmitting || noCategoriesExist || (userData?.tokens ?? 0) < 5} className="rounded-full mt-2 sm:mt-0">
                           {isSubmitting ? 'Submitting...' : 'Confess Anonymously'}
                         </Button>
                     </DialogFooter>
@@ -534,10 +534,10 @@ export default function CollegeConfessionsPage() {
           </div>
         ) : (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="w-full h-auto justify-start px-0 bg-transparent gap-2">
-              <TabsTrigger value="all" className="flex-1 justify-center">All</TabsTrigger>
+            <TabsList className="h-auto px-0 bg-transparent gap-2 max-w-full overflow-x-auto">
+              <TabsTrigger value="all" className="justify-center">All</TabsTrigger>
               {categories.map((category) => (
-                <TabsTrigger key={category.id} value={category.id} className="flex-1 justify-center">
+                <TabsTrigger key={category.id} value={category.id} className="justify-center">
                   {category.name === 'Relationship' ? 'Love birds' : category.name}
                 </TabsTrigger>
               ))}
@@ -619,4 +619,6 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
+    
+
     
