@@ -21,6 +21,8 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function RandomChatLobby() {
   const { user, isUserLoading } = useUser();
@@ -49,7 +51,14 @@ export default function RandomChatLobby() {
         where('status', '==', 'waiting'),
         limit(1)
       );
-      const querySnapshot = await getDocs(q);
+      const querySnapshot = await getDocs(q).catch(error => {
+           const contextualError = new FirestorePermissionError({
+                operation: 'list',
+                path: 'videoChatQueue',
+            });
+            errorEmitter.emit('permission-error', contextualError);
+            throw contextualError;
+      });
 
       if (!querySnapshot.empty) {
         // Partner found
@@ -103,6 +112,12 @@ export default function RandomChatLobby() {
             deleteDoc(myQueueDoc); // Clean up queue doc
             router.push(`/video-chat/${chatId}`);
           }
+        }, (error) => {
+            const contextualError = new FirestorePermissionError({
+                operation: 'get',
+                path: myQueueDoc.path,
+            });
+            errorEmitter.emit('permission-error', contextualError);
         });
       }
     };
@@ -114,7 +129,7 @@ export default function RandomChatLobby() {
       unsubscribe();
       // If the component unmounts (e.g., user navigates away), remove them from the queue
       if (queueDocIdRef.current) {
-        deleteDoc(doc(queueRef, queueDocIdRef.current));
+        deleteDoc(doc(firestore, 'videoChatQueue', queueDocIdRef.current));
         queueDocIdRef.current = null;
       }
     };

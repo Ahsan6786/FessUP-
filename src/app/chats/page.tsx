@@ -18,6 +18,8 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, MessageSquare } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 interface Chat {
   id: string;
@@ -57,7 +59,11 @@ export default function ChatsPage() {
         setIsLoading(false);
       },
       (error) => {
-        console.error("Error fetching chats:", error);
+        const contextualError = new FirestorePermissionError({
+            operation: 'list',
+            path: 'chats',
+        });
+        errorEmitter.emit('permission-error', contextualError);
         setIsLoading(false);
       }
     );

@@ -51,6 +51,8 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Plus, Heart, MessageCircle, Bookmark, ArrowLeft, Eye, Mail, Coins } from 'lucide-react';
 import { CommentSheet } from '@/components/CommentSheet';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 
 interface Confession {
@@ -159,6 +161,13 @@ export default function CollegeConfessionsPage() {
         } else {
             router.push('/');
         }
+    },
+    (error) => {
+        const contextualError = new FirestorePermissionError({
+            operation: 'get',
+            path: userDocRef.path,
+        });
+        errorEmitter.emit('permission-error', contextualError);
     });
 
 
@@ -180,7 +189,8 @@ export default function CollegeConfessionsPage() {
         setAreCategoriesLoading(false);
       },
       (error) => {
-        console.error('Error fetching categories:', error);
+        const contextualError = new FirestorePermissionError({ operation: 'list', path: 'categories' });
+        errorEmitter.emit('permission-error', contextualError);
         setAreCategoriesLoading(false);
       }
     );
@@ -196,7 +206,8 @@ export default function CollegeConfessionsPage() {
         setIsLoading(false);
       },
       (error) => {
-        console.error('Error fetching confessions:', error);
+        const contextualError = new FirestorePermissionError({ operation: 'list', path: `colleges/${collegeId}/confessions` });
+        errorEmitter.emit('permission-error', contextualError);
         setIsLoading(false);
       }
     );
@@ -209,12 +220,20 @@ export default function CollegeConfessionsPage() {
         unsubscribeBookmarks = onSnapshot(bookmarksQuery, (snapshot) => {
             const bookmarksData = snapshot.docs.map(doc => doc.data().confessionId);
             setUserBookmarks(bookmarksData);
+        },
+        (error) => {
+             const contextualError = new FirestorePermissionError({ operation: 'list', path: `users/${user.uid}/bookmarks` });
+             errorEmitter.emit('permission-error', contextualError);
         });
 
         const likesQuery = collection(firestore, 'users', user.uid, 'likes');
         unsubscribeLikes = onSnapshot(likesQuery, (snapshot) => {
             const likesData = snapshot.docs.map(doc => doc.id);
             setUserLikes(likesData);
+        },
+        (error) => {
+            const contextualError = new FirestorePermissionError({ operation: 'list', path: `users/${user.uid}/likes` });
+            errorEmitter.emit('permission-error', contextualError);
         });
     }
 
@@ -286,8 +305,12 @@ export default function CollegeConfessionsPage() {
       new Audio('/music.mp3').play();
 
     } catch(error) {
-       console.error("Error posting confession:", error);
-       toast({ title: 'Error posting confession', description: (error as Error).message, variant: 'destructive' });
+        const contextualError = new FirestorePermissionError({
+            operation: 'write',
+            path: `colleges/${collegeId}/confessions`,
+            requestResourceData: { text: newConfession },
+        });
+        errorEmitter.emit('permission-error', contextualError);
     } finally {
         setIsSubmitting(false);
     }
@@ -322,12 +345,11 @@ export default function CollegeConfessionsPage() {
              transaction.update(confessionRef, { likeCount: newLikeCount });
         });
     } catch (error) {
-        console.error("Like transaction failed: ", error);
-        toast({
-            title: 'Error',
-            description: 'There was a problem updating the like count.',
-            variant: 'destructive',
+        const contextualError = new FirestorePermissionError({
+            operation: 'write',
+            path: `users/${user.uid}/likes/${confessionId}`,
         });
+        errorEmitter.emit('permission-error', contextualError);
     }
   };
 
@@ -338,12 +360,12 @@ export default function CollegeConfessionsPage() {
         return;
     }
     
-    // Find the bookmark document to delete it, since we don't know its ID
-    const bookmarksQuery = query(collection(firestore, 'users', user.uid, 'bookmarks'));
-    const bookmarksSnapshot = await getDocs(bookmarksQuery);
-    const existingBookmarkDoc = bookmarksSnapshot.docs.find(doc => doc.data().confessionId === confession.id);
-
+    const bookmarksQuery = query(collection(firestore, 'users', user.uid, 'bookmarks'), where('confessionId', '==', confession.id));
+    
     try {
+        const bookmarksSnapshot = await getDocs(bookmarksQuery);
+        const existingBookmarkDoc = bookmarksSnapshot.docs[0];
+
         if (existingBookmarkDoc) {
             await deleteDoc(existingBookmarkDoc.ref);
             toast({ title: 'Bookmark removed' });
@@ -356,8 +378,11 @@ export default function CollegeConfessionsPage() {
             toast({ title: 'Bookmarked!' });
         }
     } catch (error) {
-        console.error("Error handling bookmark:", error);
-        toast({ title: 'Error', description: 'Could not update your bookmarks.', variant: 'destructive' });
+        const contextualError = new FirestorePermissionError({
+            operation: 'write',
+            path: `users/${user.uid}/bookmarks`,
+        });
+        errorEmitter.emit('permission-error', contextualError);
     }
   };
 
@@ -400,14 +425,15 @@ export default function CollegeConfessionsPage() {
                 confessionText: confession.text.substring(0, 100), // Store a snippet
                 lastMessage: 'Chat started...',
                 lastMessageAt: serverTimestamp(),
-                // You might also want to store participant names/initials for display
-                [`p_${user.uid}_name`]: 'You',
-                [`p_${confession.authorId}_name`]: 'Anonymous',
             });
             router.push(`/chats/${newChatRef.id}`);
         } catch (error) {
-            console.error("Error starting chat:", error);
-            toast({ title: 'Error', description: 'Could not start a new chat.', variant: 'destructive' });
+            const contextualError = new FirestorePermissionError({
+                operation: 'create',
+                path: 'chats',
+                requestResourceData: { confessionId: confession.id }
+            });
+            errorEmitter.emit('permission-error', contextualError);
         }
     }
 };

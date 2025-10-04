@@ -19,10 +19,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Video } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+
 
 interface ChatMessage {
   id: string;
@@ -34,6 +37,7 @@ interface ChatMessage {
 interface ChatDetails {
     id: string;
     confessionText: string;
+    participantIds: string[];
 }
 
 export default function ChatRoomPage() {
@@ -77,6 +81,13 @@ export default function ChatRoomPage() {
             toast({ title: 'Chat not found', variant: 'destructive'});
             router.push('/chats');
         }
+    },
+    (error) => {
+        const contextualError = new FirestorePermissionError({
+            operation: 'get',
+            path: chatDocRef.path,
+        });
+        errorEmitter.emit('permission-error', contextualError);
     });
 
     const messagesQuery = query(
@@ -92,9 +103,12 @@ export default function ChatRoomPage() {
         setIsLoading(false);
       },
       (error) => {
-        console.error("Error fetching messages:", error);
+        const contextualError = new FirestorePermissionError({
+            operation: 'list',
+            path: `chats/${chatId}/messages`,
+        });
+        errorEmitter.emit('permission-error', contextualError);
         setIsLoading(false);
-        toast({ title: 'Error', description: 'Could not load messages.', variant: 'destructive'});
       }
     );
 
@@ -109,29 +123,46 @@ export default function ChatRoomPage() {
     if (!user || !firestore || !chatId || newMessage.trim() === '') return;
 
     setIsSending(true);
-    try {
-      const messagesColRef = collection(firestore, 'chats', chatId, 'messages');
-      await addDoc(messagesColRef, {
+    
+    const messagesColRef = collection(firestore, 'chats', chatId, 'messages');
+    const messageData = {
         text: newMessage,
         senderId: user.uid,
         createdAt: serverTimestamp(),
-      });
+    };
+    addDoc(messagesColRef, messageData)
+        .catch(error => {
+            const contextualError = new FirestorePermissionError({
+                operation: 'create',
+                path: `chats/${chatId}/messages`,
+                requestResourceData: messageData
+            });
+            errorEmitter.emit('permission-error', contextualError);
+        });
 
-      // Update the last message on the chat document
-      const chatDocRef = doc(firestore, 'chats', chatId);
-      await updateDoc(chatDocRef, {
-          lastMessage: newMessage,
-          lastMessageAt: serverTimestamp()
-      });
 
-      setNewMessage('');
-    } catch (error) {
-      console.error("Error sending message:", error);
-      toast({ title: 'Error', description: 'Could not send message.', variant: 'destructive'});
-    } finally {
-      setIsSending(false);
-    }
+    const chatDocRef = doc(firestore, 'chats', chatId);
+    const chatUpdateData = {
+        lastMessage: newMessage,
+        lastMessageAt: serverTimestamp()
+    };
+    updateDoc(chatDocRef, chatUpdateData)
+        .catch(error => {
+             const contextualError = new FirestorePermissionError({
+                operation: 'update',
+                path: chatDocRef.path,
+                requestResourceData: chatUpdateData,
+            });
+            errorEmitter.emit('permission-error', contextualError);
+        });
+
+    setNewMessage('');
+    setIsSending(false);
   };
+
+  const startVideoCall = () => {
+      router.push(`/video-chat/${chatId}`);
+  }
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-8 h-[calc(100vh-65px)] flex flex-col">
@@ -145,6 +176,9 @@ export default function ChatRoomPage() {
                      <p className="text-sm text-muted-foreground truncate">Re: "{chatDetails.confessionText}..."</p>
                 ) : <Skeleton className="h-5 w-48" />}
             </div>
+            <Button variant="ghost" size="icon" onClick={startVideoCall} disabled={!chatDetails}>
+                <Video />
+            </Button>
         </div>
 
       <div ref={scrollAreaRef} className="flex-1 overflow-y-auto space-y-4 pr-2 -mr-2 mb-4">
