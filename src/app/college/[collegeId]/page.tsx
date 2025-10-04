@@ -95,6 +95,24 @@ export default function CollegeConfessionsPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
+  const relationshipCategoryId = useMemo(() => {
+    return categories.find(cat => cat.name === 'Relationship')?.id;
+  }, [categories]);
+
+  useEffect(() => {
+    if (relationshipCategoryId) {
+        if (activeTab === relationshipCategoryId) {
+            document.documentElement.classList.add('love-birds-theme');
+        } else {
+            document.documentElement.classList.remove('love-birds-theme');
+        }
+    }
+    // Cleanup on component unmount
+    return () => {
+        document.documentElement.classList.remove('love-birds-theme');
+    }
+  }, [activeTab, relationshipCategoryId]);
+
   useEffect(() => {
     if (isUserLoading || !firestore) return;
 
@@ -133,6 +151,9 @@ export default function CollegeConfessionsPage() {
       (snapshot) => {
         const categoriesData: Category[] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Category));
         setCategories(categoriesData);
+        if (categoriesData.length > 0 && !selectedCategory) {
+            setSelectedCategory(categoriesData[0].id);
+        }
         setAreCategoriesLoading(false);
       },
       (error) => {
@@ -181,7 +202,7 @@ export default function CollegeConfessionsPage() {
       unsubscribeBookmarks();
       unsubscribeLikes();
     };
-  }, [firestore, collegeId, user]);
+  }, [firestore, collegeId, user, selectedCategory]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -351,11 +372,11 @@ export default function CollegeConfessionsPage() {
 
 
   const getCategoryName = (categoryId: string) => {
-    const name = categories.find(cat => cat.id === categoryId)?.name || 'General';
-    if (name === 'Relationship') {
+    const category = categories.find(cat => cat.id === categoryId);
+    if (category?.name === 'Relationship') {
         return 'Love birds';
     }
-    return name;
+    return category?.name || 'General';
   }
 
   const filteredConfessions = useMemo(() => {

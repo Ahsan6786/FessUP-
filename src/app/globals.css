@@ -47,6 +47,18 @@
     --input: 217.2 32.6% 17.5%;
     --ring: 180 100% 50%;
   }
+
+  .love-birds-theme {
+    --primary: 340 82% 56%;
+    --primary-foreground: 340 82% 98%;
+    --ring: 340 82% 56%;
+  }
+
+  .dark .love-birds-theme {
+    --primary: 340 82% 56%;
+    --primary-foreground: 340 82% 98%;
+    --ring: 340 82% 56%;
+  }
 }
 
 @layer base {
