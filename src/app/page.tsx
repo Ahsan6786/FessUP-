@@ -56,6 +56,15 @@ const Typewriter = ({ words }: { words: string[] }) => {
 const LandingNav = () => {
     const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
     const { setTheme, theme } = useTheme();
+    const [hasMounted, setHasMounted] = useState(false);
+
+    useEffect(() => {
+      setHasMounted(true);
+    }, []);
+  
+    if (!hasMounted) {
+      return null;
+    }
 
     return (
         <nav className="fixed top-0 left-0 right-0 z-50 p-4 bg-background/70 backdrop-blur-md">
