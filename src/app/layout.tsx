@@ -99,7 +99,7 @@ export default function RootLayout({
                   <DialogHeader className="p-6 pb-4">
                       <DialogTitle asChild>
                       <CardHeader className="p-0 text-center">
-                          <EyeOff className="mx-auto h-12 w-12 text-primary" />
+                          <Image src="/logo.png" alt="FessUp! Logo" width={64} height={64} className="mx-auto" />
                           <CardTitle className="mt-4 text-3xl font-bold">Enter the Board</CardTitle>
                       </CardHeader>
                       </DialogTitle>
