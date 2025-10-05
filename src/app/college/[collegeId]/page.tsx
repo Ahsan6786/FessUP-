@@ -51,6 +51,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Plus, Heart, Bookmark, Mail, Coins } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { cn } from '@/lib/utils';
 
 
 interface Confession {
@@ -514,14 +516,16 @@ export default function CollegeConfessionsPage() {
           </div>
         ) : (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="h-auto p-0 bg-transparent gap-2 flex flex-wrap sm:grid sm:grid-cols-[repeat(auto-fit,minmax(0,1fr))] w-full">
-              <TabsTrigger value="all" className="w-full">All</TabsTrigger>
-              {categories.map((category) => (
-                <TabsTrigger key={category.id} value={category.id} className="w-full">
-                  {category.name === 'Relationship' ? 'Love birds' : category.name}
-                </TabsTrigger>
-              ))}
-            </TabsList>
+             <ScrollArea className="sm:w-auto w-full whitespace-nowrap">
+              <TabsList className={cn("h-auto p-0 bg-transparent gap-2 flex flex-nowrap sm:grid sm:grid-cols-[repeat(auto-fit,minmax(0,1fr))] w-full")}>
+                <TabsTrigger value="all" className="w-full">All</TabsTrigger>
+                {categories.map((category) => (
+                  <TabsTrigger key={category.id} value={category.id} className="w-full">
+                    {category.name === 'Relationship' ? 'Love birds' : category.name}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </ScrollArea>
 
              <TabsContent value={activeTab} className="mt-6 space-y-6">
                  {isLoading ? (
@@ -573,7 +577,3 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
-
-    
-
-    
