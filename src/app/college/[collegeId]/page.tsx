@@ -294,8 +294,6 @@ export default function CollegeConfessionsPage() {
       setIsFormOpen(false);
       toast({ title: 'Published!', description: 'Your confession is now live! 5 tokens were used.' });
       
-      new Audio('/music.mp3').play();
-
     } catch(error) {
         const contextualError = new FirestorePermissionError({
             operation: 'write',
@@ -512,10 +510,10 @@ export default function CollegeConfessionsPage() {
           </div>
         ) : (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="h-auto p-0 bg-transparent gap-2 flex-wrap">
-              <TabsTrigger value="all" className="px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm">All</TabsTrigger>
+            <TabsList className="h-auto p-0 bg-transparent gap-2 flex-wrap sm:grid sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 w-full">
+              <TabsTrigger value="all" className="w-full">All</TabsTrigger>
               {categories.map((category) => (
-                <TabsTrigger key={category.id} value={category.id} className="px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm">
+                <TabsTrigger key={category.id} value={category.id} className="w-full">
                   {category.name === 'Relationship' ? 'Love birds' : category.name}
                 </TabsTrigger>
               ))}
@@ -571,3 +569,5 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
+
+    
