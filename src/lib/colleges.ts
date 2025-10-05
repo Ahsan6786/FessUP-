@@ -42,7 +42,7 @@ export const colleges = [
   { id: 'iit-dharwad', name: 'IIT Dharwad', logo: 'https://upload.wikimedia.org/wikipedia/en/0/09/IIT_Dharwad_Logo.svg' },
   { id: 'iit-varanasi', name: 'IIT Varanasi', logo: 'https://upload.wikimedia.org/wikipedia/en/2/25/IIT_BHU_Logo.svg' },
   { id: 'iit-bhopal', name: 'IIT Bhopal', logo: 'https://upload.wikimedia.org/wikipedia/en/1/17/IIT_Bhopal_Logo.svg' },
-  { id: 'iit-raipur', name: 'IIT Raipur', logo: 'https://upload.wikimedia.org/wikipedia/en/2/28/IIT_Raipur_Logo.svg' },
+  { id: 'iit-raipur', name: 'IIT Raipur', logo: '/logo.png' },
   { id: 'iit-rishikesh', name: 'IIT Rishikesh', logo: 'https://upload.wikimedia.org/wikipedia/en/b/b8/IIT_Rishikesh_Logo.svg' },
   { id: 'iit-nagpur', name: 'IIT Nagpur', logo: '/logo.png' },
   { id: 'nit-trichy', name: 'NIT Trichy', logo: 'https://upload.wikimedia.org/wikipedia/en/6/69/NIT_Trichy_logo.png' },
