@@ -126,12 +126,11 @@ export default function RootLayout({
                           <Button
                             key={college.id}
                             variant="outline"
-                            size="lg"
                             onClick={() => handleCollegeSelect(college.id)}
-                            className="h-20 text-lg transition-all duration-200 hover:bg-primary hover:text-primary-foreground hover:scale-105 flex items-center justify-start gap-4 rounded-xl"
+                            className="h-auto min-h-20 text-lg p-4 transition-all duration-200 hover:bg-primary hover:text-primary-foreground hover:scale-105 flex items-center justify-start gap-4 rounded-xl text-left"
                           >
-                            <Image src={college.logo} alt={`${college.name} logo`} width={40} height={40} className="rounded-md" />
-                            <span className="text-left text-sm flex-1">{college.name}</span>
+                            <Image src={college.logo} alt={`${college.name} logo`} width={40} height={40} className="rounded-md flex-shrink-0" />
+                            <span className="text-sm font-medium whitespace-normal">{college.name}</span>
                           </Button>
                         )) : (
                           <p className="text-muted-foreground text-center col-span-2">No colleges found.</p>
@@ -147,5 +146,3 @@ export default function RootLayout({
     </html>
   );
 }
-
-    
