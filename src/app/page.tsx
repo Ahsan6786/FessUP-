@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { useTheme } from "next-themes";
 import Link from 'next/link';
+import { colleges } from '@/lib/colleges';
 
 
 const Typewriter = ({ words }: { words: string[] }) => {
@@ -99,59 +100,7 @@ const LandingNav = () => {
 export default function LandingPage() {
   const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
 
-  const collegeLogos = [
-    "/mit-wpu.png", 
-    "/symbiosis.png", 
-    "/modern-college.png?v=2", 
-    "/bharatiyavidyapeet.png?v=2",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-    "/logo.png",
-  ];
+  const collegeLogos = colleges.slice(0, 50).map(c => c.logo); // Show first 50 logos
 
   return (
     <div className="bg-background text-foreground font-body overflow-x-hidden">
@@ -291,4 +240,5 @@ export default function LandingPage() {
     </div>
   );
 }
+
     
