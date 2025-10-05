@@ -3,6 +3,7 @@ export const colleges = [
   { id: 'mit-wpu', name: 'MIT-WPU', logo: '/mit-wpu.png' },
   { id: 'symbiosis', name: 'Symbiosis', logo: '/symbiosis.png' },
   { id: 'modern-college', name: 'Modern College', logo: '/modern-college.png?v=2' },
+  { id: 'sppu', name: 'Savitribai Phule Pune University(SPPU)', logo: '/logo.png' },
   { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth', logo: '/bharatiyavidyapeet.png?v=2' },
   { id: 'coep', name: 'COEP Tech', logo: '/logo.png' },
   { id: 'dypatil', name: 'Dr. D.Y. Patil Institute', logo: '/logo.png' },
@@ -120,5 +121,7 @@ export const colleges = [
   { id: 'sd-college', name: 'S. D. College of Arts & Commerce', logo: '/logo.png' },
   { id: 'dnyanprassarak-mandals-college', name: 'Dnyanprassarak Mandal’s College', logo: '/logo.png' },
 ];
+
+    
 
     
