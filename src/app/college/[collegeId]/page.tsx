@@ -97,6 +97,7 @@ export default function CollegeConfessionsPage() {
   const [userBookmarks, setUserBookmarks] = useState<string[]>([]);
   const [userLikes, setUserLikes] = useState<string[]>([]);
   const [userData, setUserData] = useState<UserData | null>(null);
+  const [processedViews, setProcessedViews] = useState<Set<string>>(new Set());
 
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -172,6 +173,58 @@ export default function CollegeConfessionsPage() {
         unsubscribeUser();
     };
   }, [user, isUserLoading, firestore, collegeId, router, toast]);
+
+    useEffect(() => {
+        if (!user || !firestore || confessions.length === 0) return;
+    
+        const processConfessionViews = async () => {
+            const viewsRef = collection(firestore, 'users', user.uid, 'views');
+            const newConfessionsToView = confessions.filter(c => !processedViews.has(c.id));
+    
+            if (newConfessionsToView.length === 0) return;
+    
+            try {
+                // Fetch all existing view documents for the current user
+                const viewedSnapshot = await getDocs(viewsRef);
+                const alreadyViewedIds = new Set(viewedSnapshot.docs.map(d => d.id));
+    
+                const batch = writeBatch(firestore);
+                const confessionsToUpdate: string[] = [];
+    
+                newConfessionsToView.forEach(confession => {
+                    // Check if the confession has not been viewed yet by this user
+                    if (!alreadyViewedIds.has(confession.id)) {
+                        // Increment view count on confession
+                        const confessionRef = doc(firestore, 'colleges', collegeId, 'confessions', confession.id);
+                        batch.update(confessionRef, { viewCount: increment(1) });
+    
+                        // Add a document to user's viewed subcollection
+                        const viewDocRef = doc(viewsRef, confession.id);
+                        batch.set(viewDocRef, { viewedAt: serverTimestamp() });
+    
+                        confessionsToUpdate.push(confession.id);
+                    }
+                });
+    
+                if (confessionsToUpdate.length > 0) {
+                    await batch.commit();
+                    setProcessedViews(prev => new Set([...prev, ...confessionsToUpdate]));
+                } else {
+                    // If no new views to commit, still mark them as processed for the session
+                    setProcessedViews(prev => new Set([...prev, ...newConfessionsToView.map(c => c.id)]));
+                }
+    
+            } catch (error) {
+                console.error("Error updating view counts:", error);
+                // Non-critical error, so we don't show a toast.
+                // We also add to processedViews to prevent retrying on a loop for permission errors.
+                setProcessedViews(prev => new Set([...prev, ...newConfessionsToView.map(c => c.id)]));
+            }
+        };
+    
+        processConfessionViews();
+    
+      }, [confessions, user, firestore, collegeId, processedViews]);
 
   useEffect(() => {
     if (!firestore) return;
@@ -531,10 +584,10 @@ export default function CollegeConfessionsPage() {
                                     <Heart className={`w-4 h-4 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
                                     <span>{confession.likeCount || 0}</span>
                                 </Button>
-                                <Button variant="ghost" size="sm" className="flex items-center gap-2" disabled>
+                                <div className="flex items-center gap-2 text-sm">
                                     <Eye className="w-4 h-4" />
                                     <span>{confession.viewCount || 0}</span>
-                                </Button>
+                                </div>
                                 <div className="flex-grow"></div>
                                 <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleBookmark(confession)}>
                                     <Bookmark className={`w-4 h-4 ${userBookmarks.includes(confession.id) ? 'fill-current text-primary' : ''}`} />
