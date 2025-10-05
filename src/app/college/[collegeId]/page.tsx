@@ -19,8 +19,6 @@ import {
   runTransaction,
   getDocs,
   where,
-  updateDoc,
-  setDoc,
 } from 'firebase/firestore';
 import { useFirestore, useUser } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -50,7 +48,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Heart, Bookmark, Eye, Mail, Coins } from 'lucide-react';
+import { Plus, Heart, Bookmark, Mail, Coins } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -64,7 +62,6 @@ interface Confession {
   status?: string;
   likeCount?: number;
   commentCount?: number;
-  viewCount?: number;
 }
 
 interface Category {
@@ -97,7 +94,6 @@ export default function CollegeConfessionsPage() {
   const [userBookmarks, setUserBookmarks] = useState<string[]>([]);
   const [userLikes, setUserLikes] = useState<string[]>([]);
   const [userData, setUserData] = useState<UserData | null>(null);
-  const [processedViews, setProcessedViews] = useState<Set<string>>(new Set());
 
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -173,61 +169,6 @@ export default function CollegeConfessionsPage() {
         unsubscribeUser();
     };
   }, [user, isUserLoading, firestore, collegeId, router, toast]);
-
-    useEffect(() => {
-        if (!user || !firestore || confessions.length === 0) return;
-    
-        const processConfessionViews = async () => {
-            const viewsRef = collection(firestore, 'users', user.uid, 'views');
-            const newConfessionsToView = confessions.filter(c => !processedViews.has(c.id));
-    
-            if (newConfessionsToView.length === 0) return;
-    
-            try {
-                const viewedSnapshot = await getDocs(viewsRef);
-                const alreadyViewedIds = new Set(viewedSnapshot.docs.map(d => d.id));
-                const confessionsToUpdate: string[] = [];
-
-                for (const confession of newConfessionsToView) {
-                    if (!alreadyViewedIds.has(confession.id)) {
-                        const confessionRef = doc(firestore, 'colleges', collegeId, 'confessions', confession.id);
-                        
-                        // Perform writes separately, not in a batch
-                        updateDoc(confessionRef, { viewCount: increment(1) })
-                            .catch(error => {
-                                console.error(`Failed to increment view count for ${confession.id}:`, error);
-                                const permissionError = new FirestorePermissionError({ operation: 'update', path: confessionRef.path, requestResourceData: { viewCount: 'increment(1)' } });
-                                errorEmitter.emit('permission-error', permissionError);
-                            });
-
-                        const viewDocRef = doc(viewsRef, confession.id);
-                        setDoc(viewDocRef, { viewedAt: serverTimestamp() })
-                            .catch(error => {
-                                console.error(`Failed to create view record for ${confession.id}:`, error);
-                                const permissionError = new FirestorePermissionError({ operation: 'create', path: viewDocRef.path, requestResourceData: { viewedAt: 'serverTimestamp' } });
-                                errorEmitter.emit('permission-error', permissionError);
-                            });
-
-                        confessionsToUpdate.push(confession.id);
-                    }
-                }
-                
-                // Mark as processed for this session regardless of success/failure to prevent loops
-                setProcessedViews(prev => new Set([...prev, ...newConfessionsToView.map(c => c.id)]));
-    
-            } catch (error) {
-                console.error("Error checking for existing views:", error);
-                const permissionError = new FirestorePermissionError({ operation: 'list', path: `users/${user.uid}/views` });
-                errorEmitter.emit('permission-error', permissionError);
-                // Mark as processed to avoid retrying on a loop for permission errors on the read.
-                setProcessedViews(prev => new Set([...prev, ...newConfessionsToView.map(c => c.id)]));
-            }
-        };
-    
-        const timer = setTimeout(processConfessionViews, 1000); // Small delay
-        return () => clearTimeout(timer);
-    
-      }, [confessions, user, firestore, collegeId, processedViews]);
 
   useEffect(() => {
     if (!firestore) return;
@@ -340,7 +281,6 @@ export default function CollegeConfessionsPage() {
                 status: 'approved',
                 likeCount: 0,
                 commentCount: 0,
-                viewCount: 0,
             });
 
             transaction.update(userDocRef, { 
@@ -587,10 +527,6 @@ export default function CollegeConfessionsPage() {
                                     <Heart className={`w-4 h-4 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
                                     <span>{confession.likeCount || 0}</span>
                                 </Button>
-                                <div className="flex items-center gap-2 text-sm">
-                                    <Eye className="w-4 h-4" />
-                                    <span>{confession.viewCount || 0}</span>
-                                </div>
                                 <div className="flex-grow"></div>
                                 <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleBookmark(confession)}>
                                     <Bookmark className={`w-4 h-4 ${userBookmarks.includes(confession.id) ? 'fill-current text-primary' : ''}`} />
