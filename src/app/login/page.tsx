@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { useCollegeSelection } from '@/app/layout';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -29,6 +29,8 @@ export default function LoginPage() {
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
+
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,6 +107,11 @@ export default function LoginPage() {
     }
   };
 
+  const handleSignUpClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setCollegeSelectionOpen(true);
+  }
+
   return (
     <div className="container flex flex-col items-center justify-center py-12">
       <Card className="w-full max-w-sm">
@@ -156,9 +163,14 @@ export default function LoginPage() {
         <CardFooter className="flex justify-center text-sm">
           <p>
             Don't have an account?{' '}
-            <Link href="/" className="underline text-primary">
-              Sign Up
-            </Link>
+            <Button
+                type="button"
+                variant="link"
+                className="p-0 h-auto text-primary"
+                onClick={handleSignUpClick}
+            >
+                Sign Up
+            </Button>
           </p>
         </CardFooter>
       </Card>
