@@ -458,13 +458,7 @@ export default function CollegeConfessionsPage() {
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-8">
-      <div className="mb-8 flex flex-col sm:flex-row justify-between items-center gap-4">
-        <div className='flex flex-col gap-2'>
-            <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Recent Confessions
-            </h2>
-            {userData && <Badge variant="outline" className="flex items-center gap-2"><Coins className="w-4 h-4" /> Your Tokens: {userData.tokens}</Badge>}
-        </div>
+      <div className="mb-8 flex flex-col sm:flex-row justify-end items-center gap-4">
         {isUserLoading ? (
             <Skeleton className="h-10 w-40 rounded-lg" />
         ) : user ? (
@@ -646,5 +640,4 @@ export default function CollegeConfessionsPage() {
   );
 }
     
-
     
