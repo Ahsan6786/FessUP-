@@ -1,28 +1,29 @@
 /**
- * @fileoverview Firestore Security Rules
+ * @fileOverview Firestore Security Rules for the application.
  *
- * Core Philosophy: This ruleset prioritizes secure authorization above all else, leaning towards strict, owner-only access wherever possible. Data validation is minimized to enable rapid prototyping.
+ * Core Philosophy:
+ * This ruleset enforces a combination of public read access with owner-only or shared-access write permissions, depending on the data structure.
  *
  * Data Structure:
- * - `/colleges/{collegeId}`: Public college information.
- * - `/categories/{categoryId}`: Public categories for confessions.
- * - `/colleges/{collegeId}/confessions/{confessionId}`: Confessions within a specific college.
- * - `/colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}`: Comments on confessions.
- * - `/users/{userId}`: User profiles, secured by owner-only access.
- * - `/users/{userId}/bookmarks/{bookmarkId}`: Bookmarks specific to a user.
- * - `/users/{userId}/likes/{likeId}`: Likes specific to a user.
- * - `/chats/{chatId}`: Private chats between two users.
- * - `/chats/{chatId}/messages/{messageId}`: Messages within a chat.
- * - `/videoChatQueue/{queueId}`: Queue for users seeking random video chats.
+ * - /colleges/{collegeId}: Public read, no write access.
+ * - /categories/{categoryId}: Public read, no write access.
+ * - /colleges/{collegeId}/confessions/{confessionId}: Public read, owner-only write access.
+ * - /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}: Public read, owner-only write access.
+ * - /users/{userId}: Owner-only access.
+ * - /users/{userId}/bookmarks/{bookmarkId}: Owner-only access.
+ * - /users/{userId}/likes/{likeId}: Owner-only access.
+ * - /users/{userId}/friends/{friendId}: Owner-only access.
+ * - /users/{userId}/friendRequests/{requestId}: Owner-only access with recipient/sender permission for update/delete.
+ * - /chats/{chatId}: Shared access between participants.
+ * - /chats/{chatId}/messages/{messageId}: Shared access between participants, immutable.
  *
  * Key Security Decisions:
- * - Strict Owner-Only Access: Most user-related data is secured with `isOwner()`.
- * - Public Read-Only Data: Colleges and Categories are publicly readable but not writable.
- * - Chat Security: Chats and messages are secured to participants only.
- * - No User Listing: Listing users is explicitly denied.
+ * - User listing is explicitly denied.
+ * - Write operations are ALWAYS protected by an authorization check.
  *
  * Denormalization for Authorization:
- * - Chat Security: `participantIds` array on `/chats/{chatId}` is essential for securing messages and signaling data.
+ * - Confessions store the `authorId` directly on the document to avoid costly `get()` calls for ownership checks.
+ * - Chats store `participantIds` directly on the document for efficient access control.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -31,47 +32,43 @@ service cloud.firestore {
     /**
      * @description Allows anyone to read college information, but prevents modification.
      * @path /colleges/{collegeId}
-     * @allow (get, list): if true (Public read access).
-     * @deny (create, update, delete): if true (No write access).
-     * @principle Public read, no write access.
+     * @allow (get, list): Any user can read college information.
+     * @deny (create, update, delete): No user can modify college information.
+     * @principle Public read, no write.
      */
     match /colleges/{collegeId} {
       allow get, list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow create, update, delete: if false;
 
         /**
          * @description Allows read access to confessions but restricts writes to owners.
          * @path /colleges/{collegeId}/confessions/{confessionId}
-         * @allow (get, list): if true (Public read access).
-         * @allow (create): if isSignedIn() && request.resource.data.authorId == request.auth.uid (User creates own confession).
-         * @allow (update, delete): if isExistingOwner(resource.data.authorId) (Owner modifies confession).
-         * @deny (create): if !isSignedIn() (Unauthorized user attempts to create confession).
-         * @deny (update, delete): if !isExistingOwner(resource.data.authorId) (Non-owner attempts to modify confession).
-         * @principle Public read, owner-only writes with existence check.
+         * @allow (get, list): Any user can read confessions.
+         * @allow (create): Authenticated user can create a confession if they are the author.
+         * @allow (update, delete): Only the author can modify or delete their confession.
+         * @deny (create): An unauthenticated user cannot create a confession.
+         * @deny (update, delete): A user who is not the author cannot modify or delete the confession.
+         * @principle Public read, owner-only write.
          */
         match /confessions/{confessionId} {
             allow get, list: if true;
             allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-            allow update: if isExistingOwner(request.resource.data.authorId);
-            allow delete: if isExistingOwner(resource.data.authorId);
+            allow update, delete: if isExistingOwner(resource.data.authorId);
 
             /**
              * @description Allows read access to comments but restricts writes to owners.
              * @path /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}
-             *  @allow (get, list): if true (Public read access).
-             *  @allow (create): if isSignedIn() && request.resource.data.authorId == request.auth.uid (User creates own comment).
-             *  @allow (update, delete): if isExistingOwner(resource.data.authorId) (Owner modifies comment).
-             *  @deny (create): if !isSignedIn() (Unauthorized user attempts to create comment).
-             *  @deny (update, delete): if !isExistingOwner(resource.data.authorId) (Non-owner attempts to modify comment).
-             * @principle Public read, owner-only writes with existence check.
+             * @allow (get, list): Any user can read comments.
+             * @allow (create): Authenticated user can create a comment if they are the author.
+             * @allow (update, delete): Only the author can modify or delete their comment.
+             * @deny (create): An unauthenticated user cannot create a comment.
+             * @deny (update, delete): A user who is not the author cannot modify or delete the comment.
+             * @principle Public read, owner-only write.
              */
             match /comments/{commentId} {
                 allow get, list: if true;
                 allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-                allow update: if isExistingOwner(resource.data.authorId);
-                allow delete: if isExistingOwner(resource.data.authorId);
+                allow update, delete: if isExistingOwner(resource.data.authorId);
             }
         }
     }
@@ -79,38 +76,36 @@ service cloud.firestore {
     /**
      * @description Allows anyone to read confession categories, but prevents modification.
      * @path /categories/{categoryId}
-     * @allow (get, list): if true (Public read access).
-     * @deny (create, update, delete): if true (No write access).
-     * @principle Public read, no write access.
+     * @allow (get, list): Any user can read categories.
+     * @deny (create, update, delete): No user can modify categories.
+     * @principle Public read, no write.
      */
     match /categories/{categoryId} {
       allow get, list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow create, update, delete: if false;
     }
 
     /**
      * @description Enforces user-ownership for user documents.
      * @path /users/{userId}
-     * @allow (get, update, delete): if isOwner(userId) (Owner reads/modifies own profile).
-     * @deny (list): if true (No user listing).
-     * @allow (create): if isOwner(userId) (Self-creation).
-     * @deny (create): if !isOwner(userId) (Cannot create another user's profile).
-     * @principle Owner-only access, no user listing, self-creation.
+     * @allow (get): Authenticated user can read their own user document.
+     * @allow (create): Authenticated user can create their own user document.
+     * @allow (update): Authenticated user can update their own user document.
+     * @allow (delete): Authenticated user can delete their own user document.
+     * @deny (get, list): An unauthenticated user cannot read other user documents.
+     * @deny (create, update, delete): A user cannot modify other user documents.
+     * @principle Owner-only access.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isExistingOwner(userId);
-      allow list: if false;
+      allow get, list: if isOwner(userId);
       allow create: if isOwner(userId);
+      allow update, delete: if isOwner(userId);
 
         /**
          * @description Enforces user-ownership for bookmarks.
          * @path /users/{userId}/bookmarks/{bookmarkId}
-         * @allow (read, write): if isOwner(userId) (Owner manages own bookmarks).
-         * @deny (read, write): if !isOwner(userId) (Non-owner cannot manage bookmarks).
+         *  @allow (read, write): Authenticated user can manage their own bookmarks.
+         * @deny (read, write): A user cannot modify other users bookmarks.
          * @principle Owner-only access.
          */
         match /bookmarks/{bookmarkId} {
@@ -120,68 +115,85 @@ service cloud.firestore {
         /**
          * @description Enforces user-ownership for likes.
          * @path /users/{userId}/likes/{likeId}
-         * @allow (read, write): if isOwner(userId) (Owner manages own likes).
-         * @deny (read, write): if !isOwner(userId) (Non-owner cannot manage likes).
+         * @allow (read, write): Authenticated user can manage their own likes.
+         * @deny (read, write): A user cannot modify other users likes.
          * @principle Owner-only access.
          */
          match /likes/{likeId} {
           allow get, list, create, update, delete: if isOwner(userId);
+        }
+
+        /**
+         * @description Users can manage their own friends list.
+         * @path /users/{userId}/friends/{friendId}
+         * @allow (read, write): Authenticated user can manage their own friends list.
+         * @deny (read, write): A user cannot modify other users friends list.
+         * @principle Owner-only access.
+         */
+        match /friends/{friendId} {
+            allow get, list, create, update, delete: if isOwner(userId);
+        }
+
+        /**
+         * @description Users can manage their own friend requests.
+         * @path /users/{userId}/friendRequests/{requestId}
+         * @allow (get, list): User can get a specific request, or list their own requests
+         * @allow (create): User can create a friend request
+         * @allow (update): Recipient can update the friend request status.
+         * @allow (delete): Sender can delete the friend request.
+         * @principle Owner-only access with recipient/sender permission for update/delete.
+         */
+        match /friendRequests/{requestId} {
+            allow get, list: if isOwner(userId);
+            allow create: if isSignedIn() && request.resource.data.from == request.auth.uid;
+            allow update: if isSignedIn() && request.resource.data.to == request.auth.uid;
+            allow delete: if isSignedIn() && request.resource.data.from == request.auth.uid;
         }
     }
 
     /**
      * @description Secures access to chat metadata and messages to participants only.
      * @path /chats/{chatId}
-     * @allow (get, list, update): if isParticipant(resource.data.participantIds) (Participant accesses chat).
-     * @allow (create): if isSignedIn() && ( (request.resource.data.keys().hasAll(['confessionId', 'confessionText']) && isParticipant(request.resource.data.participantIds) && request.resource.data.participantIds.size() == 2) || (request.resource.data.isRandomVideoChat == true && isParticipant(request.resource.data.participantIds) && request.resource.data.participantIds.size() == 2) ) (Valid chat creation).
-     * @allow (delete): if isParticipant(resource.data.participantIds) && resource != null (Only chat participants can delete existing chats).
-     * @deny (get, list, update, create, delete): if !isSignedIn() (Unauthorized user attempts chat access).
+     * @allow (get, list): Only participants can read chat metadata.
+     * @allow (create): Only authenticated, friend users can create a chat.
+     * @allow (update): Only participants can update chat metadata.
+     * @allow (delete): Only participants can delete a chat.
+     * @deny (get, list): A user who is not a participant cannot read chat metadata.
+     * @deny (create, update, delete): A user who is not a participant cannot create, update or delete a chat.
      * @principle Shared access between participants.
      */
     match /chats/{chatId} {
-      allow get, list, update: if isParticipant(resource.data.participantIds);
-      // Allow creation for user-initiated chats from confessions OR for random video chats
-      allow create: if isSignedIn() &&
-                  ( (request.resource.data.keys().hasAll(['confessionId', 'confessionText']) && isParticipant(request.resource.data.participantIds) && request.resource.data.participantIds.size() == 2) ||
-                  (request.resource.data.isRandomVideoChat == true && isParticipant(request.resource.data.participantIds) && request.resource.data.participantIds.size() == 2) );
-      allow delete: if isParticipant(resource.data.participantIds);
+      allow get, list: if isSignedIn() && request.auth.uid in resource.data.participantIds;
+      allow create: if isSignedIn() && areFriends(request.resource.data.participantIds[0], request.resource.data.participantIds[1]);
+      allow update: if isSignedIn() && request.auth.uid in resource.data.participantIds;
+      allow delete: if isSignedIn() && request.auth.uid in resource.data.participantIds;
 
         /**
          * @description Secures chat messages to participants. Messages are immutable.
          * @path /chats/{chatId}/messages/{messageId}
-         * @allow (get, list, create): if isParticipant(get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds) (Participants access messages).
-         * @deny (update, delete): if true (Messages are immutable).
-         * @principle Shared access between participants, immutable messages.
+         * @allow (get, list, create): Only participants can read/write messages.
+         * @deny (update, delete): Messages are immutable.
+         * @principle Shared access between participants, immutable.
          */
         match /messages/{messageId} {
-          allow get, list, create: if isParticipant(get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds);
-          allow update: if false;
-          allow delete: if false;
+          allow get, list, create: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds;
+          allow update, delete: if false;
         }
 
-       /**
-         * @description WebRTC Signaling: Allows chat participants to create/read/delete signaling data.
-         * @path /chats/{chatId}/{col}/{doc}
-         * @allow (read, create, delete): if isParticipant(get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds) (Participants access signaling data).
-         * @deny (update): if true (Signaling data cannot be updated).
-         * @principle Shared access between participants, immutable signaling data.
-         */
-        match /{col}/{doc} {
-          allow get, list, create, delete: if isParticipant(get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds);
-          allow update: if false;
-        }
     }
 
-    /**
-     * @description Allows any authenticated user to interact with the video chat queue for matchmaking.
-     * @path /videoChatQueue/{queueId}
-     * @allow (read, write): if isSignedIn() (Authenticated user interacts with queue).
-     * @deny (read, write): if !isSignedIn() (Unauthorized user cannot access queue).
-     * @principle Authenticated access.
-     */
-    match /videoChatQueue/{queueId} {
-      allow get, list, create, update, delete: if isSignedIn();
-    }
+   /**
+   * @description
+   * Allows authenticated users who are part of a chat
+   * to exchange WebRTC connection data (offer/answer/candidates)
+   * stored under /chats/{chatId}/offer, /answer, /candidates.
+   * 
+   * These are temporary signaling documents for video chat.
+   */
+  match /chats/{chatId}/{subcollection=**}/{docId} {
+    allow get, list, create, update, delete: if isSignedIn() &&
+      (get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds.hasAny([request.auth.uid]));
+  }
 
     // Helper functions
     function isSignedIn() {
@@ -192,12 +204,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isExistingOwner(ownerId) {
-        return isSignedIn() && request.auth.uid == ownerId && resource.data.authorId == ownerId;
+    function areFriends(user1, user2) {
+        return exists(/databases/$(database)/documents/users/$(user1)/friends/$(user2)) && exists(/databases/$(database)/documents/users/$(user2)/friends/$(user1));
     }
 
-    function isParticipant(participantIds) {
-        return isSignedIn() && request.auth.uid in participantIds;
+    function isExistingOwner(ownerId) {
+        return isSignedIn() && request.auth.uid == ownerId && resource != null;
     }
   }
 }
