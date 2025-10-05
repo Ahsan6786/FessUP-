@@ -25,7 +25,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isLoading }) => {
       <h1 className="mt-6 text-5xl font-bold tracking-tighter text-primary animate-fade-in-up">
         FessUP!
       </h1>
-      <p className="mt-2 text-lg text-muted-foreground animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+      <p 
+        className="mt-4 text-2xl font-semibold bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 text-gradient animate-fade-in-up" 
+        style={{ animationDelay: '200ms' }}
+      >
         Don't stress, just fess!
       </p>
     </div>
