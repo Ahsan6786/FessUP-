@@ -35,6 +35,7 @@ export default function AppSidebar() {
   const [collegeName, setCollegeName] = useState<string | null>(null);
   const [collegeLogo, setCollegeLogo] = useState<string | null>(null);
   const [userTokens, setUserTokens] = useState<number | null>(null);
+  const [photoURL, setPhotoURL] = useState<string | null>(null);
 
   useEffect(() => {
     if (isUserLoading || !user || !firestore) {
@@ -45,6 +46,7 @@ export default function AppSidebar() {
         setCollegeLogo(null);
         setCollegeId(null);
         setUserTokens(null);
+        setPhotoURL(null);
       }
       return;
     }
@@ -58,6 +60,7 @@ export default function AppSidebar() {
         setUserInitial(anonId ? anonId.charAt(0).toUpperCase() : 'U');
         setCollegeId(userData.collegeId);
         setUserTokens(userData.tokens);
+        setPhotoURL(userData.photoURL || null);
         const userCollege = colleges.find(c => c.id === userData.collegeId);
         setCollegeName(userCollege ? userCollege.name : null);
         setCollegeLogo(userCollege ? userCollege.logo : null);
@@ -90,6 +93,7 @@ export default function AppSidebar() {
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10">
+            <AvatarImage src={photoURL || undefined} alt={anonymousId || 'User avatar'} />
             <AvatarFallback>{userInitial}</AvatarFallback>
           </Avatar>
           <div className="flex flex-col">
@@ -164,5 +168,3 @@ export default function AppSidebar() {
     </Sidebar>
   );
 }
-
-    

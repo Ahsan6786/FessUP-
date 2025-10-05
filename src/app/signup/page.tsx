@@ -68,6 +68,7 @@ export default function SignupPage() {
       // Generate anonymous ID & referral code
       const anonymousId = `Mystry${Math.floor(Math.random() * 9999999) + 1}`;
       const referralCode = generateReferralCode();
+      const photoURL = `https://picsum.photos/seed/${Math.random()}/200/200`;
 
       // Create a user document in Firestore with token data
       await setDoc(doc(firestore, 'users', user.uid), {
@@ -81,6 +82,7 @@ export default function SignupPage() {
           referralCode: referralCode,
           referredBy: null,
           hasClaimedInitialReward: true,
+          photoURL: photoURL,
       });
 
       toast({ title: 'Account created successfully! 30 tokens awarded.' });
