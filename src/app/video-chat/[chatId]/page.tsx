@@ -167,13 +167,17 @@ export default function VideoChatPage() {
         const createOffer = async () => {
             pc.onicecandidate = async (event) => {
                 if (event.candidate) {
-                    await addDoc(candidatesCollection, { ...event.candidate.toJSON(), from: user.uid });
+                    addDoc(candidatesCollection, { ...event.candidate.toJSON(), from: user.uid }).catch(e => {
+                        errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'create', path: `chats/${chatId}/candidates`, requestResourceData: event.candidate.toJSON() }));
+                    });
                 }
             };
 
             const offerDescription = await pc.createOffer();
             await pc.setLocalDescription(offerDescription);
-            await addDoc(offerCollection, { sdp: offerDescription.sdp, type: offerDescription.type });
+            addDoc(offerCollection, { sdp: offerDescription.sdp, type: offerDescription.type }).catch(e => {
+                errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'create', path: `chats/${chatId}/offer`, requestResourceData: { sdp: offerDescription.sdp, type: offerDescription.type } }));
+            });
 
             // Listen for the answer
             onSnapshot(query(answerCollection), (snapshot) => {
@@ -200,13 +204,17 @@ export default function VideoChatPage() {
             
             pc.onicecandidate = async (event) => {
                 if (event.candidate) {
-                    await addDoc(candidatesCollection, { ...event.candidate.toJSON(), from: user.uid });
+                    addDoc(candidatesCollection, { ...event.candidate.toJSON(), from: user.uid }).catch(e => {
+                        errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'create', path: `chats/${chatId}/candidates`, requestResourceData: event.candidate.toJSON() }));
+                    });
                 }
             };
             
             const answerDescription = await pc.createAnswer();
             await pc.setLocalDescription(answerDescription);
-            await addDoc(answerCollection, { sdp: answerDescription.sdp, type: answerDescription.type });
+            addDoc(answerCollection, { sdp: answerDescription.sdp, type: answerDescription.type }).catch(e => {
+                errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'create', path: `chats/${chatId}/answer`, requestResourceData: { sdp: answerDescription.sdp, type: answerDescription.type } }));
+            });
 
             // Listen for remote ICE candidates
             onSnapshot(query(candidatesCollection), (snapshot) => {
@@ -225,6 +233,8 @@ export default function VideoChatPage() {
             } else {
                 createAnswer(offerSnapshot.docs[0]); // Becomes the callee
             }
+        }).catch(e => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'list', path: `chats/${chatId}/offer` }));
         });
     };
 
@@ -312,5 +322,3 @@ export default function VideoChatPage() {
     </div>
   );
 }
-
-    
