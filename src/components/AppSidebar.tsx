@@ -134,14 +134,6 @@ export default function AppSidebar() {
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
-           <SidebarMenuItem>
-            <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
-              <Link href="/random-chat">
-                <Video />
-                <span>Random Chat</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
               <Link href="/my-confessions">
