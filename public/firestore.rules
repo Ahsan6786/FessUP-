@@ -1,67 +1,61 @@
 /**
- * @description This ruleset enforces a user-ownership model for user-specific data,
- *              allows public read access to colleges and confessions, and restricts
- *              creation, updates, and deletion to authorized users. It also
- *              implements special logic for handling likes and view counts.
- * @dataStructure
- *              - /colleges/{collegeId}: Stores public college information.
- *              - /categories/{categoryId}: Stores public confession categories.
- *              - /colleges/{collegeId}/confessions/{confessionId}: Stores public confessions for each college.
- *              - /users/{userId}: Stores private user information.
- *              - /users/{userId}/bookmarks/{bookmarkId}: Stores user-specific bookmarks.
- *              - /users/{userId}/likes/{likeId}: Stores user-specific likes.
- *              - /users/{userId}/views/{confessionId}: Stores user-specific views.
- * @keySecurityDecisions
- *              - Users can only access their own data under /users/{userId}.
- *              - Listing of users is disallowed.
- *              - Colleges, Categories, and Confessions are publicly readable, but writes are restricted.
- *              - Likes and view counts are handled with special logic to ensure data integrity.
- * @denormalizationForAuthorization
- *              - Confessions have an `authorId` field to enforce ownership.
+ * @file Firestore Security Rules
+ * @core_philosophy This ruleset enforces a strict user-ownership model for personal data while allowing public read access to confessions and college/category information.
+ * @data_structure
+ *  - /colleges/{collegeId}: Stores public college data.
+ *  - /categories/{categoryId}: Stores public confession categories.
+ *  - /colleges/{collegeId}/confessions/{confessionId}: Stores public confessions for each college.
+ *  - /users/{userId}: Stores private user data.
+ *  - /users/{userId}/bookmarks/{bookmarkId}: Stores private bookmarks for each user.
+ *  - /users/{userId}/likes/{likeId}: Stores private likes for each user.
+ *  - /users/{userId}/views/{viewId}: Stores private views for each user.
+ * @key_security_decisions
+ *  - Users can only read, update, and delete their own data under /users/{userId}.
+ *  - Confessions are publicly readable, but only the author can modify or delete them.
+ *  - Listing of users is disallowed.
+ * @denormalization_for_authorization
+ *  - Confessions store the authorId to enable ownership checks for updates and deletes.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows public read access to college information. Writes are disallowed.
+     * @description Allows anyone to read college information. No write access.
      * @path /colleges/{collegeId}
-     * @allow (get, list) Public access to read college data.
-     * @deny (create, update, delete) No one can create, update, or delete colleges.
-     * @principle Public read, restricted write.
+     * @allow (get, list)
+     * @deny (create, update, delete)
+     * @principle Public read access for colleges; no write access.
      */
     match /colleges/{collegeId} {
       allow get, list: if true;
       allow create, update, delete: if false;
 
-      /**
-       * @description Allows public read access to confessions. Creation is limited to signed-in users.
-       *              Updates are allowed for owners, liking/unliking, or incrementing view count.
-       *              Deletion is limited to owners.
-       * @path /colleges/{collegeId}/confessions/{confessionId}
-       * @allow (get, list) Public access to read confessions.
-       * @allow (create) Signed-in user creating a confession with their own authorId.
-       * @allow (update) Owner updating the confession, a user liking/unliking, or incrementing the view count.
-       * @allow (delete) Owner deleting the confession.
-       * @deny (create) Signed-in user creating a confession with a different authorId.
-       * @deny (update) Non-owner attempting to update the confession (excluding likes/views).
-       * @deny (delete) Non-owner attempting to delete the confession.
-       * @principle Public read, owner-only write with exceptions for likes and view counts.
-       */
-      match /confessions/{confessionId} {
-        allow get, list: if true;
-        allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-        allow update: if isExistingOwner(resource.data.authorId) || isLikingOrUnliking(request.auth.uid, confessionId) || isIncrementingViewCount();
-        allow delete: if isExistingOwner(resource.data.authorId);
-      }
+        /**
+         * @description Allows anyone to read confessions, but only the author can create, update, or delete them.
+         * @path /colleges/{collegeId}/confessions/{confessionId}
+         * @allow (get, list)
+         * @allow (create) User with auth.uid can create a confession if request.resource.data.authorId == auth.uid.
+         * @allow (update) User with auth.uid can update confession if they are the author of the confession or if they are liking/unliking it.
+         * @allow (delete) User with auth.uid can delete confession if they are the author of the confession.
+         * @deny (create) User without auth cannot create a confession.
+         * @deny (update, delete) User without auth cannot update or delete a confession.
+         * @principle Public read access to confessions; owner-only writes.
+         */
+        match /confessions/{confessionId} {
+            allow get, list: if true;
+            allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
+            allow update: if isExistingOwner(resource.data.authorId) || isLikingOrUnliking(request.auth.uid, confessionId) || isIncrementingViewCount();
+            allow delete: if isExistingOwner(resource.data.authorId);
+        }
     }
 
     /**
-     * @description Allows public read access to categories. Writes are disallowed.
+     * @description Allows anyone to read categories. No write access.
      * @path /categories/{categoryId}
-     * @allow (get, list) Public access to read category data.
-     * @deny (create, update, delete) No one can create, update, or delete categories.
-     * @principle Public read, restricted write.
+     * @allow (get, list)
+     * @deny (create, update, delete)
+     * @principle Public read access for categories; no write access.
      */
     match /categories/{categoryId} {
       allow get, list: if true;
@@ -69,87 +63,84 @@ service cloud.firestore {
     }
 
     /**
-     * @description Enforces ownership for user-specific data. Only the user can read, create, update, or delete their own data.
+     * @description Allows a user to read, create, update, and delete their own user document.
      * @path /users/{userId}
-     * @allow (get, list) Owner reading their own user data.
-     * @allow (create) Owner creating their own user data.
-     * @allow (update, delete) Owner updating or deleting their own user data.
-     * @deny (get, list) Non-owner attempting to read user data.
-     * @deny (create) Non-owner attempting to create user data.
-     * @deny (update, delete) Non-owner attempting to update or delete user data.
-     * @principle Enforces document ownership for all operations.
+     * @allow (get, create, update, delete, list) User with auth.uid can access data at /users/{userId} if auth.uid == userId.
+     * @deny (get, create, update, delete, list) User with auth.uid cannot access data at /users/{otherUserId}.
+     * @principle Enforces user-ownership for user documents.
      */
     match /users/{userId} {
       allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update, delete: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.uid == userId;
+      allow update: if isOwner(userId) && request.resource.data.uid == resource.data.uid;
+      allow delete: if isExistingOwner(userId);
 
-      /**
-       * @description Enforces ownership for bookmarks. Only the owner can read or write their own bookmarks.
-       * @path /users/{userId}/bookmarks/{bookmarkId}
-       * @allow (read, write) Owner reading or writing their own bookmarks.
-       * @deny (read, write) Non-owner attempting to read or write bookmarks.
-       * @principle Enforces document ownership for all operations.
-       */
-      match /bookmarks/{bookmarkId} {
-        allow read, write: if isOwner(userId);
-      }
+        /**
+         * @description Allows a user to read and write their own bookmarks.
+         * @path /users/{userId}/bookmarks/{bookmarkId}
+         * @allow (read, write) User with auth.uid can access data at /users/{userId}/bookmarks/{bookmarkId} if auth.uid == userId.
+         * @deny (read, write) User with auth.uid cannot access data at /users/{otherUserId}/bookmarks/{bookmarkId}.
+         * @principle Enforces user-ownership for bookmarks.
+         */
+        match /bookmarks/{bookmarkId} {
+          allow get, list, create, update, delete: if isOwner(userId);
+        }
 
-      /**
-       * @description Enforces ownership for likes. Only the owner can read or write their own likes.
-       * @path /users/{userId}/likes/{likeId}
-       * @allow (read, write) Owner reading or writing their own likes.
-       * @deny (read, write) Non-owner attempting to read or write likes.
-       * @principle Enforces document ownership for all operations.
-       */
-      match /likes/{likeId} {
-        allow read, write: if isOwner(userId);
-      }
+         /**
+          * @description Allows a user to read and write their own likes.
+          * @path /users/{userId}/likes/{likeId}
+          * @allow (read, write) User with auth.uid can access data at /users/{userId}/likes/{likeId} if auth.uid == userId.
+          * @deny (read, write) User with auth.uid cannot access data at /users/{otherUserId}/likes/{likeId}.
+          * @principle Enforces user-ownership for likes.
+          */
+        match /likes/{likeId} {
+          allow get, list, create, update, delete: if isOwner(userId);
+        }
 
-      /**
-       * @description Enforces ownership for views. Only the owner can create their own views.
-       * @path /users/{userId}/views/{confessionId}
-       * @allow (create) Owner creating their own views.
-       * @deny (read, update, delete) No one can read, update, or delete views.
-       * @principle Enforces document ownership for creation, restricts other operations.
-       */
-      match /views/{confessionId} {
-        allow create: if isOwner(userId);
-        allow read, update, delete: if false;
-      }
+        /**
+         * @description Allows a user to create their own views, but not read, update, or delete them.
+         * @path /users/{userId}/views/{viewId}
+         * @allow (create) User with auth.uid can create a view if auth.uid == userId.
+         * @deny (read, update, delete) User cannot read, update or delete views.
+         * @principle Enforces user-ownership for creating views; disallows reading, updating, and deleting.
+         */
+        match /views/{viewId} {
+          allow create: if isOwner(userId);
+          allow get, list, update, delete: if false;
+        }
     }
 
     /**
-     * @description Checks if the user is signed in.
-     * @returns {boolean} True if the user is signed in, false otherwise.
+     * @description Checks if a user is signed in.
+     * @return {bool} True if the user is signed in, false otherwise.
      */
     function isSignedIn() {
       return request.auth != null;
     }
 
     /**
-     * @description Checks if the user is the owner of the document based on the userId.
-     * @param {string} userId The user ID to compare against the request's auth UID.
-     * @returns {boolean} True if the user is signed in and the UID matches the userId, false otherwise.
+     * @description Checks if the authenticated user is the owner of the resource.
+     * @param {string} userId The user ID to compare against the authenticated user's ID.
+     * @return {bool} True if the user is the owner, false otherwise.
      */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
     /**
-     * @description Checks if the user is the owner of the document based on the ownerId and if the document exists.
-     * @param {string} ownerId The owner ID to compare against the request's auth UID.
-     * @returns {boolean} True if the user is signed in, the UID matches the ownerId, and the document exists, false otherwise.
+     * @description Checks if the authenticated user is the owner of the resource and the resource exists.
+     * @param {string} ownerId The owner ID to compare against the authenticated user's ID.
+     * @return {bool} True if the user is the owner and the resource exists, false otherwise.
      */
     function isExistingOwner(ownerId) {
-      return isSignedIn() && request.auth.uid == ownerId && resource != null;
+        return isSignedIn() && request.auth.uid == ownerId && resource != null;
     }
     
     /**
      * @description Checks if the user is liking or unliking a confession.
-     * @param {string} userId The user ID attempting to like or unlike the confession.
-     * @param {string} confessionId The ID of the confession being liked or unliked.
-     * @returns {boolean} True if the user is liking or unliking the confession, false otherwise.
+     * @param {string} userId The user's ID.
+     * @param {string} confessionId The confession's ID.
+     * @return {bool} True if the user is liking or unliking a confession, false otherwise.
      */
     function isLikingOrUnliking(userId, confessionId) {
       let isLiking = existsAfter(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId));
@@ -160,11 +151,11 @@ service cloud.firestore {
     }
 
     /**
-     * @description Checks if the request is incrementing the view count.
-     * @returns {boolean} True if the request is incrementing the view count, false otherwise.
+     * @description Checks if the view count is being incremented by one.
+     * @return {bool} True if the view count is being incremented by one, false otherwise.
      */
     function isIncrementingViewCount() {
-      return request.resource.data.viewCount == resource.data.viewCount + 1 && request.resource.data.keys().hasAll(['viewCount']);
+        return request.resource.data.viewCount == resource.data.viewCount + 1 && request.resource.data.keys().hasAll(['viewCount']);
     }
   }
 }

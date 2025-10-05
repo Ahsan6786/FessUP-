@@ -184,45 +184,44 @@ export default function CollegeConfessionsPage() {
             if (newConfessionsToView.length === 0) return;
     
             try {
-                // Fetch all existing view documents for the current user
                 const viewedSnapshot = await getDocs(viewsRef);
                 const alreadyViewedIds = new Set(viewedSnapshot.docs.map(d => d.id));
-    
-                const batch = writeBatch(firestore);
                 const confessionsToUpdate: string[] = [];
-    
-                newConfessionsToView.forEach(confession => {
-                    // Check if the confession has not been viewed yet by this user
+
+                for (const confession of newConfessionsToView) {
                     if (!alreadyViewedIds.has(confession.id)) {
-                        // Increment view count on confession
                         const confessionRef = doc(firestore, 'colleges', collegeId, 'confessions', confession.id);
-                        batch.update(confessionRef, { viewCount: increment(1) });
-    
-                        // Add a document to user's viewed subcollection
+                        
+                        // Perform writes separately, not in a batch
+                        updateDoc(confessionRef, { viewCount: increment(1) })
+                            .catch(error => {
+                                console.error(`Failed to increment view count for ${confession.id}:`, error);
+                                // Optionally emit a non-critical error
+                            });
+
                         const viewDocRef = doc(viewsRef, confession.id);
-                        batch.set(viewDocRef, { viewedAt: serverTimestamp() });
-    
+                        setDoc(viewDocRef, { viewedAt: serverTimestamp() })
+                            .catch(error => {
+                                console.error(`Failed to create view record for ${confession.id}:`, error);
+                                // Optionally emit a non-critical error
+                            });
+
                         confessionsToUpdate.push(confession.id);
                     }
-                });
-    
-                if (confessionsToUpdate.length > 0) {
-                    await batch.commit();
-                    setProcessedViews(prev => new Set([...prev, ...confessionsToUpdate]));
-                } else {
-                    // If no new views to commit, still mark them as processed for the session
-                    setProcessedViews(prev => new Set([...prev, ...newConfessionsToView.map(c => c.id)]));
                 }
+                
+                // Mark as processed for this session regardless of success/failure to prevent loops
+                setProcessedViews(prev => new Set([...prev, ...newConfessionsToView.map(c => c.id)]));
     
             } catch (error) {
-                console.error("Error updating view counts:", error);
-                // Non-critical error, so we don't show a toast.
-                // We also add to processedViews to prevent retrying on a loop for permission errors.
+                console.error("Error checking for existing views:", error);
+                // Mark as processed to avoid retrying on a loop for permission errors on the read.
                 setProcessedViews(prev => new Set([...prev, ...newConfessionsToView.map(c => c.id)]));
             }
         };
     
-        processConfessionViews();
+        const timer = setTimeout(processConfessionViews, 1000); // Small delay
+        return () => clearTimeout(timer);
     
       }, [confessions, user, firestore, collegeId, processedViews]);
 
