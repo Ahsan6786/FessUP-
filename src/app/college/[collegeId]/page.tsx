@@ -313,8 +313,18 @@ export default function CollegeConfessionsPage() {
       toast({ title: 'Please log in', description: 'You need to be logged in to like a confession.', variant: 'destructive' });
       return;
     }
+
     const likeRef = doc(firestore, 'users', user.uid, 'likes', confessionId);
     const confessionRef = doc(firestore, 'colleges', collegeId, 'confessions', confessionId);
+    const isLiked = userLikes.includes(confessionId);
+
+    // Optimistic UI update
+    setUserLikes(prev => isLiked ? prev.filter(id => id !== confessionId) : [...prev, confessionId]);
+    setConfessions(prev => prev.map(c => 
+        c.id === confessionId 
+            ? { ...c, likeCount: (c.likeCount || 0) + (isLiked ? -1 : 1) } 
+            : c
+    ));
 
     try {
         await runTransaction(firestore, async (transaction) => {
@@ -325,21 +335,32 @@ export default function CollegeConfessionsPage() {
                 throw "Confession does not exist!";
             }
 
-            const newLikeCount = (confessionSnap.data().likeCount || 0) + (likeSnap.exists() ? -1 : 1);
-
+            // Server-side like count logic
             if (likeSnap.exists()) {
+                 if (!isLiked) return; // Already unliked locally, something is off
                 transaction.delete(likeRef);
+                transaction.update(confessionRef, { likeCount: increment(-1) });
             } else {
+                if (isLiked) return; // Already liked locally, something is off
                 transaction.set(likeRef, { confessionId, collegeId, createdAt: serverTimestamp() });
+                transaction.update(confessionRef, { likeCount: increment(1) });
             }
-             transaction.update(confessionRef, { likeCount: newLikeCount });
         });
     } catch (error) {
+        // Revert optimistic UI update on error
+        setUserLikes(prev => isLiked ? [...prev, confessionId] : prev.filter(id => id !== confessionId));
+        setConfessions(prev => prev.map(c => 
+            c.id === confessionId 
+                ? { ...c, likeCount: (c.likeCount || 0) + (isLiked ? 1 : -1) } 
+                : c
+        ));
+
         const contextualError = new FirestorePermissionError({
             operation: 'write',
             path: `users/${user.uid}/likes/${confessionId}`,
         });
         errorEmitter.emit('permission-error', contextualError);
+        toast({ title: 'Error', description: 'Could not update like.', variant: 'destructive' });
     }
   };
 
