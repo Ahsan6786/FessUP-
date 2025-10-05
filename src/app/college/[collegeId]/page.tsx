@@ -295,6 +295,7 @@ export default function CollegeConfessionsPage() {
       setSelectedCategory('');
       setIsFormOpen(false);
       toast({ title: 'Published!', description: 'Your confession is now live! 5 tokens were used.' });
+      new Audio('/duck.mp3').play();
       
     } catch(error) {
         const contextualError = new FirestorePermissionError({
