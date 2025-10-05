@@ -196,14 +196,16 @@ export default function CollegeConfessionsPage() {
                         updateDoc(confessionRef, { viewCount: increment(1) })
                             .catch(error => {
                                 console.error(`Failed to increment view count for ${confession.id}:`, error);
-                                // Optionally emit a non-critical error
+                                const permissionError = new FirestorePermissionError({ operation: 'update', path: confessionRef.path, requestResourceData: { viewCount: 'increment(1)' } });
+                                errorEmitter.emit('permission-error', permissionError);
                             });
 
                         const viewDocRef = doc(viewsRef, confession.id);
                         setDoc(viewDocRef, { viewedAt: serverTimestamp() })
                             .catch(error => {
                                 console.error(`Failed to create view record for ${confession.id}:`, error);
-                                // Optionally emit a non-critical error
+                                const permissionError = new FirestorePermissionError({ operation: 'create', path: viewDocRef.path, requestResourceData: { viewedAt: 'serverTimestamp' } });
+                                errorEmitter.emit('permission-error', permissionError);
                             });
 
                         confessionsToUpdate.push(confession.id);
@@ -215,6 +217,8 @@ export default function CollegeConfessionsPage() {
     
             } catch (error) {
                 console.error("Error checking for existing views:", error);
+                const permissionError = new FirestorePermissionError({ operation: 'list', path: `users/${user.uid}/views` });
+                errorEmitter.emit('permission-error', permissionError);
                 // Mark as processed to avoid retrying on a loop for permission errors on the read.
                 setProcessedViews(prev => new Set([...prev, ...newConfessionsToView.map(c => c.id)]));
             }
@@ -610,5 +614,3 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
-
-    
