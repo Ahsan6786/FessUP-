@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { createContext, useContext, useState, useMemo } from 'react';
+import React, { createContext, useContext, useState, useMemo, useEffect } from 'react';
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
@@ -13,12 +13,13 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { EyeOff, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useRouter, usePathname } from 'next/navigation';
 import Image from 'next/image';
 import { colleges } from '@/lib/colleges';
 import { Input } from '@/components/ui/input';
+import { SplashScreen } from '@/components/SplashScreen';
 
 interface CollegeSelectionContextType {
   isOpen: boolean;
@@ -42,8 +43,24 @@ export default function RootLayout({
 }>) {
   const [isCollegeSelectionOpen, setIsCollegeSelectionOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [isSplashLoading, setIsSplashLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
+
+  useEffect(() => {
+    // Only show splash screen on the very first load of the landing page
+    const hasSeenSplash = sessionStorage.getItem('hasSeenSplash');
+    if (pathname === '/' && !hasSeenSplash) {
+      setIsSplashLoading(true);
+      const timer = setTimeout(() => {
+        setIsSplashLoading(false);
+        sessionStorage.setItem('hasSeenSplash', 'true');
+      }, 2000); // Splash screen duration
+      return () => clearTimeout(timer);
+    } else {
+      setIsSplashLoading(false);
+    }
+  }, [pathname]);
 
   const handleCollegeSelect = (collegeId: string) => {
     localStorage.setItem('selectedCollege', collegeId);
@@ -81,16 +98,19 @@ export default function RootLayout({
           <FirebaseClientProvider>
             <CollegeSelectionContext.Provider value={{ isOpen: isCollegeSelectionOpen, setIsOpen: setIsCollegeSelectionOpen }}>
               <SidebarProvider>
-                {showAppLayout ? (
-                  <>
-                    <AppSidebar />
-                    <div className="flex flex-col w-full">
-                        <Header />
-                        <main>{children}</main>
-                    </div>
-                  </>
-                ) : (
-                  <>{children}</>
+                <SplashScreen isLoading={isSplashLoading} />
+                {!isSplashLoading && (
+                  showAppLayout ? (
+                    <>
+                      <AppSidebar />
+                      <div className="flex flex-col w-full">
+                          <Header />
+                          <main>{children}</main>
+                      </div>
+                    </>
+                  ) : (
+                    <>{children}</>
+                  )
                 )}
               </SidebarProvider>
               <Toaster />
