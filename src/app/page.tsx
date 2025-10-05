@@ -234,9 +234,9 @@ export default function LandingPage() {
             <div className="container mx-auto px-4 text-center text-foreground/60">
                 <p>Made with 🔥 by college kids who had too many secrets.</p>
                 <div className="flex justify-center gap-4 mt-4">
-                    <a href="#" className="hover:text-primary">About</a>
-                    <a href="#" className="hover:text-primary">Privacy</a>
-                    <a href="#" className="hover:text-primary">Terms</a>
+                    <Link href="/" className="hover:text-primary">About</Link>
+                    <Link href="/privacy" className="hover:text-primary">Privacy</Link>
+                    <Link href="/terms" className="hover:text-primary">Terms</Link>
                 </div>
             </div>
         </footer>
