@@ -60,19 +60,6 @@
       },
       "required": ["id", "name"]
     },
-    "Comment": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "title": "Comment",
-        "type": "object",
-        "description": "A comment on a confession.",
-        "properties": {
-            "id": { "type": "string" },
-            "text": { "type": "string" },
-            "createdAt": { "type": "string", "format": "date-time" },
-            "authorId": { "type": "string" }
-        },
-        "required": ["id", "text", "createdAt", "authorId"]
-    },
     "Bookmark": {
         "$schema": "http://json-schema.orgdraft-07/schema#",
         "title": "Bookmark",
@@ -97,66 +84,13 @@
             "createdAt": { "type": "string", "format": "date-time" }
         },
         "required": ["confessionId", "collegeId", "createdAt"]
-    },
-    "Chat": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Chat",
-      "type": "object",
-      "description": "A private, anonymous conversation between two users.",
-      "properties": {
-        "participantIds": {
-          "type": "array",
-          "items": { "type": "string" },
-          "description": "Array containing the UIDs of the two participants."
-        },
-        "lastMessage": { "type": "string", "description": "The text of the last message sent." },
-        "lastMessageAt": { "type": "string", "format": "date-time", "description": "Timestamp of the last message." }
-      },
-      "required": ["participantIds", "lastMessageAt"]
-    },
-    "ChatMessage": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "ChatMessage",
-      "type": "object",
-      "description": "A single message within a chat.",
-      "properties": {
-        "text": { "type": "string" },
-        "senderId": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["text", "senderId", "createdAt"]
-    },
-    "FriendRequest": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "title": "FriendRequest",
-        "type": "object",
-        "description": "Represents a friend request sent from one user to another.",
-        "properties": {
-            "from": { "type": "string" },
-            "to": { "type": "string" },
-            "fromAnonymousId": { "type": "string" },
-            "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
-            "createdAt": { "type": "string", "format": "date-time" }
-        },
-        "required": ["from", "to", "status", "createdAt", "fromAnonymousId"]
-    },
-    "Friend": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "title": "Friend",
-        "type": "object",
-        "description": "Represents a friend relationship.",
-        "properties": {
-            "uid": { "type": "string" },
-            "friendedAt": { "type": "string", "format": "date-time" }
-        },
-        "required": ["uid", "friendedAt"]
     }
   },
   "auth": {
     "providers": ["password", "anonymous"]
   },
   "firestore": {
-    "rules": "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n\n    match /colleges/{collegeId} {\n      allow get, list: if true;\n      allow create, update, delete: if false;\n\n        match /confessions/{confessionId} {\n            allow get, list: if true;\n            allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;\n            allow update: if isExistingOwner(resource.data.authorId) || isLikingOrUnliking(request.auth.uid, confessionId) || isIncrementingCommentCount();\n            allow delete: if isExistingOwner(resource.data.authorId);\n\n            match /comments/{commentId} {\n                allow get, list: if true;\n                allow create: if isSignedIn();\n                allow update, delete: if isExistingOwner(resource.data.authorId);\n            }\n        }\n    }\n\n    match /categories/{categoryId} {\n      allow get, list: if true;\n      allow create, update, delete: if false;\n    }\n\n    match /users/{userId} {\n      allow get, list: if isOwner(userId);\n      allow create: if isOwner(userId);\n      allow update, delete: if isOwner(userId);\n\n        match /bookmarks/{bookmarkId} {\n          allow read, write: if isOwner(userId);\n        }\n\n         match /likes/{likeId} {\n          allow read, write: if isOwner(userId);\n        }\n\n        match /friends/{friendId} {\n            allow read: if isOwner(userId);\n            allow create: if isOwner(userId) && isBeingAcceptedAsFriend(userId, friendId);\n            allow write: if isOwner(userId);\n        }\n\n        match /friendRequests/{requestId} {\n            allow get, list: if isSignedIn() && (isOwner(userId) || request.auth.uid == get(/databases/$(database)/documents/users/$(userId)/friendRequests/$(requestId)).data.to);\n            allow create: if isOwner(userId) || request.auth.uid == request.resource.data.from;\n            allow update: if isAcceptingRequest(userId, requestId);\n            allow delete: if isSender(requestId);\n        }\n    }\n\n    match /chats/{chatId} {\n      allow get, list: if isSignedIn() && request.auth.uid in resource.data.participantIds;\n      allow create: if isSignedIn() && areFriends(request.resource.data.participantIds[0], request.resource.data.participantIds[1]);\n      allow update: if isSignedIn() && request.auth.uid in resource.data.participantIds;\n      allow delete: if isSignedIn() && request.auth.uid in resource.data.participantIds;\n\n        match /messages/{messageId} {\n          allow get, list, create: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds;\n          allow update, delete: if false;\n        }\n\n    }\n\n  match /chats/{chatId}/{subcollection=**}/{docId} {\n    allow get, list, create, update, delete: if isSignedIn() &&\n      (get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds.hasAny([request.auth.uid]));\n  }\n\n    function isSignedIn() {\n      return request.auth != null;\n    }\n\n    function isOwner(userId) {\n      return isSignedIn() && request.auth.uid == userId;\n    }\n\n    function isRecipient(userId, requestId) {\n        let requestDoc = get(/databases/$(database)/documents/users/$(userId)/friendRequests/$(requestId)).data;\n        return isSignedIn() && request.auth.uid == requestDoc.to;\n    }\n     function isSender(requestId) {\n        let senderId = get(/databases/$(database)/documents/users/$(request.auth.uid)/friendRequests/$(requestId)).data.from;\n        return isSignedIn() && request.auth.uid == senderId;\n    }\n\n    function isExistingOwner(ownerId) {\n        return isSignedIn() && request.auth.uid == ownerId && resource != null;\n    }\n\n    function areFriends(user1, user2) {\n        return exists(/databases/$(database)/documents/users/$(user1)/friends/$(user2)) && exists(/databases/$(database)/documents/users/$(user2)/friends/$(user1));\n    }\n    \n    function isAcceptingRequest(userId, requestId) {\n        let requestDoc = get(/databases/$(database)/documents/users/$(userId)/friendRequests/$(requestId));\n        // The user is the recipient of the request and is setting the status to 'accepted'.\n        return isRecipient(userId, requestId) \n            // Also allow the sender to update their copy of the request.\n            || (isOwner(userId) && request.auth.uid == requestDoc.data.from);\n    }\n\n    function isBeingAcceptedAsFriend(userId, friendId) {\n        let requestId = [userId, friendId].sort().join('_');\n        let requestDoc = get(/databases/$(database)/documents/users/$(userId)/friendRequests/$(requestId));\n        // This user is becoming a friend because the other user is accepting the request.\n        return requestDoc.data.to == userId && requestDoc.data.from == friendId;\n    }\n\n\n    function getChatPartner(participantIds) {\n      return participantIds.filter(id => id != request.auth.uid)[0];\n    }\n    \n    function isLikingOrUnliking(userId, confessionId) {\n      let isLiking = existsAfter(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId));\n      let isUnliking = !existsAfter(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId)) && exists(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId));\n      let likeCountDiff = request.resource.data.likeCount - resource.data.likeCount;\n      \n      return (isLiking && likeCountDiff == 1) || (isUnliking && likeCountDiff == -1);\n    }\n\n    function isIncrementingCommentCount() {\n      return request.resource.data.commentCount == resource.data.commentCount + 1;\n    }\n  }\n}\n",
+    "rules": "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n\n    match /colleges/{collegeId} {\n      allow get, list: if true;\n      allow create, update, delete: if false;\n\n        match /confessions/{confessionId} {\n            allow get, list: if true;\n            allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;\n            allow update: if isExistingOwner(resource.data.authorId) || isLikingOrUnliking(request.auth.uid, confessionId);\n            allow delete: if isExistingOwner(resource.data.authorId);\n        }\n    }\n\n    match /categories/{categoryId} {\n      allow get, list: if true;\n      allow create, update, delete: if false;\n    }\n\n    match /users/{userId} {\n      allow get, list: if isOwner(userId);\n      allow create: if isOwner(userId);\n      allow update, delete: if isOwner(userId);\n\n        match /bookmarks/{bookmarkId} {\n          allow read, write: if isOwner(userId);\n        }\n\n         match /likes/{likeId} {\n          allow read, write: if isOwner(userId);\n        }\n    }\n\n    function isSignedIn() {\n      return request.auth != null;\n    }\n\n    function isOwner(userId) {\n      return isSignedIn() && request.auth.uid == userId;\n    }\n\n    function isExistingOwner(ownerId) {\n        return isSignedIn() && request.auth.uid == ownerId && resource != null;\n    }\n    \n    function isLikingOrUnliking(userId, confessionId) {\n      let isLiking = existsAfter(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId));\n      let isUnliking = !existsAfter(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId)) && exists(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId));\n      let likeCountDiff = request.resource.data.likeCount - resource.data.likeCount;\n      \n      return (isLiking && likeCountDiff == 1) || (isUnliking && likeCountDiff == -1);\n    }\n  }\n}\n",
     "structure": [
       {
         "path": "/colleges/{collegeId}",
@@ -182,14 +116,6 @@
           "description": "Stores confessions for a specific college."
         }
       },
-       {
-        "path": "/colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}",
-        "definition": {
-          "entityName": "Comment",
-          "schema": { "$ref": "#/backend/entities/Comment" },
-          "description": "Stores comments for a specific confession."
-        }
-      },
       {
         "path": "/users/{userId}",
         "definition": {
@@ -212,38 +138,6 @@
             "entityName": "Like",
             "schema": { "$ref": "#/backend/entities/Like" },
             "description": "Tracks which confessions a user has liked."
-        }
-      },
-       {
-        "path": "/users/{userId}/friends/{friendId}",
-        "definition": {
-          "entityName": "Friend",
-          "schema": { "$ref": "#/backend/entities/Friend" },
-          "description": "Stores a user's friends."
-        }
-      },
-      {
-        "path": "/users/{userId}/friendRequests/{requestId}",
-        "definition": {
-          "entityName": "FriendRequest",
-          "schema": { "$ref": "#/backend/entities/FriendRequest" },
-          "description": "Stores friend requests for a user."
-        }
-      },
-      {
-        "path": "/chats/{chatId}",
-        "definition": {
-            "entityName": "Chat",
-            "schema": { "$ref": "#/backend/entities/Chat" },
-            "description": "Stores metadata for a private, anonymous conversation."
-        }
-      },
-      {
-        "path": "/chats/{chatId}/messages/{messageId}",
-        "definition": {
-            "entityName": "ChatMessage",
-            "schema": { "$ref": "#/backend/entities/ChatMessage" },
-            "description": "Stores the messages for a specific chat."
         }
       }
     ]

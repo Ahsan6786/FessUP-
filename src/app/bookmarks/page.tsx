@@ -12,19 +12,15 @@ import {
   Timestamp,
   deleteDoc,
   writeBatch,
-  increment,
-  serverTimestamp,
-  addDoc,
 } from 'firebase/firestore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDistanceToNow } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Heart, MessageCircle, Bookmark as BookmarkIcon, Trash2, ArrowLeft } from 'lucide-react';
+import { Bookmark as BookmarkIcon, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { CommentSheet } from '@/components/CommentSheet';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -66,7 +62,6 @@ export default function BookmarksPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
   const router = useRouter();
-  const [selectedConfessionForComments, setSelectedConfessionForComments] = useState<Confession | null>(null);
 
 
   useEffect(() => {
@@ -234,18 +229,8 @@ export default function BookmarksPage() {
           </div>
         )}
       </div>
-       {selectedConfessionForComments && (
-        <CommentSheet
-          confession={selectedConfessionForComments}
-          collegeId={selectedConfessionForComments.collegeId}
-          open={!!selectedConfessionForComments}
-          onOpenChange={(isOpen) => {
-            if (!isOpen) {
-              setSelectedConfessionForComments(null);
-            }
-          }}
-        />
-      )}
     </div>
   );
 }
+
+    

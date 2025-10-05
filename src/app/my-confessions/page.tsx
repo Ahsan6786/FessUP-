@@ -21,7 +21,6 @@ import { Button } from '@/components/ui/button';
 import { Heart, MessageCircle, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { CommentSheet } from '@/components/CommentSheet';
 
 interface Confession {
   id: string;
@@ -48,7 +47,6 @@ export default function MyConfessionsPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
   const router = useRouter();
-  const [selectedConfessionForComments, setSelectedConfessionForComments] = useState<Confession | null>(null);
 
   useEffect(() => {
     if (isUserLoading) return;
@@ -205,18 +203,8 @@ export default function MyConfessionsPage() {
           </div>
         )}
       </div>
-       {selectedConfessionForComments && (
-        <CommentSheet
-          confession={selectedConfessionForComments}
-          collegeId={selectedConfessionForComments.collegeId}
-          open={!!selectedConfessionForComments}
-          onOpenChange={(isOpen) => {
-            if (!isOpen) {
-              setSelectedConfessionForComments(null);
-            }
-          }}
-        />
-      )}
     </div>
   );
 }
+
+    
