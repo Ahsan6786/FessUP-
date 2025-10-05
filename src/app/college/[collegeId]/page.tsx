@@ -323,6 +323,10 @@ export default function CollegeConfessionsPage() {
             ? { ...c, likeCount: (c.likeCount || 0) + (isLiked ? -1 : 1) } 
             : c
     ));
+    
+    if (!isLiked) {
+        new Audio('/like.mp3').play();
+    }
 
     try {
         await runTransaction(firestore, async (transaction) => {
@@ -569,5 +573,7 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
+
+    
 
     
