@@ -16,6 +16,7 @@ import {
   getDoc,
   Timestamp,
   updateDoc,
+  orderBy
 } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -70,15 +71,19 @@ export default function FriendsPage() {
         const friendDataPromises = friendUids.map(uid => getDoc(doc(firestore, 'users', uid)));
         const friendDocs = await Promise.all(friendDataPromises);
 
-        const friendList = friendDocs.map((friendDoc, index) => {
+        const friendList = friendDocs
+          .filter(friendDoc => friendDoc.exists())
+          .map((friendDoc, index) => {
             const friendData = friendDoc.data();
+            const originalDoc = snapshot.docs.find(doc => doc.id === friendDoc.id);
             return {
                 uid: friendDoc.id,
                 name: friendData?.name,
                 anonymousId: friendData?.anonymousId,
-                friendedAt: snapshot.docs[index].data().friendedAt,
+                friendedAt: originalDoc?.data().friendedAt,
             } as Friend;
         });
+
         setFriends(friendList);
         setIsLoading(false);
     });
@@ -182,7 +187,7 @@ export default function FriendsPage() {
                             <div key={friend.uid} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted">
                                 <div className="flex items-center gap-3">
                                     <Avatar>
-                                        <AvatarFallback>{friend.name.charAt(0).toUpperCase()}</AvatarFallback>
+                                        <AvatarFallback>{friend.name?.charAt(0).toUpperCase()}</AvatarFallback>
                                     </Avatar>
                                     <div>
                                         <p className="font-semibold">{`${friend.name}-${friend.anonymousId}`}</p>
@@ -216,7 +221,7 @@ export default function FriendsPage() {
                             <div key={req.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted">
                                 <div className="flex items-center gap-3">
                                      <Avatar>
-                                        <AvatarFallback>{req.fromName.charAt(0).toUpperCase()}</AvatarFallback>
+                                        <AvatarFallback>{req.fromName?.charAt(0).toUpperCase()}</AvatarFallback>
                                     </Avatar>
                                     <div>
                                         <p className="font-semibold">{req.fromName}</p>
