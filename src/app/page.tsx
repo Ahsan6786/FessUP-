@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Flame, Heart, Lock, School, Zap, MessageCircle, Moon, Sun } from 'lucide-react';
+import { Flame, Heart, Lock, School, Zap, MessageCircle, Moon, Sun, Users, Ghost } from 'lucide-react';
 import { useCollegeSelection } from '@/app/layout';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
@@ -152,6 +152,42 @@ export default function LandingPage() {
             </div>
         </section>
 
+        {/* About Section */}
+        <section id="about" className="py-16 sm:py-20 bg-muted/30">
+            <div className="container mx-auto px-4">
+                <div className="grid md:grid-cols-2 gap-12 items-center">
+                    <div className="relative">
+                         <div className="absolute -inset-2 bg-gradient-to-r from-pink-500 to-purple-600 rounded-xl opacity-20 blur-2xl"></div>
+                        <Image src="/logo.png" alt="FessUp! Logo" width={500} height={500} className="relative rounded-2xl" />
+                    </div>
+                    <div>
+                        <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-4">
+                            For Students, <span className="bg-gradient-to-r from-pink-500 to-purple-600 text-gradient">By Students.</span>
+                        </h2>
+                        <p className="text-lg text-foreground/80 mb-6">
+                            College is a wild ride of crushes, late-night study sessions, and unforgettable moments. FessUp! was born from the idea that every student deserves a space to share these experiences without filters or fear. We're a small team of students and recent grads who believe in the power of authentic, anonymous expression.
+                        </p>
+                        <div className="space-y-4">
+                            <div className="flex items-start gap-4">
+                                <div className="p-2 bg-primary/10 text-primary rounded-full"><Users size={24} /></div>
+                                <div>
+                                    <h4 className="font-bold font-heading">A True Community</h4>
+                                    <p className="text-foreground/70">Connect with your campus on a new level. This is your space to laugh, vent, and relate.</p>
+                                </div>
+                            </div>
+                             <div className="flex items-start gap-4">
+                                <div className="p-2 bg-secondary/20 text-secondary rounded-full"><Ghost size={24} /></div>
+                                <div>
+                                    <h4 className="font-bold font-heading">Your Voice, Your Rules</h4>
+                                    <p className="text-foreground/70">Anonymity empowers honesty. Share what's really on your mind, judgment-free.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         {/* How It Works Section */}
         <section id="how_it_works" className="py-16 sm:py-20 bg-muted/50">
             <div className="container mx-auto px-4 text-center">
@@ -243,3 +279,5 @@ export default function LandingPage() {
     </div>
   );
 }
+
+    
