@@ -510,7 +510,7 @@ export default function CollegeConfessionsPage() {
           </div>
         ) : (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="h-auto p-0 bg-transparent gap-2 flex-wrap sm:grid sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 w-full">
+            <TabsList className="h-auto p-0 bg-transparent gap-2 flex flex-wrap sm:grid sm:grid-cols-[repeat(auto-fit,minmax(0,1fr))] w-full">
               <TabsTrigger value="all" className="w-full">All</TabsTrigger>
               {categories.map((category) => (
                 <TabsTrigger key={category.id} value={category.id} className="w-full">
