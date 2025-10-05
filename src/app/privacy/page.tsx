@@ -1,6 +1,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 
 export default function PrivacyPolicyPage() {
   return (
@@ -88,13 +89,4 @@ export default function PrivacyPolicyPage() {
       </main>
     </div>
   );
-}
-
-// Simple button for the header
-function Button({ children, ...props }: React.ComponentProps<typeof Link> & { variant?: 'outline' | 'default' }) {
-  return (
-    <Link {...props} className="inline-block bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 rounded-md text-sm font-medium transition-colors">
-      {children}
-    </Link>
-  )
 }
