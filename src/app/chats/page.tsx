@@ -10,6 +10,8 @@ import {
   orderBy,
   onSnapshot,
   Timestamp,
+  getDoc,
+  doc,
 } from 'firebase/firestore';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -20,13 +22,15 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+
 
 interface Chat {
   id: string;
   participantIds: string[];
+  participantDetails?: Record<string, {name: string, anonymousId: string}>
   lastMessage?: string;
   lastMessageAt?: Timestamp;
-  confessionText: string;
 }
 
 export default function ChatsPage() {
@@ -53,8 +57,25 @@ export default function ChatsPage() {
 
     const unsubscribe = onSnapshot(
       chatsQuery,
-      (snapshot) => {
-        const chatsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Chat));
+      async (snapshot) => {
+        const chatsDataPromises = snapshot.docs.map(async (docSnap) => {
+            const chat = { id: docSnap.id, ...docSnap.data() } as Chat;
+            
+            const participantDetails: Record<string, {name: string, anonymousId: string}> = {};
+            for (const pid of chat.participantIds) {
+                const userDoc = await getDoc(doc(firestore, 'users', pid));
+                if(userDoc.exists()) {
+                    participantDetails[pid] = {
+                        name: userDoc.data().name,
+                        anonymousId: userDoc.data().anonymousId
+                    }
+                }
+            }
+            chat.participantDetails = participantDetails;
+            return chat;
+        });
+
+        const chatsData = await Promise.all(chatsDataPromises);
         setChats(chatsData);
         setIsLoading(false);
       },
@@ -71,6 +92,13 @@ export default function ChatsPage() {
     return () => unsubscribe();
   }, [user, isUserLoading, firestore, router]);
 
+  const getOtherParticipant = (chat: Chat) => {
+      if (!chat || !user || !chat.participantDetails) return null;
+      const otherId = chat.participantIds.find(id => id !== user.uid);
+      if (!otherId) return null;
+      return chat.participantDetails[otherId];
+  }
+
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-8">
@@ -82,27 +110,35 @@ export default function ChatsPage() {
             <Skeleton className="h-24 w-full rounded-lg" />
           </div>
         ) : chats.length > 0 ? (
-          chats.map((chat) => (
-            <Link href={`/chats/${chat.id}`} key={chat.id} className="block">
-                <Card className="hover:bg-muted/50 transition-colors cursor-pointer p-4">
-                    <p className="font-semibold text-sm text-muted-foreground truncate">
-                       Re: "{chat.confessionText}..."
-                    </p>
-                    <p className="text-card-foreground/90 mt-2 truncate">{chat.lastMessage}</p>
-                    <p className="text-xs text-muted-foreground mt-2">
-                        {chat.lastMessageAt
-                        ? formatDistanceToNow(chat.lastMessageAt.toDate(), { addSuffix: true })
-                        : 'No messages yet'}
-                    </p>
-                </Card>
-            </Link>
-          ))
+          chats.map((chat) => {
+            const otherUser = getOtherParticipant(chat);
+            return (
+                <Link href={`/chats/${chat.id}`} key={chat.id} className="block">
+                    <Card className="hover:bg-muted/50 transition-colors cursor-pointer p-4 flex items-center gap-4">
+                        <Avatar className="h-12 w-12">
+                           <AvatarFallback>{otherUser ? otherUser.name.charAt(0).toUpperCase() : '?'}</AvatarFallback>
+                        </Avatar>
+                        <div className='flex-1 truncate'>
+                            <p className="font-semibold text-card-foreground truncate">
+                               {otherUser ? `${otherUser.name}-${otherUser.anonymousId}`: 'Anonymous User'}
+                            </p>
+                            <p className="text-sm text-muted-foreground mt-1 truncate">{chat.lastMessage}</p>
+                        </div>
+                        <p className="text-xs text-muted-foreground self-start">
+                            {chat.lastMessageAt
+                            ? formatDistanceToNow(chat.lastMessageAt.toDate(), { addSuffix: true })
+                            : 'No messages'}
+                        </p>
+                    </Card>
+                </Link>
+            )
+        })
         ) : (
           <div className="text-center py-16 border-2 border-dashed rounded-lg">
             <MessageSquare className="mx-auto h-12 w-12 text-muted-foreground" />
             <h2 className="mt-4 text-xl font-semibold">No Chats Yet</h2>
             <p className="mt-2 text-muted-foreground">
-              Start a conversation from a confession post.
+              Add friends and start a conversation.
             </p>
           </div>
         )}

@@ -13,6 +13,7 @@ import {
   addDoc,
   serverTimestamp,
   updateDoc,
+  getDoc,
 } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -36,8 +37,8 @@ interface ChatMessage {
 
 interface ChatDetails {
     id: string;
-    confessionText: string;
     participantIds: string[];
+    participantDetails?: Record<string, {name: string, anonymousId: string}>
 }
 
 export default function ChatRoomPage() {
@@ -68,7 +69,7 @@ export default function ChatRoomPage() {
     }
 
     const chatDocRef = doc(firestore, 'chats', chatId);
-    const unsubscribeChatDetails = onSnapshot(chatDocRef, (docSnap) => {
+    const unsubscribeChatDetails = onSnapshot(chatDocRef, async (docSnap) => {
         if (docSnap.exists()) {
             const chatData = docSnap.data();
             if (!chatData.participantIds.includes(user.uid)) {
@@ -76,7 +77,19 @@ export default function ChatRoomPage() {
                 router.push('/chats');
                 return;
             }
-            setChatDetails({ id: docSnap.id, ...chatData } as ChatDetails);
+            
+            const participantDetails: Record<string, {name: string, anonymousId: string}> = {};
+            for (const pid of chatData.participantIds) {
+                const userDoc = await getDoc(doc(firestore, 'users', pid));
+                if(userDoc.exists()) {
+                    participantDetails[pid] = {
+                        name: userDoc.data().name,
+                        anonymousId: userDoc.data().anonymousId
+                    }
+                }
+            }
+            
+            setChatDetails({ id: docSnap.id, ...chatData, participantDetails } as ChatDetails);
         } else {
             toast({ title: 'Chat not found', variant: 'destructive'});
             router.push('/chats');
@@ -163,6 +176,13 @@ export default function ChatRoomPage() {
   const startVideoCall = () => {
       router.push(`/video-chat/${chatId}`);
   }
+  
+  const getOtherParticipant = () => {
+      if (!chatDetails || !user) return null;
+      const otherId = chatDetails.participantIds.find(id => id !== user.uid);
+      if (!otherId || !chatDetails.participantDetails) return null;
+      return chatDetails.participantDetails[otherId];
+  }
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-8 h-[calc(100vh-65px)] flex flex-col">
@@ -171,9 +191,8 @@ export default function ChatRoomPage() {
                 <ArrowLeft />
             </Button>
             <div className='flex-1'>
-                <h1 className="text-lg font-bold">Anonymous Chat</h1>
-                {chatDetails ? (
-                     <p className="text-sm text-muted-foreground truncate">Re: "{chatDetails.confessionText}..."</p>
+                 {chatDetails && getOtherParticipant() ? (
+                    <h1 className="text-lg font-bold">{`${getOtherParticipant()?.name}-${getOtherParticipant()?.anonymousId}`}</h1>
                 ) : <Skeleton className="h-5 w-48" />}
             </div>
             <Button variant="ghost" size="icon" onClick={startVideoCall} disabled={!chatDetails}>

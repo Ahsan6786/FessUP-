@@ -20,6 +20,7 @@ import {
   getDocs,
   where,
   updateDoc,
+  setDoc,
 } from 'firebase/firestore';
 import { useFirestore, useUser } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -49,7 +50,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Heart, MessageCircle, Bookmark, ArrowLeft, Eye, Mail, Coins } from 'lucide-react';
+import { Plus, Heart, MessageCircle, Bookmark, ArrowLeft, Eye, Mail, Coins, UserPlus } from 'lucide-react';
 import { CommentSheet } from '@/components/CommentSheet';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -79,8 +80,13 @@ interface UserLike {
 interface UserData {
     tokens: number;
     collegeId: string;
+    name: string;
+    anonymousId: string;
 }
 
+interface Friend {
+    uid: string;
+}
 
 export default function CollegeConfessionsPage() {
   const params = useParams();
@@ -98,6 +104,8 @@ export default function CollegeConfessionsPage() {
   const [userBookmarks, setUserBookmarks] = useState<string[]>([]);
   const [userLikes, setUserLikes] = useState<string[]>([]);
   const [userData, setUserData] = useState<UserData | null>(null);
+  const [friends, setFriends] = useState<string[]>([]);
+  const [outgoingRequests, setOutgoingRequests] = useState<string[]>([]);
 
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -142,7 +150,6 @@ export default function CollegeConfessionsPage() {
     if (isUserLoading || !firestore) return;
 
     if (!user) {
-        // Allow non-logged in users to view, but they can't post/interact
         return;
     }
 
@@ -171,7 +178,26 @@ export default function CollegeConfessionsPage() {
     });
 
 
-    return () => unsubscribeUser();
+    // Listen to friends
+    const friendsRef = collection(firestore, 'users', user.uid, 'friends');
+    const unsubscribeFriends = onSnapshot(friendsRef, (snapshot) => {
+      const friendsUids = snapshot.docs.map(doc => doc.id);
+      setFriends(friendsUids);
+    });
+
+    // Listen to outgoing friend requests
+    const requestsRef = collection(firestore, 'users', user.uid, 'friendRequests');
+    const unsubscribeRequests = onSnapshot(query(requestsRef, where('from', '==', user.uid)), (snapshot) => {
+        const sentToUids = snapshot.docs.map(docData => docData.data().to);
+        setOutgoingRequests(sentToUids);
+    });
+
+
+    return () => {
+        unsubscribeUser();
+        unsubscribeFriends();
+        unsubscribeRequests();
+    };
   }, [user, isUserLoading, firestore, collegeId, router, toast]);
 
   useEffect(() => {
@@ -276,20 +302,18 @@ export default function CollegeConfessionsPage() {
                 throw new Error("Insufficient tokens.");
             }
 
-            // Add new confession
             const confessionRef = doc(collection(firestore, 'colleges', collegeId, 'confessions'));
             transaction.set(confessionRef, {
                 text: newConfession,
                 createdAt: serverTimestamp(),
                 authorId: user.uid,
                 categoryId: selectedCategory,
-                status: 'approved', // Auto-approved for now
+                status: 'approved',
                 likeCount: 0,
                 commentCount: 0,
                 viewCount: 0,
             });
 
-            // Deduct tokens
             transaction.update(userDocRef, { 
                 tokens: increment(-5),
                 totalTokensSpent: increment(5),
@@ -301,7 +325,6 @@ export default function CollegeConfessionsPage() {
       setIsFormOpen(false);
       toast({ title: 'Published!', description: 'Your confession is now live! 5 tokens were used.' });
       
-      // Play the sound effect
       new Audio('/music.mp3').play();
 
     } catch(error) {
@@ -336,10 +359,8 @@ export default function CollegeConfessionsPage() {
             const newLikeCount = (confessionSnap.data().likeCount || 0) + (likeSnap.exists() ? -1 : 1);
 
             if (likeSnap.exists()) {
-                // Unlike
                 transaction.delete(likeRef);
             } else {
-                // Like
                 transaction.set(likeRef, { confessionId, collegeId, createdAt: serverTimestamp() });
             }
              transaction.update(confessionRef, { likeCount: newLikeCount });
@@ -395,48 +416,72 @@ export default function CollegeConfessionsPage() {
         toast({ title: "Can't chat with yourself", description: 'You cannot start a chat about your own confession.', variant: 'destructive' });
         return;
     }
+     if (!friends.includes(confession.authorId)) {
+        toast({ title: 'Not Friends', description: 'You can only chat with your friends.', variant: 'destructive' });
+        return;
+    }
 
-    // Check if a chat already exists between these two users for this confession
-    const chatsRef = collection(firestore, 'chats');
-    const existingChatQuery = query(
-        chatsRef, 
-        where('confessionId', '==', confession.id),
-        where('participantIds', 'array-contains', user.uid)
-    );
-    
-    const querySnapshot = await getDocs(existingChatQuery);
-    let existingChatId: string | null = null;
-    
-    querySnapshot.forEach(doc => {
-        const chat = doc.data();
-        if (chat.participantIds.includes(confession.authorId)) {
-            existingChatId = doc.id;
-        }
-    });
+    const participantIds = [user.uid, confession.authorId].sort();
+    const chatId = participantIds.join('_');
+    const chatRef = doc(firestore, 'chats', chatId);
+    const chatSnap = await getDoc(chatRef);
 
-    if (existingChatId) {
-        router.push(`/chats/${existingChatId}`);
+    if (chatSnap.exists()) {
+        router.push(`/chats/${chatId}`);
     } else {
-        // Create a new chat
         try {
-            const newChatRef = await addDoc(chatsRef, {
-                participantIds: [user.uid, confession.authorId],
-                confessionId: confession.id,
-                confessionText: confession.text.substring(0, 100), // Store a snippet
-                lastMessage: 'Chat started...',
+            await setDoc(chatRef, {
+                participantIds,
+                lastMessage: 'Chat started!',
                 lastMessageAt: serverTimestamp(),
             });
-            router.push(`/chats/${newChatRef.id}`);
+            router.push(`/chats/${chatRef.id}`);
         } catch (error) {
             const contextualError = new FirestorePermissionError({
                 operation: 'create',
-                path: 'chats',
-                requestResourceData: { confessionId: confession.id }
+                path: `chats/${chatId}`,
+                requestResourceData: { participantIds }
             });
             errorEmitter.emit('permission-error', contextualError);
         }
     }
-};
+  };
+
+  const handleAddFriend = async (authorId: string) => {
+      if (!user || !firestore || !userData) return;
+      if (user.uid === authorId) {
+          toast({ title: "Can't add yourself", description: 'You cannot add yourself as a friend.', variant: 'destructive' });
+          return;
+      }
+      
+      const requestId = [user.uid, authorId].sort().join('_');
+      const senderRequestRef = doc(firestore, 'users', user.uid, 'friendRequests', requestId);
+      const receiverRequestRef = doc(firestore, 'users', authorId, 'friendRequests', requestId);
+      
+      const batch = writeBatch(firestore);
+      const requestData = {
+          from: user.uid,
+          to: authorId,
+          fromName: `${userData.name}-${userData.anonymousId}`,
+          status: 'pending',
+          createdAt: serverTimestamp()
+      }
+
+      batch.set(senderRequestRef, requestData);
+      batch.set(receiverRequestRef, requestData);
+      
+      try {
+          await batch.commit();
+          toast({ title: 'Friend Request Sent!' });
+      } catch (error) {
+           const contextualError = new FirestorePermissionError({
+                operation: 'write',
+                path: `users/${user.uid}/friendRequests/${requestId}`,
+                requestResourceData: requestData
+            });
+            errorEmitter.emit('permission-error', contextualError);
+      }
+  };
 
 
   const getCategoryName = (categoryId: string) => {
@@ -600,10 +645,19 @@ export default function CollegeConfessionsPage() {
                                 </Button>
                                 <div className="flex-grow"></div>
                                 {user && user.uid !== confession.authorId && (
-                                <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleStartChat(confession)}>
-                                    <Mail className="w-4 h-4" />
-                                    <span>Chat</span>
-                                </Button>
+                                    <>
+                                        {friends.includes(confession.authorId) ? (
+                                             <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleStartChat(confession)}>
+                                                <Mail className="w-4 h-4" />
+                                                <span>Chat</span>
+                                            </Button>
+                                        ) : (
+                                             <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleAddFriend(confession.authorId)} disabled={outgoingRequests.includes(confession.authorId)}>
+                                                <UserPlus className="w-4 h-4" />
+                                                <span>{outgoingRequests.includes(confession.authorId) ? 'Pending' : 'Add Friend'}</span>
+                                            </Button>
+                                        )}
+                                    </>
                                 )}
                                 <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleBookmark(confession)}>
                                     <Bookmark className={`w-4 h-4 ${userBookmarks.includes(confession.id) ? 'fill-current text-primary' : ''}`} />
