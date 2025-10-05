@@ -100,7 +100,10 @@ const LandingNav = () => {
 export default function LandingPage() {
   const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
 
-  const collegeLogos = colleges.slice(0, 50).map(c => c.logo); // Show first 50 logos
+  const featuredCollegeIds = ['mit-wpu', 'symbiosis', 'bharatiya-vidyapeeth', 'modern-college'];
+  const featuredCollegeLogos = colleges
+    .filter(college => featuredCollegeIds.includes(college.id))
+    .map(college => college.logo);
 
   return (
     <div className="bg-background text-foreground font-body overflow-x-hidden">
@@ -197,7 +200,7 @@ export default function LandingPage() {
             <div className="container mx-auto px-4 text-center">
                 <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Colleges That Can’t Stop Fessing 💅</h2>
                 <div className="flex flex-wrap justify-center items-center gap-8">
-                     {collegeLogos.map((logo, i) => (
+                     {featuredCollegeLogos.map((logo, i) => (
                         <Image key={i} src={logo} alt="College Logo" width={120} height={40} className="transition-all duration-300" />
                      ))}
                 </div>
@@ -240,5 +243,3 @@ export default function LandingPage() {
     </div>
   );
 }
-
-    
