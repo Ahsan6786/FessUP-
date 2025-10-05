@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Flame, Heart, Lock, School, Zap, MessageCircle, Moon, Sun, Users, Ghost } from 'lucide-react';
+import { Flame, Heart, Lock, School, Zap, MessageCircle, Moon, Sun, Users, Ghost, ArrowUp } from 'lucide-react';
 import { useCollegeSelection } from '@/app/layout';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
@@ -99,6 +99,28 @@ const LandingNav = () => {
 
 export default function LandingPage() {
   const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
+  const [showScrollToTop, setShowScrollToTop] = useState(false);
+
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (window.scrollY > 300) {
+        setShowScrollToTop(true);
+      } else {
+        setShowScrollToTop(false);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth',
+    });
+  };
 
   const featuredCollegeIds = ['mit-wpu', 'symbiosis', 'bharatiya-vidyapeeth', 'modern-college'];
   const featuredCollegeLogos = colleges
@@ -276,8 +298,21 @@ export default function LandingPage() {
                 </div>
             </div>
         </footer>
+
+        {showScrollToTop && (
+            <Button
+            onClick={scrollToTop}
+            className="fixed bottom-8 right-8 z-50 rounded-full"
+            size="icon"
+            variant="default"
+            >
+            <ArrowUp className="h-6 w-6" />
+            </Button>
+        )}
     </div>
   );
 }
+
+    
 
     
