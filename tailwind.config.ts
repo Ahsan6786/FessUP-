@@ -1,5 +1,6 @@
 
 import type {Config} from 'tailwindcss';
+import {fontFamily} from 'tailwindcss/defaultTheme';
 
 export default {
   darkMode: ['class'],
@@ -18,8 +19,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        heading: ['"Poppins"', 'sans-serif'],
-        body: ['"Inter"', 'sans-serif'],
+        heading: ['var(--font-heading)', ...fontFamily.sans],
+        body: ['var(--font-body)', ...fontFamily.sans],
       },
       colors: {
         background: 'hsl(var(--background))',
