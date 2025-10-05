@@ -99,6 +99,21 @@ const LandingNav = () => {
 export default function LandingPage() {
   const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
 
+  const collegeLogos = [
+    "/mit-wpu.png", 
+    "/symbiosis.png", 
+    "/modern-college.png?v=2", 
+    "/bharatiyavidyapeet.png?v=2",
+    "/logo.png",
+    "/logo.png",
+    "/logo.png",
+    "/logo.png",
+    "/logo.png",
+    "/logo.png",
+    "/logo.png",
+    "/logo.png",
+  ];
+
   return (
     <div className="bg-background text-foreground font-body overflow-x-hidden">
         <LandingNav />
@@ -194,8 +209,8 @@ export default function LandingPage() {
             <div className="container mx-auto px-4 text-center">
                 <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Colleges That Can’t Stop Fessing 💅</h2>
                 <div className="flex flex-wrap justify-center items-center gap-8">
-                     {["mit-wpu.png", "symbiosis.png", "modern-college.png?v=2", "bharatiyavidyapeet.png?v=2"].map((logo, i) => (
-                        <Image key={i} src={`/${logo}`} alt="College Logo" width={120} height={40} className="transition-all duration-300" />
+                     {collegeLogos.map((logo, i) => (
+                        <Image key={i} src={logo} alt="College Logo" width={120} height={40} className="transition-all duration-300" />
                      ))}
                 </div>
                 <p className="mt-8 text-foreground/60">More campuses joining every week 🚀</p>
@@ -237,8 +252,4 @@ export default function LandingPage() {
     </div>
   );
 }
-    
-
-    
-
     

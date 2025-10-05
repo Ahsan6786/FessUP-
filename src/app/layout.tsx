@@ -38,6 +38,20 @@ const colleges = [
   { id: 'symbiosis', name: 'Symbiosis', logo: '/symbiosis.png' },
   { id: 'modern-college', name: 'Modern College', logo: '/modern-college.png?v=2' },
   { id: 'bharatiya-vidyapeeth', name: 'Bharatiya Vidyapeeth', logo: '/bharatiyavidyapeet.png?v=2' },
+  { id: 'coep', name: 'COEP Tech', logo: '/logo.png' },
+  { id: 'dypatil', name: 'Dr. D.Y. Patil Institute', logo: '/logo.png' },
+  { id: 'ict-mumbai', name: 'ICT Mumbai', logo: '/logo.png' },
+  { id: 'mitaoe', name: 'MITAOE', logo: '/logo.png' },
+  { id: 'pccoe', name: 'PCCOE', logo: '/logo.png' },
+  { id: 'aissms', name: 'AISSMS COE', logo: '/logo.png' },
+  { id: 'sinhgad', name: 'Sinhgad Institutes', logo: '/logo.png' },
+  { id: 'viit', name: 'VIIT', logo: '/logo.png' },
+  { id: 'vit', name: 'VIT', logo: '/logo.png' },
+  { id: 'pict', name: 'PICT', logo: '/logo.png' },
+  { id: 'bimm', name: 'BIMM', logo: '/logo.png' },
+  { id: 'mitsoe', name: 'MITSOE', logo: '/logo.png' },
+  { id: 'tmv', name: 'TMV', logo: '/logo.png' },
+  { id: 'cme', name: 'CME Pune', logo: '/logo.png' },
 ];
 
 
