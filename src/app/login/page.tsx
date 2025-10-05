@@ -114,16 +114,6 @@ export default function LoginPage() {
             </Button>
           </form>
         </CardContent>
-        <CardFooter className="flex-col gap-2 text-sm">
-           <p>
-            Don't have an account?
-           </p>
-           <Button asChild variant="outline">
-                <Link href="/signup">
-                    Sign Up
-                </Link>
-           </Button>
-        </CardFooter>
       </Card>
     </div>
   );
