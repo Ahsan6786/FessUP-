@@ -9,18 +9,38 @@ service cloud.firestore {
       allow get, list: if true;
       allow create, update, delete: if false;
 
+      // ==============================
       // CONFESSIONS
+      // ==============================
       match /confessions/{confessionId} {
         allow get, list: if true;
+
+        // Only signed-in users can create confessions (must be their own)
         allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-        allow update: if isExistingOwner(resource.data.authorId) || isLikingOrUnliking(request.auth.uid, confessionId);
+
+        // Allow updating confession if the owner is editing it OR user is liking/unliking
+        allow update: if isExistingOwner(resource.data.authorId) ||
+                       isLikingOrUnliking(request.auth.uid, confessionId);
+
+        // Only confession owner can delete
         allow delete: if isExistingOwner(resource.data.authorId);
 
-        // ✅ COMMENTS FIXED: Any signed-in user can create comment
+        // ==============================
+        // COMMENTS (✅ FIXED)
+        // ==============================
         match /comments/{commentId} {
+          // Anyone can read or list comments
           allow get, list: if true;
-          allow create: if isSignedIn(); // anyone signed-in can comment
-          allow update, delete: if isCommentOwner(resource.data.authorId); // only comment owner can edit/delete
+
+          // ✅ Any signed-in user can create a comment on any confession
+          allow create: if isSignedIn()
+            && request.resource.data.authorId == request.auth.uid
+            && request.resource.data.text is string
+            && request.resource.data.text.size() > 0;
+
+          // ✅ Only comment author can update or delete their comment
+          allow update, delete: if isSignedIn()
+            && request.auth.uid == resource.data.authorId;
         }
       }
     }
@@ -55,9 +75,12 @@ service cloud.firestore {
 
       match /friendRequests/{requestId} {
         allow get, list: if isSignedIn() &&
-          (isOwner(userId) || request.auth.uid == get(/databases/$(database)/documents/users/$(userId)/friendRequests/$(requestId)).data.to);
+          (isOwner(userId) ||
+           request.auth.uid == get(/databases/$(database)/documents/users/$(userId)/friendRequests/$(requestId)).data.to);
+
         allow create: if isSignedIn() &&
           (isOwner(userId) || request.auth.uid == request.resource.data.from);
+
         allow update: if isSignedIn() && isRecipient(requestId, userId);
         allow delete: if isSignedIn() && isSender(requestId, userId);
       }
@@ -67,10 +90,15 @@ service cloud.firestore {
     // CHATS
     // ==============================
     match /chats/{chatId} {
-      allow get, list: if isSignedIn() && request.auth.uid in resource.data.participantIds;
+      allow get, list: if isSignedIn() &&
+        request.auth.uid in resource.data.participantIds;
+
       allow create: if isSignedIn() &&
-        areFriends(request.resource.data.participantIds[0], request.resource.data.participantIds[1]);
-      allow update, delete: if isSignedIn() && request.auth.uid in resource.data.participantIds;
+        areFriends(request.resource.data.participantIds[0],
+                   request.resource.data.participantIds[1]);
+
+      allow update, delete: if isSignedIn() &&
+        request.auth.uid in resource.data.participantIds;
 
       match /messages/{messageId} {
         allow get, list, create: if isSignedIn() &&
@@ -79,10 +107,11 @@ service cloud.firestore {
       }
     }
 
-    // fallback
+    // Fallback for any nested chat subcollection
     match /chats/{chatId}/{subcollection=**}/{document} {
       allow get, list, create, update, delete: if isSignedIn() &&
-        (get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds.hasAny([request.auth.uid]));
+        (get(/databases/$(database)/documents/chats/$(chatId))
+         .data.participantIds.hasAny([request.auth.uid]));
     }
 
     // ==============================
@@ -96,40 +125,35 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isCommentOwner(authorId) {
-      return isSignedIn() && request.auth.uid == authorId;
-    }
-
-    function isRecipient(requestId, userId) {
-      return isSignedIn() &&
-        request.auth.uid == get(/databases/$(database)/documents/users/$(userId)/friendRequests/$(requestId)).data.to;
-    }
-
-    function isSender(requestId, userId) {
-      return isSignedIn() &&
-        request.auth.uid == get(/databases/$(database)/documents/users/$(userId)/friendRequests/$(requestId)).data.from;
-    }
-
     function isExistingOwner(ownerId) {
-      return isSignedIn() && request.auth.uid == ownerId && resource.data.authorId == ownerId;
-    }
-
-    function areFriends(user1, user2) {
-      return exists(/databases/$(database)/documents/users/$(user1)/friends/$(user2)) &&
-             exists(/databases/$(database)/documents/users/$(user2)/friends/$(user1));
-    }
-
-    function getChatPartner(participantIds) {
-      return participantIds.size() > 1 && participantIds[0] == request.auth.uid
-          ? participantIds[1]
-          : participantIds[0];
+      return isSignedIn() &&
+             request.auth.uid == ownerId &&
+             resource.data.authorId == ownerId;
     }
 
     function isLikingOrUnliking(userId, confessionId) {
       let isLiking = existsAfter(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId));
       let isUnliking = exists(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId));
       let likeCountDiff = request.resource.data.likeCount - resource.data.likeCount;
-      return (isLiking && likeCountDiff == 1) || (isUnliking && likeCountDiff == -1);
+      return (isLiking && likeCountDiff == 1) ||
+             (isUnliking && likeCountDiff == -1);
+    }
+
+    function isRecipient(requestId, userId) {
+      return isSignedIn() &&
+        request.auth.uid ==
+          get(/databases/$(database)/documents/users/$(userId)/friendRequests/$(requestId)).data.to;
+    }
+
+    function isSender(requestId, userId) {
+      return isSignedIn() &&
+        request.auth.uid ==
+          get(/databases/$(database)/documents/users/$(userId)/friendRequests/$(requestId)).data.from;
+    }
+
+    function areFriends(user1, user2) {
+      return exists(/databases/$(database)/documents/users/$(user1)/friends/$(user2)) &&
+             exists(/databases/$(database)/documents/users/$(user2)/friends/$(user1));
     }
   }
 }
