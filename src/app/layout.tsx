@@ -107,7 +107,7 @@ export default function RootLayout({
               </SidebarProvider>
               <Toaster />
               <Dialog open={isCollegeSelectionOpen} onOpenChange={setIsCollegeSelectionOpen}>
-                <DialogContent className="sm:max-w-[625px] w-full p-0 flex flex-col">
+                <DialogContent className="sm:max-w-[625px] w-full p-0 flex flex-col max-h-[90vh]">
                   <DialogHeader className="p-6 pb-0">
                       <DialogTitle asChild>
                       <CardHeader className="p-0 text-center">
