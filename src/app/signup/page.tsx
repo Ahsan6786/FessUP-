@@ -84,6 +84,7 @@ export default function SignupPage() {
       });
 
       toast({ title: 'Account created successfully! 30 tokens awarded.' });
+      new Audio('/music.mp3').play();
       router.push(`/college/${collegeId}`);
 
     } catch (error: any) {

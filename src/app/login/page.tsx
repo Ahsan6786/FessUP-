@@ -48,6 +48,7 @@ export default function LoginPage() {
         const userData = userDocSnap.data();
         if(userData.collegeId) {
             toast({ title: 'Login successful!' });
+            new Audio('/music.mp3').play();
             router.push(`/college/${userData.collegeId}`);
         } else {
             // This happens if the user document is missing collegeId
