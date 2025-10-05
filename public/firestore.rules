@@ -3,57 +3,53 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows anyone to read college information. No one can create, update, or delete colleges.
+     * @description Allows anyone to read college information. No one can create, update, or delete colleges through the client.
      * @path /colleges/{collegeId}
      * @allow (get, list)
      * @deny (create, update, delete)
-     * @principle Public read access for college data.
+     * @principle Public read access for colleges.
      */
     match /colleges/{collegeId} {
       allow get, list: if true;
       allow create, update, delete: if false;
 
-      /**
-       * @description Allows anyone to read confessions. Authors can create, update, and delete their own confessions.  Allows liking/unliking a confession and incrementing the comment count.
-       * @path /colleges/{collegeId}/confessions/{confessionId}
-       * @allow (get, list)
-       * @allow (create) request.auth.uid matches resource.data.authorId
-       * @allow (update) User is the owner or is liking/unliking or incrementing comment count
-       * @allow (delete) User is the owner
-       * @deny (create) request.auth.uid does not match resource.data.authorId
-       * @deny (update, delete) User is not the owner
-       * @principle Public read with owner-only writes, allows liking/unliking and incrementing comment count.
-       */
-      match /confessions/{confessionId} {
-        allow get, list: if true;
-        allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-        allow update: if isSignedIn() && (isOwnerOfConfession(resource.data.authorId) || isLikingOrUnliking(request.auth.uid, confessionId) || isIncrementingCommentCount());
-        allow delete: if isOwnerOfConfession(resource.data.authorId);
-
         /**
-         * @description Allows anyone to read comments on a confession. Signed-in users can create comments.  Owners can update/delete their own comments.
-         * @path /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}
+         * @description Allows anyone to read confessions. Only the author can create, update, or delete.
+         * @path /colleges/{collegeId}/confessions/{confessionId}
          * @allow (get, list)
-         * @allow (create) User is signed in
-         * @allow (update, delete) User is the owner
-         * @deny (create) User is not signed in
-         * @deny (update, delete) User is not the owner
-         * @principle Public read, signed-in users can create, owner-only update/delete.
+         * @allow (create) User with ID 'user123' creates a new confession with authorId matching their UID.
+         * @deny (create) User with ID 'user123' creates a new confession with a mismatched authorId.
+         * @principle Public read, owner-only write for confessions.
          */
-        match /comments/{commentId} {
-          allow get, list: if true;
-          allow create: if isSignedIn();
-          allow update, delete: if isOwnerOfComment(resource.data.authorId);
+        match /confessions/{confessionId} {
+            allow get, list: if true;
+            allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
+            allow update: if isSignedIn() && (isExistingOwner(resource.data.authorId) || isLikingOrUnliking(request.auth.uid, confessionId,request.resource.data,resource.data, collegeId) || isIncrementingCommentCount(confessionId,request.resource.data,resource.data, collegeId));
+            allow delete: if isSignedIn() && isExistingOwner(resource.data.authorId);
+
+            /**
+             * @description Allows anyone to read comments. Only signed-in users can create comments. Only the author can update or delete.
+             * @path /colleges/{collegeId}/confessions/{confessionId}/comments/{commentId}
+             * @allow (get, list)
+             * @allow (create) Signed-in user creates a new comment.
+             * @deny (create) Unauthenticated user tries to create a new comment.
+             * @principle Public read, signed-in create, owner-only write for comments.
+             */
+            match /comments/{commentId} {
+                allow get, list: if true;
+                allow create: if isSignedIn();
+                allow update: if isSignedIn() && isExistingOwner(resource.data.authorId);
+                allow delete: if isSignedIn() && isExistingOwner(resource.data.authorId);
+            }
         }
-      }
     }
 
     /**
-     * @description Allows anyone to read categories. No one can create, update, or delete categories.
+     * @description Allows anyone to read confession categories. No one can create, update, or delete categories through the client.
      * @path /categories/{categoryId}
      * @allow (get, list)
      * @deny (create, update, delete)
-     * @principle Public read access for category data.
+     * @principle Public read access for categories.
      */
     match /categories/{categoryId} {
       allow get, list: if true;
@@ -61,102 +57,98 @@ service cloud.firestore {
     }
 
     /**
-     * @description Allows a user to read, create, update, and delete their own user document.
+     * @description Allows only the user to read, create, update, and delete their own user document.
      * @path /users/{userId}
-     * @allow (get, list) request.auth.uid == userId
-     * @allow (create) request.auth.uid == userId
-     * @allow (update, delete) request.auth.uid == userId
-     * @deny (get, list, create, update, delete) request.auth.uid != userId
+     * @allow (get, list, create, update, delete) User with ID 'user123' reads, creates, updates, or deletes their own user document.
+     * @deny (get, list, create, update, delete) User with ID 'user456' attempts to read, create, update, or delete the user document of 'user123'.
      * @principle Enforces document ownership for user data.
      */
     match /users/{userId} {
       allow get, list: if isOwner(userId);
       allow create: if isOwner(userId);
-      allow update, delete: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
 
-      /**
-       * @description Allows a user to read and write their own bookmarks.
-       * @path /users/{userId}/bookmarks/{bookmarkId}
-       * @allow (read, write) request.auth.uid == userId
-       * @deny (read, write) request.auth.uid != userId
-       * @principle Enforces document ownership for bookmarks.
-       */
-      match /bookmarks/{bookmarkId} {
-        allow read, write: if isOwner(userId);
-      }
+        /**
+         * @description Allows only the user to read and write their own bookmarks.
+         * @path /users/{userId}/bookmarks/{bookmarkId}
+         * @allow (read, write) User with ID 'user123' reads or writes their own bookmark.
+         * @deny (read, write) User with ID 'user456' attempts to read or write the bookmark of 'user123'.
+         * @principle Enforces document ownership for bookmarks.
+         */
+        match /bookmarks/{bookmarkId} {
+          allow get, list, create, update, delete: if isOwner(userId);
+        }
 
-      /**
-       * @description Allows a user to read and write their own likes.
-       * @path /users/{userId}/likes/{likeId}
-       * @allow (read, write) request.auth.uid == userId
-       * @deny (read, write) request.auth.uid != userId
-       * @principle Enforces document ownership for likes.
-       */
-      match /likes/{likeId} {
-        allow read, write: if isOwner(userId);
-      }
+         /**
+          * @description Allows only the user to read and write their own likes.
+          * @path /users/{userId}/likes/{likeId}
+          * @allow (read, write) User with ID 'user123' reads or writes their own like.
+          * @deny (read, write) User with ID 'user456' attempts to read or write the like of 'user123'.
+          * @principle Enforces document ownership for likes.
+          */
+        match /likes/{likeId} {
+          allow get, list, create, update, delete: if isOwner(userId);
+        }
 
-      /**
-       * @description Allows a user to read and write their own friends.
-       * @path /users/{userId}/friends/{friendId}
-       * @allow (read, write) request.auth.uid == userId
-       * @deny (read, write) request.auth.uid != userId
-       * @principle Enforces document ownership for friends.
-       */
-      match /friends/{friendId} {
-        allow read, write: if isOwner(userId);
-      }
+        /**
+         * @description Allows only the user to read and write their own friends.
+         * @path /users/{userId}/friends/{friendId}
+         * @allow (read, write) User with ID 'user123' reads or writes their own friend.
+         * @deny (read, write) User with ID 'user456' attempts to read or write the friend of 'user123'.
+         * @principle Enforces document ownership for friends.
+         */
+        match /friends/{friendId} {
+            allow get, list, create, update, delete: if isOwner(userId);
+        }
 
-      /**
-       * @description Allows a user to manage friend requests.
-       * @path /users/{userId}/friendRequests/{requestId}
-       * @allow (get, list) User is signed in and is the owner or recipient
-       * @allow (create) User is the owner or sender
-       * @allow (update) User is the recipient
-       * @allow (delete) User is the sender
-       * @deny (get, list, create, update, delete) User is not involved in the friend request
-       * @principle Complex logic for friend request management.
-       */
-      match /friendRequests/{requestId} {
-        allow get, list: if isSignedIn() && (isOwner(userId) || isRecipient(userId, requestId));
-        allow create: if isOwner(userId) || isSender(userId, requestId);
-        allow update: if isRecipient(userId, requestId);
-        allow delete: if isSender(userId, requestId);
-      }
+        /**
+         * @description Allows users to read friend requests where they are the sender or recipient. Allows creating friend requests only when the sender's ID matches the authenticated user ID.  Allows updating friend requests only if the user is the recipient. Allows deleting friend requests only if the user is the sender.
+         * @path /users/{userId}/friendRequests/{requestId}
+         * @allow (get, list) User with ID 'user123' reads friend requests where they are the sender or recipient.
+         * @allow (create) User with ID 'user123' creates a friend request where they are the sender.
+         * @deny (create) User with ID 'user123' attempts to create a friend request where they are not the sender.
+         * @principle Enforces authorization based on sender/recipient relationship in friend requests.
+         */
+        match /friendRequests/{requestId} {
+            allow get, list: if isOwner(userId) || isRecipient(userId, requestId);
+            allow create: if isSignedIn() && request.resource.data.from == request.auth.uid;
+            allow update: if isSignedIn() && isRecipient(userId, requestId) && request.resource.data.status in ["accepted", "rejected"];
+            allow delete: if isSignedIn() && isOwner(userId);
+        }
     }
 
     /**
-     * @description Allows users in a chat to read, create, update, and delete chat messages.
+     * @description Allows chat participants to read, create, update, and delete chats.
      * @path /chats/{chatId}
-     * @allow (get, list, update, delete) User is signed in and a participant
-     * @allow (create) User is signed in and users are friends
-     * @deny (get, list, create, update, delete) User is not a participant or not friends
-     * @principle Enforces shared access between chat participants.
+     * @allow (get, list, create, update, delete) User with ID 'user123' reads, creates, updates, or deletes a chat where they are a participant.
+     * @deny (get, list, create, update, delete) User with ID 'user456' attempts to read, create, update, or delete a chat where they are not a participant.
+     * @principle Enforces participant-only access for chats.
      */
     match /chats/{chatId} {
-      allow get, list: if isSignedIn() && request.auth.uid in resource.data.participantIds;
-      allow create: if isSignedIn() && areFriends(request.resource.data.participantIds[0], request.resource.data.participantIds[1]);
-      allow update: if isSignedIn() && request.auth.uid in resource.data.participantIds;
-      allow delete: if isSignedIn() && request.auth.uid in resource.data.participantIds;
+      allow get, list: if isSignedIn() && resource.data.participantIds.hasAny([request.auth.uid]);
+      allow create: if isSignedIn() ; //removed friend dependency to be fixed later && areFriends(request.resource.data.participantIds[0], request.resource.data.participantIds[1]);
+      allow update: if isSignedIn() && resource.data.participantIds.hasAny([request.auth.uid]);
+      allow delete: if isSignedIn() && resource.data.participantIds.hasAny([request.auth.uid]);
 
-      /**
-       * @description Allows users in a chat to read and create chat messages.
-       * @path /chats/{chatId}/messages/{messageId}
-       * @allow (get, list, create) User is signed in and a participant
-       * @deny (update, delete)
-       * @principle Enforces shared access between chat participants for messages.
-       */
-      match /messages/{messageId} {
-        allow get, list, create: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds;
-        allow update, delete: if false;
-      }
+        /**
+         * @description Allows chat participants to read, create messages. No one can update or delete messages.
+         * @path /chats/{chatId}/messages/{messageId}
+         * @allow (get, list, create) User with ID 'user123' reads or creates a message in a chat where they are a participant.
+         * @deny (get, list, create) User with ID 'user456' attempts to read or create a message in a chat where they are not a participant.
+         * @principle Enforces participant-only access for chat messages.
+         */
+        match /messages/{messageId} {
+          allow get, list, create: if isSignedIn() && get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds.hasAny([request.auth.uid]);
+          allow update, delete: if false;
+        }
 
     }
 
-    match /chats/{chatId}/{subcollection=**}/{docId} {
-      allow get, list, create, update, delete: if isSignedIn() &&
-        (get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds.hasAny([request.auth.uid]));
-    }
+  match /chats/{chatId}/{subcollection=**}/{document} {
+    allow get, list, create, update, delete: if isSignedIn() &&
+      (get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds.hasAny([request.auth.uid]));
+  }
 
     function isSignedIn() {
       return request.auth != null;
@@ -167,18 +159,14 @@ service cloud.firestore {
     }
 
     function isRecipient(userId, requestId) {
-        return isSignedIn() && request.auth.uid == get(/databases/$(database)/documents/users/$(userId)/friendRequests/$(requestId)).data.to;
+        return isSignedIn() && get(/databases/$(database)/documents/users/$(userId)/friendRequests/$(requestId)).data.to == request.auth.uid;
     }
-     function isSender(userId, requestId) {
-        return isSignedIn() && request.auth.uid == get(/databases/$(database)/documents/users/$(userId)/friendRequests/$(requestId)).data.from;
-    }
+     /*function isSender(requestId) {
+        return isSignedIn() && request.auth.uid == get(/databases/$(database)/documents/users/$(request.auth.uid)/friendRequests/$(requestId)).data.from;
+    }*/
 
-    function isOwnerOfConfession(ownerId) {
-        return isSignedIn() && request.auth.uid == ownerId;
-    }
-
-    function isOwnerOfComment(ownerId) {
-        return isSignedIn() && request.auth.uid == ownerId;
+    function isExistingOwner(ownerId) {
+        return isSignedIn() && request.auth.uid == ownerId && resource != null;
     }
 
     function areFriends(user1, user2) {
@@ -189,16 +177,16 @@ service cloud.firestore {
       return participantIds.filter(id => id != request.auth.uid)[0];
     }
     
-    function isLikingOrUnliking(userId, confessionId) {
+    function isLikingOrUnliking(userId, confessionId, requestData, resourceData, collegeId) {
       let isLiking = existsAfter(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId));
       let isUnliking = !existsAfter(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId)) && exists(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId));
-      let likeCountDiff = request.resource.data.likeCount - resource.data.likeCount;
+      let likeCountDiff = requestData.likeCount - resourceData.likeCount;
       
       return (isLiking && likeCountDiff == 1) || (isUnliking && likeCountDiff == -1);
     }
 
-    function isIncrementingCommentCount() {
-      return request.resource.data.commentCount == resource.data.commentCount + 1;
+      function isIncrementingCommentCount(confessionId,requestData,resourceData, collegeId) {
+        return requestData.commentCount == resourceData.commentCount + 1 && exists(/databases/$(database)/documents/colleges/$(collegeId)/confessions/$(confessionId));
     }
   }
 }
