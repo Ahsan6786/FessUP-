@@ -80,7 +80,6 @@ interface UserLike {
 interface UserData {
     tokens: number;
     collegeId: string;
-    name: string;
     anonymousId: string;
 }
 
@@ -462,7 +461,7 @@ export default function CollegeConfessionsPage() {
       const requestData = {
           from: user.uid,
           to: authorId,
-          fromName: `${userData.name}-${userData.anonymousId}`,
+          fromAnonymousId: userData.anonymousId,
           status: 'pending',
           createdAt: serverTimestamp()
       }
@@ -693,5 +692,3 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
-    
-    

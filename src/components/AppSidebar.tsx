@@ -12,7 +12,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { useUser, useAuth, useFirestore } from '@/firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
@@ -35,7 +35,7 @@ export default function AppSidebar() {
   const firestore = useFirestore();
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
-  const [userName, setUserName] = useState<string | null>(null);
+  const [anonymousId, setAnonymousId] = useState<string | null>(null);
   const [userInitial, setUserInitial] = useState<string>('');
   const [collegeId, setCollegeId] = useState<string | null>(null);
   const [collegeName, setCollegeName] = useState<string | null>(null);
@@ -43,34 +43,34 @@ export default function AppSidebar() {
   const [userTokens, setUserTokens] = useState<number | null>(null);
 
   useEffect(() => {
-    const fetchUserData = async () => {
-      if (user && firestore) {
-        const userDocRef = doc(firestore, 'users', user.uid);
-        const userDocSnap = await getDoc(userDocRef);
-        if (userDocSnap.exists()) {
-          const userData = userDocSnap.data();
-          const name = userData.name;
-          setUserName(name);
-          setUserInitial(name ? name.charAt(0).toUpperCase() : '');
-          setCollegeId(userData.collegeId);
-          setUserTokens(userData.tokens);
-          const userCollege = colleges.find(c => c.id === userData.collegeId);
-          setCollegeName(userCollege ? userCollege.name : null);
-          setCollegeLogo(userCollege ? userCollege.logo : null);
-        }
-      }
-    };
-
-    if (!isUserLoading && user) {
-      fetchUserData();
-    } else if (!user) {
-        setUserName(null);
+    if (isUserLoading || !user || !firestore) {
+      if (!isUserLoading && !user) {
+        setAnonymousId(null);
         setCollegeName(null);
         setUserInitial('');
         setCollegeLogo(null);
         setCollegeId(null);
         setUserTokens(null);
+      }
+      return;
     }
+
+    const userDocRef = doc(firestore, 'users', user.uid);
+    const unsubscribe = onSnapshot(userDocRef, (userDocSnap) => {
+      if (userDocSnap.exists()) {
+        const userData = userDocSnap.data();
+        const anonId = userData.anonymousId;
+        setAnonymousId(anonId);
+        setUserInitial(anonId ? anonId.charAt(0).toUpperCase() : 'U');
+        setCollegeId(userData.collegeId);
+        setUserTokens(userData.tokens);
+        const userCollege = colleges.find(c => c.id === userData.collegeId);
+        setCollegeName(userCollege ? userCollege.name : null);
+        setCollegeLogo(userCollege ? userCollege.logo : null);
+      }
+    });
+
+    return () => unsubscribe();
   }, [user, isUserLoading, firestore]);
 
   const handleLogout = async () => {
@@ -99,7 +99,7 @@ export default function AppSidebar() {
             <AvatarFallback>{userInitial}</AvatarFallback>
           </Avatar>
           <div className="flex flex-col">
-            <span className="font-semibold text-lg">{userName || 'User'}</span>
+            <span className="font-semibold text-lg">{anonymousId || 'User'}</span>
             {collegeName && (
                 <div className="text-sm text-muted-foreground flex items-center gap-2">
                     {collegeLogo && <Image src={collegeLogo} alt={`${collegeName} logo`} width={16} height={16} className="rounded-sm" />}

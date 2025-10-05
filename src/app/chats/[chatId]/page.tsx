@@ -38,7 +38,7 @@ interface ChatMessage {
 interface ChatDetails {
     id: string;
     participantIds: string[];
-    participantDetails?: Record<string, {name: string, anonymousId: string}>
+    participantDetails?: Record<string, { anonymousId: string}>
 }
 
 export default function ChatRoomPage() {
@@ -78,12 +78,11 @@ export default function ChatRoomPage() {
                 return;
             }
             
-            const participantDetails: Record<string, {name: string, anonymousId: string}> = {};
+            const participantDetails: Record<string, { anonymousId: string}> = {};
             for (const pid of chatData.participantIds) {
                 const userDoc = await getDoc(doc(firestore, 'users', pid));
                 if(userDoc.exists()) {
                     participantDetails[pid] = {
-                        name: userDoc.data().name,
                         anonymousId: userDoc.data().anonymousId
                     }
                 }
@@ -192,7 +191,7 @@ export default function ChatRoomPage() {
             </Button>
             <div className='flex-1'>
                  {chatDetails && getOtherParticipant() ? (
-                    <h1 className="text-lg font-bold">{`${getOtherParticipant()?.name}-${getOtherParticipant()?.anonymousId}`}</h1>
+                    <h1 className="text-lg font-bold">{getOtherParticipant()?.anonymousId}</h1>
                 ) : <Skeleton className="h-5 w-48" />}
             </div>
             <Button variant="ghost" size="icon" onClick={startVideoCall} disabled={!chatDetails}>

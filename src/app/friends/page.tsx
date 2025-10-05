@@ -30,7 +30,6 @@ import { formatDistanceToNow } from 'date-fns';
 
 interface Friend {
   uid: string;
-  name: string;
   anonymousId: string;
   friendedAt: Timestamp;
 }
@@ -39,7 +38,7 @@ interface FriendRequest {
   id: string;
   from: string;
   to: string;
-  fromName: string;
+  fromAnonymousId: string;
   status: 'pending' | 'accepted' | 'rejected';
   createdAt: Timestamp;
 }
@@ -78,7 +77,6 @@ export default function FriendsPage() {
             const originalDoc = snapshot.docs.find(doc => doc.id === friendDoc.id);
             return {
                 uid: friendDoc.id,
-                name: friendData?.name,
                 anonymousId: friendData?.anonymousId,
                 friendedAt: originalDoc?.data().friendedAt,
             } as Friend;
@@ -187,10 +185,10 @@ export default function FriendsPage() {
                             <div key={friend.uid} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted">
                                 <div className="flex items-center gap-3">
                                     <Avatar>
-                                        <AvatarFallback>{friend.name?.charAt(0).toUpperCase()}</AvatarFallback>
+                                        <AvatarFallback>{friend.anonymousId?.charAt(0).toUpperCase()}</AvatarFallback>
                                     </Avatar>
                                     <div>
-                                        <p className="font-semibold">{`${friend.name}-${friend.anonymousId}`}</p>
+                                        <p className="font-semibold">{friend.anonymousId}</p>
                                         <p className="text-xs text-muted-foreground">
                                            Friends since {friend.friendedAt ? formatDistanceToNow(friend.friendedAt.toDate(), { addSuffix: true }) : ''}
                                         </p>
@@ -221,10 +219,10 @@ export default function FriendsPage() {
                             <div key={req.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted">
                                 <div className="flex items-center gap-3">
                                      <Avatar>
-                                        <AvatarFallback>{req.fromName?.charAt(0).toUpperCase()}</AvatarFallback>
+                                        <AvatarFallback>{req.fromAnonymousId?.charAt(0).toUpperCase()}</AvatarFallback>
                                     </Avatar>
                                     <div>
-                                        <p className="font-semibold">{req.fromName}</p>
+                                        <p className="font-semibold">{req.fromAnonymousId}</p>
                                         <p className="text-xs text-muted-foreground">
                                            Sent {req.createdAt ? formatDistanceToNow(req.createdAt.toDate(), { addSuffix: true }) : ''}
                                         </p>

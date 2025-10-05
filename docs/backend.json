@@ -9,7 +9,6 @@
       "properties": {
         "uid": { "type": "string" },
         "email": { "type": "string", "format": "email" },
-        "name": { "type": "string" },
         "collegeId": { "type": "string" },
         "anonymousId": { "type": "string" },
         "tokens": { "type": "number" },
@@ -19,7 +18,7 @@
         "referredBy": { "type": "string" },
         "hasClaimedInitialReward": { "type": "boolean" }
       },
-      "required": ["uid", "email", "name", "collegeId", "anonymousId", "tokens", "referralCode"]
+      "required": ["uid", "email", "collegeId", "anonymousId", "tokens", "referralCode"]
     },
     "College": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -135,11 +134,11 @@
         "properties": {
             "from": { "type": "string" },
             "to": { "type": "string" },
-            "fromName": { "type": "string" },
+            "fromAnonymousId": { "type": "string" },
             "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
             "createdAt": { "type": "string", "format": "date-time" }
         },
-        "required": ["from", "to", "status", "createdAt", "fromName"]
+        "required": ["from", "to", "status", "createdAt", "fromAnonymousId"]
     },
     "Friend": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -250,10 +249,3 @@
     ]
   }
 }
-    
-    
-    
-
-    
-
-    
