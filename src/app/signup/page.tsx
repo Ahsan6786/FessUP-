@@ -27,6 +27,21 @@ const generateReferralCode = () => {
     return Math.random().toString(36).substring(2, 8).toUpperCase();
 }
 
+interface UserData {
+    uid: string;
+    email: string | null;
+    anonymousId: string;
+    tokens: number;
+    totalTokensEarned: number;
+    totalTokensSpent: number;
+    referralCode: string;
+    referredBy: string | null;
+    hasClaimedInitialReward: boolean;
+    photoURL: string;
+    role: 'user' | 'admin';
+    collegeId: string | null;
+}
+
 
 export default function SignupPage() {
   const [email, setEmail] = useState('');
@@ -88,26 +103,20 @@ export default function SignupPage() {
       const referralCode = generateReferralCode();
       const photoURL = `https://picsum.photos/seed/${Math.random()}/200/200`;
 
-      const userData: any = {
+      const userData: UserData = {
           uid: user.uid,
           email: user.email,
           anonymousId: anonymousId,
-          tokens: isAdminSignup ? 1000 : 30, // Admins get more tokens
+          tokens: isAdminSignup ? 1000 : 30,
           totalTokensEarned: isAdminSignup ? 1000 : 30,
           totalTokensSpent: 0,
           referralCode: referralCode,
           referredBy: null,
           hasClaimedInitialReward: true,
           photoURL: photoURL,
+          role: isAdminSignup ? 'admin' : 'user',
+          collegeId: isAdminSignup ? null : collegeId,
       };
-
-      if (isAdminSignup) {
-          userData.role = 'admin';
-          userData.collegeId = null; // Admins are not tied to a college
-      } else {
-          userData.role = 'user';
-          userData.collegeId = collegeId;
-      }
 
       await setDoc(doc(firestore, 'users', user.uid), userData);
 
