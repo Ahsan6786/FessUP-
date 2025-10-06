@@ -144,7 +144,7 @@ export default function AmbassadorPage() {
 
     if (isCheckingAuth) {
         return (
-            <div className="container mx-auto px-4 py-12">
+            <div className="px-4 sm:px-6 lg:px-8 py-12">
                 <Skeleton className="h-[500px] w-full" />
             </div>
         )
@@ -155,7 +155,7 @@ export default function AmbassadorPage() {
     }
 
     return (
-        <div className="container mx-auto px-4 py-12">
+        <div className="px-4 sm:px-6 lg:px-8 py-12">
              <CardHeader className="px-0">
                 <CardTitle className="text-3xl font-bold">Ambassador Dashboard</CardTitle>
                 <CardDescription>Welcome! Here are your tools to spread the word.</CardDescription>
