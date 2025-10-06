@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -201,19 +200,6 @@ export default function AmbassadorPage() {
         }
     };
 
-
-    if (isCheckingAuth) {
-        return (
-            <div className="w-full min-h-[calc(100vh-80px)] flex items-center justify-center">
-                <Skeleton className="h-[500px] w-full" />
-            </div>
-        )
-    }
-
-    if (!isAuthorized || !ambassadorData) {
-        return null;
-    }
-
     const chartConfig = {
       users: {
         label: "Users",
@@ -225,187 +211,196 @@ export default function AmbassadorPage() {
       },
     } satisfies import('recharts').LegendPayload[];
 
-
     return (
-        <div className="w-full px-4 sm:px-6 lg:px-8 py-12">
+        <>
             <AmbassadorWelcomeScreen show={showWelcome} name={ambassadorName} onFinished={() => setShowWelcome(false)} />
-             <header className="text-center mb-10">
-                <h1 className="text-4xl font-extrabold tracking-tighter text-pink-500">Ambassador Dashboard</h1>
-                <p className="text-blue-400 mt-2">Your hub for growth and earnings.</p>
-            </header>
-            
-            <Tabs defaultValue="dashboard" className="w-full">
-                <TabsList className="grid w-full grid-cols-3 max-w-2xl mx-auto rounded-xl">
-                    <TabsTrigger value="dashboard" className="data-[state=active]:text-pink-500 font-semibold">Dashboard</TabsTrigger>
-                    <TabsTrigger value="analytics" className="data-[state=active]:text-blue-500 font-semibold">Analytics</TabsTrigger>
-                    <TabsTrigger value="users" className="data-[state=active]:text-pink-500 font-semibold">User Management</TabsTrigger>
-                </TabsList>
-                <TabsContent value="dashboard" className="mt-8">
-                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <Card className="md:col-span-2 bg-gradient-to-br from-pink-500 to-blue-500 text-primary-foreground p-6 relative overflow-hidden flex flex-col justify-between shadow-lg rounded-2xl">
-                            <div className="absolute -top-4 -right-4 w-24 h-24 bg-white/10 rounded-full"></div>
-                            <div className="absolute -bottom-8 -left-8 w-32 h-32 border-4 border-dashed border-white/20 rounded-full"></div>
-                            <div>
-                                <CardTitle className="text-2xl flex items-center gap-2">
-                                    <Ticket /> Your Referral Voucher
-                                </CardTitle>
-                                <CardDescription className="text-primary-foreground/80 mt-1">Share this code with friends. You'll both get 30 tokens!</CardDescription>
-                            </div>
-                            <div className="flex items-center gap-2 mt-6 p-1.5 rounded-lg bg-black/20 border border-dashed border-white/30">
-                                <Input readOnly value={ambassadorData.referralCode} className="bg-transparent border-0 text-xl font-mono tracking-widest flex-1 text-white placeholder:text-white/70 focus-visible:ring-0 focus-visible:ring-offset-0 h-auto"/>
-                                <Button size="icon" variant="ghost" className="hover:bg-white/20" onClick={handleCopyReferralCode}>
-                                    {isCopied ? <Check className="text-green-400" /> : <Copy />}
-                                </Button>
-                                <Button size="icon" variant="ghost" className="hover:bg-white/20" onClick={handleShareCode}>
-                                    <Share2 />
-                                </Button>
-                            </div>
-                        </Card>
-
-                        <Card>
-                            <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                <CardTitle className="text-sm font-medium text-muted-foreground">Total Referred Users</CardTitle>
-                                <UsersRound className="h-4 w-4 text-muted-foreground" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-3xl font-bold text-primary">{ambassadorData.referredUsersCount}</div>
-                            </CardContent>
-                        </Card>
-
-                        <Card>
-                            <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                <CardTitle className="text-sm font-medium text-muted-foreground">Total Tokens Earned</CardTitle>
-                                <Wallet className="h-4 w-4 text-muted-foreground" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-3xl font-bold text-primary">{ambassadorData.totalTokensEarned}</div>
-                            </CardContent>
-                        </Card>
+            <div className="w-full px-4 sm:px-6 lg:px-8 py-12">
+                {isCheckingAuth || !isAuthorized || !ambassadorData ? (
+                    <div className="w-full min-h-[calc(100vh-80px)] flex items-center justify-center">
+                        <Skeleton className="h-[500px] w-full" />
                     </div>
-                </TabsContent>
-                <TabsContent value="analytics" className="mt-8">
-                     <Card>
-                        <CardHeader>
-                            <CardTitle className="text-pink-500">Growth & Earnings</CardTitle>
-                            <CardDescription className="text-blue-400">Track your referral performance over time.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <Tabs defaultValue="weekly">
-                                <TabsList>
-                                    <TabsTrigger value="weekly" className="data-[state=active]:text-pink-500 font-medium">Weekly</TabsTrigger>
-                                    <TabsTrigger value="monthly" className="data-[state=active]:text-blue-500 font-medium">Monthly</TabsTrigger>
-                                </TabsList>
-                                <TabsContent value="weekly" className="pt-4">
-                                     <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
-                                        <AreaChart data={weeklyChartData} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
-                                            <defs>
-                                                <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
-                                                <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-                                                </linearGradient>
-                                                <linearGradient id="colorTokens" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="hsl(var(--secondary))" stopOpacity={0.8}/>
-                                                <stop offset="95%" stopColor="hsl(var(--secondary))" stopOpacity={0}/>
-                                                </linearGradient>
-                                            </defs>
-                                            <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                                            <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
-                                            <YAxis yAxisId="left" orientation="left" stroke="hsl(var(--primary))" />
-                                            <YAxis yAxisId="right" orientation="right" stroke="hsl(var(--secondary))" />
-                                            <Tooltip content={<ChartTooltipContent />} />
-                                            <Legend content={<ChartLegendContent />} />
-                                            <Area yAxisId="left" type="monotone" dataKey="users" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorUsers)" />
-                                            <Area yAxisId="right" type="monotone" dataKey="tokens" stroke="hsl(var(--secondary))" fillOpacity={1} fill="url(#colorTokens)" />
-                                        </AreaChart>
-                                    </ChartContainer>
-                                </TabsContent>
-                                <TabsContent value="monthly" className="pt-4">
-                                     <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
-                                        <AreaChart data={monthlyChartData} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
-                                            <defs>
-                                                <linearGradient id="colorUsersMonth" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
-                                                <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-                                                </linearGradient>
-                                                <linearGradient id="colorTokensMonth" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="hsl(var(--secondary))" stopOpacity={0.8}/>
-                                                <stop offset="95%" stopColor="hsl(var(--secondary))" stopOpacity={0}/>
-                                                </linearGradient>
-                                            </defs>
-                                            <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                                            <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
-                                            <YAxis yAxisId="left" orientation="left" stroke="hsl(var(--primary))" />
-                                            <YAxis yAxisId="right" orientation="right" stroke="hsl(var(--secondary))" />
-                                            <Tooltip content={<ChartTooltipContent />} />
-                                            <Legend content={<ChartLegendContent />} />
-                                            <Area yAxisId="left" type="monotone" dataKey="users" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorUsersMonth)" />
-                                            <Area yAxisId="right" type="monotone" dataKey="tokens" stroke="hsl(var(--secondary))" fillOpacity={1} fill="url(#colorTokensMonth)" />
-                                        </AreaChart>
-                                    </ChartContainer>
-                                </TabsContent>
-                            </Tabs>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-                <TabsContent value="users" className="mt-8">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-pink-500">User Overview</CardTitle>
-                            <CardDescription className="text-blue-400">List of registered users in your college.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            {areUsersLoading ? (
-                                <div className="space-y-2 mt-4">
-                                    <Skeleton className="h-10 w-full" />
-                                    <Skeleton className="h-10 w-full" />
-                                    <Skeleton className="h-10 w-full" />
+                ) : (
+                <>
+                <header className="text-center mb-10">
+                    <h1 className="text-4xl font-extrabold tracking-tighter text-pink-500">Ambassador Dashboard</h1>
+                    <p className="text-blue-400 mt-2">Your hub for growth and earnings.</p>
+                </header>
+                
+                <Tabs defaultValue="dashboard" className="w-full">
+                    <TabsList className="grid w-full grid-cols-3 max-w-2xl mx-auto rounded-xl">
+                        <TabsTrigger value="dashboard" className="data-[state=active]:text-pink-500 font-semibold">Dashboard</TabsTrigger>
+                        <TabsTrigger value="analytics" className="data-[state=active]:text-blue-500 font-semibold">Analytics</TabsTrigger>
+                        <TabsTrigger value="users" className="data-[state=active]:text-pink-500 font-semibold">User Management</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="dashboard" className="mt-8">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <Card className="md:col-span-2 bg-gradient-to-br from-pink-500 to-blue-500 text-primary-foreground p-6 relative overflow-hidden flex flex-col justify-between shadow-lg rounded-2xl">
+                                <div className="absolute -top-4 -right-4 w-24 h-24 bg-white/10 rounded-full"></div>
+                                <div className="absolute -bottom-8 -left-8 w-32 h-32 border-4 border-dashed border-white/20 rounded-full"></div>
+                                <div>
+                                    <CardTitle className="text-2xl flex items-center gap-2">
+                                        <Ticket /> Your Referral Voucher
+                                    </CardTitle>
+                                    <CardDescription className="text-primary-foreground/80 mt-1">Share this code with friends. You'll both get 30 tokens!</CardDescription>
                                 </div>
-                            ) : (
-                                <div className="w-full overflow-x-auto">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Email</TableHead>
-                                            <TableHead className="text-center">Tokens</TableHead>
-                                            <TableHead className="text-right">Actions</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {allUsers?.map((appUser) => (
-                                            <TableRow key={appUser.id}>
-                                                <TableCell className="font-medium truncate max-w-xs">{appUser.email}</TableCell>
-                                                <TableCell className="text-center">{appUser.tokens}</TableCell>
-                                                <TableCell className="text-right">
-                                                    <AlertDialog>
-                                                        <AlertDialogTrigger asChild>
-                                                            <Button variant="destructive" size="icon" className="h-8 w-8 bg-pink-500 hover:bg-pink-600 text-white">
-                                                                <Trash2 className="h-4 w-4" />
-                                                            </Button>
-                                                        </AlertDialogTrigger>
-                                                        <AlertDialogContent>
-                                                            <AlertDialogHeader>
-                                                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                                            <AlertDialogDescription>
-                                                                This action will permanently delete the user and all their data. This cannot be undone.
-                                                            </AlertDialogDescription>
-                                                            </AlertDialogHeader>
-                                                            <AlertDialogFooter>
-                                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                            <AlertDialogAction onClick={() => handleDeleteUser(appUser.id)}>Delete User</AlertDialogAction>
-                                                            </AlertDialogFooter>
-                                                        </AlertDialogContent>
-                                                    </AlertDialog>
-                                                </TableCell>
+                                <div className="flex items-center gap-2 mt-6 p-1.5 rounded-lg bg-black/20 border border-dashed border-white/30">
+                                    <Input readOnly value={ambassadorData.referralCode} className="bg-transparent border-0 text-xl font-mono tracking-widest flex-1 text-white placeholder:text-white/70 focus-visible:ring-0 focus-visible:ring-offset-0 h-auto"/>
+                                    <Button size="icon" variant="ghost" className="hover:bg-white/20" onClick={handleCopyReferralCode}>
+                                        {isCopied ? <Check className="text-green-400" /> : <Copy />}
+                                    </Button>
+                                    <Button size="icon" variant="ghost" className="hover:bg-white/20" onClick={handleShareCode}>
+                                        <Share2 />
+                                    </Button>
+                                </div>
+                            </Card>
+
+                            <Card>
+                                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                                    <CardTitle className="text-sm font-medium text-muted-foreground">Total Referred Users</CardTitle>
+                                    <UsersRound className="h-4 w-4 text-muted-foreground" />
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-3xl font-bold text-primary">{ambassadorData.referredUsersCount}</div>
+                                </CardContent>
+                            </Card>
+
+                            <Card>
+                                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                                    <CardTitle className="text-sm font-medium text-muted-foreground">Total Tokens Earned</CardTitle>
+                                    <Wallet className="h-4 w-4 text-muted-foreground" />
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-3xl font-bold text-primary">{ambassadorData.totalTokensEarned}</div>
+                                </CardContent>
+                            </Card>
+                        </div>
+                    </TabsContent>
+                    <TabsContent value="analytics" className="mt-8">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-pink-500">Growth & Earnings</CardTitle>
+                                <CardDescription className="text-blue-400">Track your referral performance over time.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <Tabs defaultValue="weekly">
+                                    <TabsList>
+                                        <TabsTrigger value="weekly" className="data-[state=active]:text-pink-500 font-medium">Weekly</TabsTrigger>
+                                        <TabsTrigger value="monthly" className="data-[state=active]:text-blue-500 font-medium">Monthly</TabsTrigger>
+                                    </TabsList>
+                                    <TabsContent value="weekly" className="pt-4">
+                                        <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
+                                            <AreaChart data={weeklyChartData} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
+                                                <defs>
+                                                    <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
+                                                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
+                                                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                                                    </linearGradient>
+                                                    <linearGradient id="colorTokens" x1="0" y1="0" x2="0" y2="1">
+                                                    <stop offset="5%" stopColor="hsl(var(--secondary))" stopOpacity={0.8}/>
+                                                    <stop offset="95%" stopColor="hsl(var(--secondary))" stopOpacity={0}/>
+                                                    </linearGradient>
+                                                </defs>
+                                                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                                <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
+                                                <YAxis yAxisId="left" orientation="left" stroke="hsl(var(--primary))" />
+                                                <YAxis yAxisId="right" orientation="right" stroke="hsl(var(--secondary))" />
+                                                <Tooltip content={<ChartTooltipContent />} />
+                                                <Legend content={<ChartLegendContent />} />
+                                                <Area yAxisId="left" type="monotone" dataKey="users" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorUsers)" />
+                                                <Area yAxisId="right" type="monotone" dataKey="tokens" stroke="hsl(var(--secondary))" fillOpacity={1} fill="url(#colorTokens)" />
+                                            </AreaChart>
+                                        </ChartContainer>
+                                    </TabsContent>
+                                    <TabsContent value="monthly" className="pt-4">
+                                        <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
+                                            <AreaChart data={monthlyChartData} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
+                                                <defs>
+                                                    <linearGradient id="colorUsersMonth" x1="0" y1="0" x2="0" y2="1">
+                                                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
+                                                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                                                    </linearGradient>
+                                                    <linearGradient id="colorTokensMonth" x1="0" y1="0" x2="0" y2="1">
+                                                    <stop offset="5%" stopColor="hsl(var(--secondary))" stopOpacity={0.8}/>
+                                                    <stop offset="95%" stopColor="hsl(var(--secondary))" stopOpacity={0}/>
+                                                    </linearGradient>
+                                                </defs>
+                                                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                                <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
+                                                <YAxis yAxisId="left" orientation="left" stroke="hsl(var(--primary))" />
+                                                <YAxis yAxisId="right" orientation="right" stroke="hsl(var(--secondary))" />
+                                                <Tooltip content={<ChartTooltipContent />} />
+                                                <Legend content={<ChartLegendContent />} />
+                                                <Area yAxisId="left" type="monotone" dataKey="users" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorUsersMonth)" />
+                                                <Area yAxisId="right" type="monotone" dataKey="tokens" stroke="hsl(var(--secondary))" fillOpacity={1} fill="url(#colorTokensMonth)" />
+                                            </AreaChart>
+                                        </ChartContainer>
+                                    </TabsContent>
+                                </Tabs>
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                    <TabsContent value="users" className="mt-8">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-pink-500">User Overview</CardTitle>
+                                <CardDescription className="text-blue-400">List of registered users in your college.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {areUsersLoading ? (
+                                    <div className="space-y-2 mt-4">
+                                        <Skeleton className="h-10 w-full" />
+                                        <Skeleton className="h-10 w-full" />
+                                        <Skeleton className="h-10 w-full" />
+                                    </div>
+                                ) : (
+                                    <div className="w-full overflow-x-auto">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Email</TableHead>
+                                                <TableHead className="text-center">Tokens</TableHead>
+                                                <TableHead className="text-right">Actions</TableHead>
                                             </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-            </Tabs>
-        </div>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {allUsers?.map((appUser) => (
+                                                <TableRow key={appUser.id}>
+                                                    <TableCell className="font-medium truncate max-w-xs">{appUser.email}</TableCell>
+                                                    <TableCell className="text-center">{appUser.tokens}</TableCell>
+                                                    <TableCell className="text-right">
+                                                        <AlertDialog>
+                                                            <AlertDialogTrigger asChild>
+                                                                <Button variant="destructive" size="icon" className="h-8 w-8 bg-pink-500 hover:bg-pink-600 text-white">
+                                                                    <Trash2 className="h-4 w-4" />
+                                                                </Button>
+                                                            </AlertDialogTrigger>
+                                                            <AlertDialogContent>
+                                                                <AlertDialogHeader>
+                                                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                                <AlertDialogDescription>
+                                                                    This action will permanently delete the user and all their data. This cannot be undone.
+                                                                </AlertDialogDescription>
+                                                                </AlertDialogHeader>
+                                                                <AlertDialogFooter>
+                                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                <AlertDialogAction onClick={() => handleDeleteUser(appUser.id)}>Delete User</AlertDialogAction>
+                                                                </AlertDialogFooter>
+                                                            </AlertDialogContent>
+                                                        </AlertDialog>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                </Tabs>
+                </>
+                )}
+            </div>
+        </>
     );
 }
