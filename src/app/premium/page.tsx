@@ -145,7 +145,7 @@ export default function PremiumPage() {
         <Card className="max-w-3xl mx-auto overflow-hidden shadow-2xl">
             <div className="p-8 bg-gradient-to-br from-gray-900 to-black text-white">
                 <h2 className="text-3xl font-bold mb-2">Upgrade to Premium</h2>
-                <p className="text-5xl font-extrabold mb-4">$1.99 <span className="text-lg font-normal text-muted-foreground">/ one-time</span></p>
+                <p className="text-5xl font-extrabold mb-4">₹99 <span className="text-lg font-normal text-muted-foreground">/ one-time</span></p>
                 <p className="text-muted-foreground mb-6">Get a lifetime of premium benefits with a single purchase.</p>
                 <ul className="space-y-4">
                     <li className="flex items-center gap-3">
