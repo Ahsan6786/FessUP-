@@ -48,11 +48,13 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail } from 'lucide-react';
+import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail, MessageCircle } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
+import type { Comment as CommentType } from '@/lib/types';
 
 
 interface Confession {
@@ -101,6 +103,12 @@ export default function CollegeConfessionsPage() {
   const [userData, setUserData] = useState<UserData | null>(null);
   const [friends, setFriends] = useState<Friend[]>([]);
   const [pendingRequests, setPendingRequests] = useState<string[]>([]);
+  const [isCommentDialogOpen, setIsCommentDialogOpen] = useState(false);
+  const [selectedConfession, setSelectedConfession] = useState<Confession | null>(null);
+  const [comments, setComments] = useState<CommentType[]>([]);
+  const [newComment, setNewComment] = useState('');
+  const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+
 
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -218,6 +226,8 @@ export default function CollegeConfessionsPage() {
     let unsubscribeBookmarks: () => void = () => {};
     let unsubscribeLikes: () => void = () => {};
     let unsubscribeFriends: () => void = () => {};
+    let unsubscribeComments: () => void = () => {};
+
 
     if (user) {
         const bookmarksQuery = collection(firestore, 'users', user.uid, 'bookmarks');
@@ -249,6 +259,17 @@ export default function CollegeConfessionsPage() {
         });
     }
 
+    if (selectedConfession && firestore) {
+        const commentsQuery = query(collection(firestore, 'colleges', collegeId, 'confessions', selectedConfession.id, 'comments'), orderBy('createdAt', 'asc'));
+        unsubscribeComments = onSnapshot(commentsQuery, (snapshot) => {
+            const commentsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CommentType));
+            setComments(commentsData);
+        }, (error) => {
+            const contextualError = new FirestorePermissionError({ operation: 'list', path: `colleges/${collegeId}/confessions/${selectedConfession.id}/comments` });
+            errorEmitter.emit('permission-error', contextualError);
+        });
+    }
+
 
     return () => {
       unsubscribeCategories();
@@ -256,8 +277,9 @@ export default function CollegeConfessionsPage() {
       unsubscribeBookmarks();
       unsubscribeLikes();
       unsubscribeFriends();
+      unsubscribeComments();
     };
-  }, [firestore, collegeId, user, selectedCategory]);
+  }, [firestore, collegeId, user, selectedCategory, selectedConfession]);
 
   const handleSendFriendRequest = async (receiverId: string) => {
     if (!user || !firestore) {
@@ -471,6 +493,44 @@ export default function CollegeConfessionsPage() {
     }
   };
 
+  const handleOpenComments = (confession: Confession) => {
+    setSelectedConfession(confession);
+    setIsCommentDialogOpen(true);
+  };
+
+  const handleSubmitComment = async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!user || !firestore || !selectedConfession || newComment.trim() === '') return;
+      setIsSubmittingComment(true);
+
+      const confessionRef = doc(firestore, 'colleges', collegeId, 'confessions', selectedConfession.id);
+      const commentsColRef = collection(confessionRef, 'comments');
+      
+      const commentData = {
+          text: newComment,
+          authorId: user.uid,
+          createdAt: serverTimestamp(),
+      };
+
+      try {
+        const batch = writeBatch(firestore);
+        batch.set(doc(commentsColRef), commentData);
+        batch.update(confessionRef, { commentCount: increment(1) });
+        await batch.commit();
+
+        setNewComment('');
+      } catch (error) {
+           const contextualError = new FirestorePermissionError({
+            operation: 'write',
+            path: confessionRef.path,
+        });
+        errorEmitter.emit('permission-error', contextualError);
+      } finally {
+        setIsSubmittingComment(false);
+      }
+  }
+
+
   const getCategoryName = (categoryId: string) => {
     const category = categories.find(cat => cat.id === categoryId);
     if (category?.name === 'Relationship') {
@@ -630,6 +690,10 @@ export default function CollegeConfessionsPage() {
                             <Heart className={`w-4 h-4 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
                             <span>{confession.likeCount || 0}</span>
                         </Button>
+                         <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleOpenComments(confession)}>
+                            <MessageCircle className="w-4 h-4" />
+                            <span>{confession.commentCount || 0}</span>
+                        </Button>
                         {!isOwnPost && (
                            isFriend ? (
                              <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleStartChat(confession.authorId)}>
@@ -660,6 +724,48 @@ export default function CollegeConfessionsPage() {
             </div>
           )}
       </div>
+
+       <Dialog open={isCommentDialogOpen} onOpenChange={setIsCommentDialogOpen}>
+            <DialogContent className="sm:max-w-lg h-[90vh] flex flex-col p-0">
+                {selectedConfession && (
+                    <>
+                        <DialogHeader className="p-6 pb-2">
+                            <DialogTitle>Comments</DialogTitle>
+                             <Card className="mt-2 text-sm text-muted-foreground break-words whitespace-pre-wrap p-4">
+                               {selectedConfession.text}
+                             </Card>
+                        </DialogHeader>
+                        <ScrollArea className="flex-1 px-6">
+                            <div className="space-y-4">
+                            {comments.length > 0 ? comments.map(comment => (
+                                <div key={comment.id} className="text-sm">
+                                    <p className="p-3 bg-muted rounded-lg break-words">{comment.text}</p>
+                                    <p className="text-xs text-muted-foreground mt-1 pl-1">
+                                        {formatDistanceToNow(comment.createdAt.toDate(), { addSuffix: true })}
+                                    </p>
+                                </div>
+                            )) : (
+                                <p className="text-center text-muted-foreground py-8">No comments yet. Be the first!</p>
+                            )}
+                            </div>
+                        </ScrollArea>
+                        <DialogFooter className="p-6 pt-2 border-t">
+                            <form onSubmit={handleSubmitComment} className="w-full flex items-center gap-2">
+                                <Input 
+                                    placeholder="Add a comment..."
+                                    value={newComment}
+                                    onChange={(e) => setNewComment(e.target.value)}
+                                    disabled={isSubmittingComment}
+                                />
+                                <Button type="submit" disabled={isSubmittingComment || newComment.trim() === ''}>
+                                    {isSubmittingComment ? '...' : 'Send'}
+                                </Button>
+                            </form>
+                        </DialogFooter>
+                    </>
+                )}
+            </DialogContent>
+        </Dialog>
 
     </div>
   );

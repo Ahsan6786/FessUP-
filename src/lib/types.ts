@@ -27,3 +27,10 @@ export interface FriendRequest {
     status: 'pending' | 'accepted' | 'rejected';
     createdAt: Timestamp;
 }
+
+export interface Comment {
+    id: string;
+    text: string;
+    authorId: string;
+    createdAt: Timestamp;
+}
