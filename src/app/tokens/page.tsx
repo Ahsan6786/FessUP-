@@ -108,7 +108,11 @@ export default function TokensPage() {
             navigator.clipboard.writeText(`${shareData.text}\nGet the app here: ${shareData.url}`);
             toast({ title: 'Link Copied!', description: 'Share link copied to your clipboard.'});
         }
-    } catch (error) {
+    } catch (error: any) {
+        // Don't show an error if the user cancels the share dialog.
+        if (error.name === 'AbortError') {
+          return;
+        }
         console.error("Error sharing:", error);
         toast({ title: 'Could not share', description: 'There was an error trying to share.', variant: 'destructive'});
     }
@@ -323,5 +327,3 @@ export default function TokensPage() {
     </div>
   );
 }
-
-    
