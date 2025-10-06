@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -8,7 +7,7 @@ import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc, u
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Copy, Check, Users, BarChart, Trash2, LineChart, UsersRound, Wallet, Share2, Ticket, Gem } from 'lucide-react';
+import { Copy, Check, Users, BarChart, Trash2, LineChart, UsersRound, Wallet, Share2, Ticket, Gem, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { User as AppUser } from '@/lib/types';
@@ -49,7 +48,7 @@ interface ChartData {
 export default function AmbassadorPage() {
     const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
-    const router = useRouter();
+    router = useRouter();
     const { toast } = useToast();
     const [isAuthorized, setIsAuthorized] = useState(false);
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
@@ -139,7 +138,7 @@ export default function AmbassadorPage() {
         // Process Monthly Data
         const last6Months = eachMonthOfInterval({ start: subMonths(today, 5), end: today });
          const monthlyData = last6Months.map(month => {
-            const monthStr = format(month, 'MMM');
+            const monthStr = format(month, 'MMM yyyy');
             const usersInMonth = referredUsers.filter(u => u.createdAt && format(u.createdAt.toDate(), 'yyyy-MM') === format(month, 'yyyy-MM'));
             return {
                 name: monthStr,
@@ -280,12 +279,12 @@ export default function AmbassadorPage() {
 
     const chartConfig = {
       users: {
-        label: "Users",
-        color: "hsl(var(--primary))",
+        label: "New Users",
+        color: "hsl(var(--chart-1))",
       },
       tokens: {
-        label: "Tokens",
-        color: "hsl(var(--secondary))",
+        label: "Tokens Earned",
+        color: "hsl(var(--chart-2))",
       },
     } satisfies import('recharts').LegendPayload[];
 
@@ -372,25 +371,24 @@ export default function AmbassadorPage() {
                                         <TabsContent value="weekly" className="pt-4">
                                             {weeklyChartData.length > 0 ? (
                                                 <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
-                                                    <AreaChart data={weeklyChartData} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
-                                                        <defs>
+                                                    <AreaChart data={weeklyChartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                                                         <defs>
                                                             <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                                                            <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
-                                                            <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                                                                <stop offset="5%" stopColor="var(--color-users)" stopOpacity={0.8}/>
+                                                                <stop offset="95%" stopColor="var(--color-users)" stopOpacity={0}/>
                                                             </linearGradient>
                                                             <linearGradient id="colorTokens" x1="0" y1="0" x2="0" y2="1">
-                                                            <stop offset="5%" stopColor="hsl(var(--secondary))" stopOpacity={0.8}/>
-                                                            <stop offset="95%" stopColor="hsl(var(--secondary))" stopOpacity={0}/>
+                                                                <stop offset="5%" stopColor="var(--color-tokens)" stopOpacity={0.8}/>
+                                                                <stop offset="95%" stopColor="var(--color-tokens)" stopOpacity={0}/>
                                                             </linearGradient>
                                                         </defs>
                                                         <CartesianGrid strokeDasharray="3 3" vertical={false} />
                                                         <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
-                                                        <YAxis yAxisId="left" orientation="left" stroke="hsl(var(--primary))" />
-                                                        <YAxis yAxisId="right" orientation="right" stroke="hsl(var(--secondary))" />
+                                                        <YAxis />
                                                         <Tooltip content={<ChartTooltipContent />} />
                                                         <Legend content={<ChartLegendContent />} />
-                                                        <Area yAxisId="left" type="monotone" dataKey="users" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorUsers)" />
-                                                        <Area yAxisId="right" type="monotone" dataKey="tokens" stroke="hsl(var(--secondary))" fillOpacity={1} fill="url(#colorTokens)" />
+                                                        <Area type="monotone" dataKey="users" stroke="var(--color-users)" fillOpacity={1} fill="url(#colorUsers)" />
+                                                        <Area type="monotone" dataKey="tokens" stroke="var(--color-tokens)" fillOpacity={1} fill="url(#colorTokens)" />
                                                     </AreaChart>
                                                 </ChartContainer>
                                             ) : (
@@ -400,25 +398,24 @@ export default function AmbassadorPage() {
                                         <TabsContent value="monthly" className="pt-4">
                                              {monthlyChartData.length > 0 ? (
                                                 <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
-                                                    <AreaChart data={monthlyChartData} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
+                                                    <AreaChart data={monthlyChartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                                                         <defs>
                                                             <linearGradient id="colorUsersMonth" x1="0" y1="0" x2="0" y2="1">
-                                                            <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
-                                                            <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                                                                <stop offset="5%" stopColor="var(--color-users)" stopOpacity={0.8}/>
+                                                                <stop offset="95%" stopColor="var(--color-users)" stopOpacity={0}/>
                                                             </linearGradient>
                                                             <linearGradient id="colorTokensMonth" x1="0" y1="0" x2="0" y2="1">
-                                                            <stop offset="5%" stopColor="hsl(var(--secondary))" stopOpacity={0.8}/>
-                                                            <stop offset="95%" stopColor="hsl(var(--secondary))" stopOpacity={0}/>
+                                                                <stop offset="5%" stopColor="var(--color-tokens)" stopOpacity={0.8}/>
+                                                                <stop offset="95%" stopColor="var(--color-tokens)" stopOpacity={0}/>
                                                             </linearGradient>
                                                         </defs>
                                                         <CartesianGrid strokeDasharray="3 3" vertical={false} />
                                                         <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
-                                                        <YAxis yAxisId="left" orientation="left" stroke="hsl(var(--primary))" />
-                                                        <YAxis yAxisId="right" orientation="right" stroke="hsl(var(--secondary))" />
+                                                        <YAxis />
                                                         <Tooltip content={<ChartTooltipContent />} />
                                                         <Legend content={<ChartLegendContent />} />
-                                                        <Area yAxisId="left" type="monotone" dataKey="users" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorUsersMonth)" />
-                                                        <Area yAxisId="right" type="monotone" dataKey="tokens" stroke="hsl(var(--secondary))" fillOpacity={1} fill="url(#colorTokensMonth)" />
+                                                        <Area type="monotone" dataKey="users" stroke="var(--color-users)" fillOpacity={1} fill="url(#colorUsersMonth)" />
+                                                        <Area type="monotone" dataKey="tokens" stroke="var(--color-tokens)" fillOpacity={1} fill="url(#colorTokensMonth)" />
                                                     </AreaChart>
                                                 </ChartContainer>
                                              ) : (
