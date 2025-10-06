@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Coins, Gift, Copy, Check, Ticket, Star } from 'lucide-react';
+import { Coins, Gift, Copy, Check, Ticket, Star, Share2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -89,6 +89,29 @@ export default function TokensPage() {
     setIsCopied(true);
     toast({ title: 'Copied to clipboard!' });
     setTimeout(() => setIsCopied(false), 2000);
+  };
+  
+  const handleShareCode = async () => {
+    if (!userData?.referralCode) return;
+
+    const shareData = {
+        title: "Join me on FessUp!",
+        text: `Join me on FessUp! and get 30 FREE tokens. Use my referral code: ${userData.referralCode}`,
+        url: window.location.origin
+    };
+
+    try {
+        if (navigator.share) {
+            await navigator.share(shareData);
+        } else {
+            // Fallback for browsers that don't support the Share API
+            navigator.clipboard.writeText(`${shareData.text}\nGet the app here: ${shareData.url}`);
+            toast({ title: 'Link Copied!', description: 'Share link copied to your clipboard.'});
+        }
+    } catch (error) {
+        console.error("Error sharing:", error);
+        toast({ title: 'Could not share', description: 'There was an error trying to share.', variant: 'destructive'});
+    }
   };
 
   const handleClaimReward = async () => {
@@ -231,10 +254,13 @@ export default function TokensPage() {
                     </CardTitle>
                     <CardDescription className="text-primary-foreground/80 mt-1">Share this code with friends. You'll both get 30 tokens!</CardDescription>
                 </div>
-                <div className="flex items-center gap-4 mt-6 p-3 rounded-lg bg-black/20 border border-dashed border-white/30">
+                <div className="flex items-center gap-2 mt-6 p-3 rounded-lg bg-black/20 border border-dashed border-white/30">
                     <Input readOnly value={userData.referralCode} className="bg-transparent border-0 text-2xl font-mono tracking-widest flex-1 text-white placeholder:text-white/70 focus-visible:ring-0 focus-visible:ring-offset-0"/>
                     <Button size="icon" variant="ghost" className="hover:bg-white/20" onClick={handleCopyReferralCode}>
                         {isCopied ? <Check className="text-green-400" /> : <Copy />}
+                    </Button>
+                     <Button size="icon" variant="ghost" className="hover:bg-white/20" onClick={handleShareCode}>
+                        <Share2 />
                     </Button>
                 </div>
             </Card>
@@ -297,3 +323,5 @@ export default function TokensPage() {
     </div>
   );
 }
+
+    
