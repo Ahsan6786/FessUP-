@@ -18,4 +18,5 @@ export interface User {
     collegeId?: string;
     referredUsersCount?: number;
     createdAt?: Timestamp;
+    photoURL?: string;
 }

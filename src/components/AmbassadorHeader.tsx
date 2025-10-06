@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { Button } from './ui/button';
-import { useUser, useAuth } from '@/firebase';
+import { useUser, useAuth, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter, usePathname } from 'next/navigation';
 import { LogOut, Moon, Sun, Shield } from 'lucide-react';
@@ -19,21 +19,31 @@ import { useEffect, useState } from 'react';
 import { useTheme } from "next-themes";
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import Image from 'next/image';
+import { doc, getDoc } from 'firebase/firestore';
+import type { User as AppUser } from '@/lib/types';
 
 export default function AmbassadorHeader() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
   const { setTheme, theme } = useTheme();
-  const [userInitial, setUserInitial] = useState('');
-  const [photoURL, setPhotoURL] = useState<string | null>(null);
+  const [userData, setUserData] = useState<AppUser | null>(null);
 
   useEffect(() => {
-    if(user){
-        setUserInitial(user.email ? user.email.charAt(0).toUpperCase() : 'A');
-        setPhotoURL(user.photoURL);
+    const fetchUserData = async () => {
+        if (user && firestore) {
+            const userDocRef = doc(firestore, 'users', user.uid);
+            const userDocSnap = await getDoc(userDocRef);
+            if (userDocSnap.exists()) {
+                setUserData(userDocSnap.data() as AppUser);
+            }
+        }
     }
-  }, [user]);
+    if(user && firestore) {
+        fetchUserData();
+    }
+  }, [user, firestore]);
 
   const handleLogout = async () => {
     if (auth) {
@@ -42,12 +52,18 @@ export default function AmbassadorHeader() {
     }
   };
 
+  const getInitial = () => {
+      if(userData?.name) return userData.name.charAt(0).toUpperCase();
+      if(userData?.email) return userData.email.charAt(0).toUpperCase();
+      return 'A';
+  }
+
   return (
     <header className="bg-card border-b sticky top-0 z-40 w-full">
       <div className="container mx-auto flex justify-between items-center p-4">
         <div className="flex items-center gap-2">
           <Link href="/ambassador" className="flex items-center gap-2 text-lg sm:text-xl font-bold text-foreground">
-              <Shield className="text-primary"/>
+              <Image src="/ambassador_logo.png" alt="Ambassador Logo" width={28} height={28} />
               <span className="hidden sm:inline">Ambassador Hub</span>
               <span className="sm:hidden">Ambassador</span>
           </Link>
@@ -65,18 +81,18 @@ export default function AmbassadorHeader() {
 
           {isUserLoading ? (
             <div className="h-10 w-10 bg-muted rounded-full animate-pulse" />
-          ) : user ? (
+          ) : user && userData ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                    <Avatar className="h-10 w-10">
-                    <AvatarImage src={photoURL || undefined} alt={user.email || 'User avatar'} />
-                    <AvatarFallback>{userInitial}</AvatarFallback>
+                    <AvatarImage src={userData.photoURL || undefined} alt={userData.name || 'User avatar'} />
+                    <AvatarFallback>{getInitial()}</AvatarFallback>
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align='end'>
-                <DropdownMenuLabel>Signed in as {user.email}</DropdownMenuLabel>
+                <DropdownMenuLabel>Signed in as {userData.name || userData.email}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout} className='text-destructive cursor-pointer'>
                   <LogOut className='mr-2 h-4 w-4' />
