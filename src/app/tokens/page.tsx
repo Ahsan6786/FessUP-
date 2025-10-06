@@ -156,26 +156,26 @@ export default function TokensPage() {
 
             // Give tokens to the current user
             transaction.update(currentUserDocRef, {
-                tokens: increment(5),
-                totalTokensEarned: increment(5),
+                tokens: increment(30),
+                totalTokensEarned: increment(30),
                 referredBy: referrerId,
             });
 
             // Give tokens to the referrer
             transaction.update(referrerDocRef, {
-                tokens: increment(5),
-                totalTokensEarned: increment(5),
+                tokens: increment(30),
+                totalTokensEarned: increment(30),
             });
         });
 
-        toast({ title: 'Success!', description: 'You and your friend have both received 5 tokens.' });
+        toast({ title: 'Success!', description: 'You and your friend have both received 30 tokens.' });
         setReferralCodeInput('');
     } catch (error) {
         const permissionError = new FirestorePermissionError({
             path: `/users/{userId}`, 
             operation: 'update',
             requestResourceData: { 
-                tokens: 'increment(5)',
+                tokens: 'increment(30)',
                 referredBy: '{referrerId}',
             },
         });
@@ -229,7 +229,7 @@ export default function TokensPage() {
                     <CardTitle className="text-2xl flex items-center gap-2">
                         <Ticket /> Your Referral Voucher
                     </CardTitle>
-                    <CardDescription className="text-primary-foreground/80 mt-1">Share this code with friends. You'll both get 5 tokens!</CardDescription>
+                    <CardDescription className="text-primary-foreground/80 mt-1">Share this code with friends. You'll both get 30 tokens!</CardDescription>
                 </div>
                 <div className="flex items-center gap-4 mt-6 p-3 rounded-lg bg-black/20 border border-dashed border-white/30">
                     <Input readOnly value={userData.referralCode} className="bg-transparent border-0 text-2xl font-mono tracking-widest flex-1 text-white placeholder:text-white/70 focus-visible:ring-0 focus-visible:ring-offset-0"/>
@@ -245,7 +245,7 @@ export default function TokensPage() {
                     <CardTitle className="text-lg flex items-center gap-2">
                       <Star /> Apply Referral Code
                     </CardTitle>
-                    <CardDescription>Enter a friend's code to earn 5 bonus tokens.</CardDescription>
+                    <CardDescription>Enter a friend's code to earn 30 bonus tokens.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="flex items-center gap-2">
@@ -297,5 +297,3 @@ export default function TokensPage() {
     </div>
   );
 }
-
-    
