@@ -51,14 +51,6 @@ export default function TokensPage() {
   const [isClaimingReward, setIsClaimingReward] = useState(false);
 
   useEffect(() => {
-    document.documentElement.classList.add('token-voucher-theme');
-    // Cleanup on component unmount
-    return () => {
-        document.documentElement.classList.remove('token-voucher-theme');
-    }
-  }, []);
-
-  useEffect(() => {
     if (isUserLoading) return;
     if (!user) {
       router.push('/login');
@@ -226,16 +218,16 @@ export default function TokensPage() {
       ) : userData ? (
         <div className="grid gap-8 md:grid-cols-2">
             <div className="md:col-span-2">
-                <Card className="bg-secondary/50 border-border">
+                <Card>
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-lg text-secondary-foreground">
+                        <CardTitle className="flex items-center gap-2 text-lg">
                             <Coins />
                             Token Balance
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="grid grid-cols-3 gap-4 text-center">
                         <div>
-                            <p className="text-4xl font-bold text-secondary-foreground">{userData.tokens}</p>
+                            <p className="text-4xl font-bold">{userData.tokens}</p>
                             <p className="text-sm text-muted-foreground">Available</p>
                         </div>
                          <div>
@@ -271,7 +263,7 @@ export default function TokensPage() {
             </Card>
 
 
-            <Card className="border-border bg-card">
+            <Card>
                  <CardHeader>
                     <CardTitle className="text-lg flex items-center gap-2">
                       <Star /> Apply Referral Code

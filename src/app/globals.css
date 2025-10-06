@@ -28,25 +28,25 @@
   }
  
   .dark {
-    --background: 240 10% 3.9%; /* #0b0b0b */
+    --background: 230 20% 10%;
     --foreground: 0 0% 98%; /* #ffffff */
     --card: 240 10% 3.9%;
     --card-foreground: 0 0% 98%;
     --popover: 240 10% 3.9%;
     --popover-foreground: 0 0% 98%;
-    --primary: 326 100% 65%; /* pink from #ff4ecd */
-    --primary-foreground: 326 84% 9.8%;
-    --secondary: 258 90% 66%; /* purple from #8b5cf6 */
-    --secondary-foreground: 0 0% 98%;
+    --primary: 340 92% 70%; /* Brighter Pink */
+    --primary-foreground: 240 10% 3.9%;
+    --secondary: 220 25% 15%; /* Dark Blue */
+    --secondary-foreground: 220 25% 90%;
     --muted: 240 4% 15.9%;
     --muted-foreground: 240 5% 64.9%;
-    --accent: 240 4% 15.9%;
-    --accent-foreground: 0 0% 98%;
+    --accent: 220 25% 25%;
+    --accent-foreground: 210 40% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 4% 15.9%;
-    --input: 240 4% 15.9%;
-    --ring: 326 100% 65%;
+    --border: 220 25% 25%;
+    --input: 220 25% 20%;
+    --ring: 340 92% 70%;
     --radius: 1rem;
   }
 
@@ -93,31 +93,6 @@
     --secondary: 140 20% 15%;
     --border: 140 20% 20%;
     --input: 140 20% 20%;
-  }
-
-
-  .token-voucher-theme {
-    --primary: 340 82% 56%; /* Hot Pink */
-    --primary-foreground: 340 82% 98%;
-    --secondary: 221 83% 96%; /* Light Blue */
-    --secondary-foreground: 221 83% 20%;
-    --accent: 221 83% 90%; /* A slightly darker blue */
-    --accent-foreground: 221 83% 10%;
-    --ring: 340 82% 56%;
-  }
-  
-  .dark.token-voucher-theme {
-    --background: 230 20% 10%;
-    --primary: 340 92% 70%; /* Brighter Pink */
-    --primary-foreground: 240 10% 3.9%;
-    --secondary: 220 25% 15%; /* Dark Blue */
-    --secondary-foreground: 220 25% 90%;
-    --accent: 220 25% 25%;
-    --accent-foreground: 210 40% 98%;
-    --ring: 340 92% 70%;
-    --card: 230 20% 12%;
-    --border: 220 25% 25%;
-    --input: 220 25% 20%;
   }
 }
 
