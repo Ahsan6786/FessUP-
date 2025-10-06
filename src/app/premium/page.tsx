@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Gem, CheckCircle, Crown, Star, Sparkles, Ghost } from 'lucide-react';
+import { Gem, CheckCircle, Crown, Star, Sparkles, Ghost, Shield, LifeBuoy } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import type { User } from '@/lib/types';
@@ -134,13 +134,21 @@ export default function PremiumPage() {
                 <ul className="space-y-4">
                     <li className="flex items-center gap-3">
                         <Gem className="text-yellow-400 w-5 h-5"/>
-                        <span><span className="font-bold">100 Bonus Tokens</span> Instantly</span>
+                        <span><span className="font-bold">150 Bonus Tokens</span> Instantly</span>
                     </li>
                     <li className="flex items-center gap-3">
                         <CheckCircle className="text-yellow-400 w-5 h-5"/>
                         <span>Exclusive <span className="font-bold">Premium Badge</span> next to your name</span>
                     </li>
                     <li className="flex items-center gap-3">
+                        <Shield className="text-yellow-400 w-5 h-5"/>
+                        <span>Become eligible for the <span className="font-bold">College Ambassador</span> role</span>
+                    </li>
+                    <li className="flex items-center gap-3">
+                        <LifeBuoy className="text-yellow-400 w-5 h-5"/>
+                        <span><span className="font-bold">Priority Support</span></span>
+                    </li>
+                     <li className="flex items-center gap-3">
                         <Sparkles className="text-yellow-400 w-5 h-5"/>
                         <span>More features coming soon!</span>
                     </li>
@@ -153,7 +161,7 @@ export default function PremiumPage() {
                     onClick={handleUpgradeClick}
                     disabled={isUpgrading}
                 >
-                    {isUpgrading ? 'Upgrading...' : 'Upgrade Now & Get 100 Tokens'}
+                    {isUpgrading ? 'Upgrading...' : 'Upgrade Now & Get 150 Tokens'}
                 </Button>
             </div>
         </Card>
