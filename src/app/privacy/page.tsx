@@ -82,7 +82,7 @@ export default function PrivacyPolicyPage() {
 
             <section>
               <h2 className="text-2xl font-bold mb-2">8. Contact Us</h2>
-              <p>If you have any questions about this Privacy Policy, please contact us at: <a href="mailto:privacy@fessup.app" className="text-primary hover:underline">privacy@fessup.app</a></p>
+              <p>If you have any questions about this Privacy Policy, please contact us at: <a href="mailto:mitraai0001@gmail.com" className="text-primary hover:underline">mitraai0001@gmail.com</a></p>
             </section>
           </CardContent>
         </Card>

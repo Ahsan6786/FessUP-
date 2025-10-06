@@ -67,7 +67,7 @@ export default function TermsOfServicePage() {
 
             <section>
               <h2 className="text-2xl font-bold mb-2">8. Contact Us</h2>
-              <p>If you have any questions about these Terms, please contact us at: <a href="mailto:terms@fessup.app" className="text-primary hover:underline">terms@fessup.app</a></p>
+              <p>If you have any questions about these Terms, please contact us at: <a href="mailto:mitraai0001@gmail.com" className="text-primary hover:underline">mitraai0001@gmail.com</a></p>
             </section>
           </CardContent>
         </Card>
