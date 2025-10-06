@@ -35,7 +35,7 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
-  const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
+  const { setIsOpen: setCollegeSelectionOpen, setSignupType } = useCollegeSelection();
 
    useEffect(() => {
     const tab = searchParams.get('type') || 'user';
@@ -153,7 +153,8 @@ export default function LoginPage() {
 
   const handleSignUpClick = (e: React.MouseEvent) => {
     e.preventDefault();
-    if(activeTab === 'user') {
+    if(activeTab === 'user' || activeTab === 'ambassador') {
+        setSignupType(activeTab);
         setCollegeSelectionOpen(true);
     } else {
         router.push(`/signup?type=${activeTab}`);

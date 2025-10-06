@@ -24,6 +24,7 @@ import { SplashScreen } from '@/components/SplashScreen';
 interface CollegeSelectionContextType {
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
+  setSignupType: (type: 'user' | 'ambassador') => void;
 }
 
 const CollegeSelectionContext = createContext<CollegeSelectionContextType | undefined>(undefined);
@@ -42,20 +43,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const [isCollegeSelectionOpen, setIsCollegeSelectionOpen] = useState(false);
+  const [signupType, setSignupType] = useState<'user' | 'ambassador'>('user');
   const [searchTerm, setSearchTerm] = useState('');
   const [isSplashLoading, setIsSplashLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
-    // Only show splash screen on the very first load of the landing page
     const hasSeenSplash = sessionStorage.getItem('hasSeenSplash');
     if (pathname === '/' && !hasSeenSplash) {
       setIsSplashLoading(true);
       const timer = setTimeout(() => {
         setIsSplashLoading(false);
         sessionStorage.setItem('hasSeenSplash', 'true');
-      }, 2000); // Splash screen duration
+      }, 2000);
       return () => clearTimeout(timer);
     } else {
       setIsSplashLoading(false);
@@ -66,7 +67,7 @@ export default function RootLayout({
     localStorage.setItem('selectedCollege', collegeId);
     setIsCollegeSelectionOpen(false);
     setSearchTerm('');
-    router.push(`/signup`);
+    router.push(`/signup?type=${signupType}`);
   };
 
   const filteredColleges = useMemo(() => {
@@ -74,6 +75,12 @@ export default function RootLayout({
       college.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [searchTerm]);
+  
+  const contextValue = useMemo(() => ({
+    isOpen: isCollegeSelectionOpen,
+    setIsOpen: setIsCollegeSelectionOpen,
+    setSignupType: setSignupType,
+  }), [isCollegeSelectionOpen]);
 
   const isAuthPage = pathname === '/login' || pathname === '/signup';
   const isLandingPage = pathname === '/';
@@ -98,7 +105,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <FirebaseClientProvider>
-            <CollegeSelectionContext.Provider value={{ isOpen: isCollegeSelectionOpen, setIsOpen: setIsCollegeSelectionOpen }}>
+            <CollegeSelectionContext.Provider value={contextValue}>
               <SidebarProvider>
                 <SplashScreen isLoading={isSplashLoading} />
                 {!isSplashLoading && (
@@ -125,7 +132,7 @@ export default function RootLayout({
                       <DialogTitle asChild>
                       <CardHeader className="p-0 text-center">
                           <Image src="/logo.png" alt="FessUp! Logo" width={64} height={64} className="mx-auto" />
-                          <CardTitle className="mt-4 text-3xl font-bold">Enter the Board</CardTitle>
+                          <CardTitle className="mt-4 text-3xl font-bold">Select Your College</CardTitle>
                       </CardHeader>
                       </DialogTitle>
                       <DialogDescription asChild>

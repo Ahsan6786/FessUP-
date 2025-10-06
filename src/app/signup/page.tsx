@@ -73,6 +73,8 @@ export default function SignupPage() {
             description: 'Please select your college before signing up.',
             variant: 'destructive',
           });
+          // Redirect to home or open selection modal
+          router.push('/');
           setCollegeSelectionOpen(true);
         } else {
           setCollegeId(storedCollegeId);
@@ -223,5 +225,3 @@ export default function SignupPage() {
     </div>
   );
 }
-
-    
