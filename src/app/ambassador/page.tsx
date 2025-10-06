@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -27,7 +28,7 @@ import { FirestorePermissionError } from '@/firebase/errors';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
 import { Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, AreaChart } from 'recharts';
-import { startOfWeek, startOfMonth, format, subDays, subMonths, eachDayOfInterval, eachMonthOfInterval, add } from 'date-fns';
+import { startOfWeek, startOfMonth, format, subDays, subMonths, eachDayOfInterval, eachMonthOfInterval, add, isBefore, isEqual } from 'date-fns';
 import { Input } from '@/components/ui/input';
 import { AmbassadorWelcomeScreen } from '@/components/AmbassadorWelcomeScreen';
 
@@ -41,14 +42,13 @@ interface AmbassadorData extends AppUser {
 
 interface ChartData {
     name: string;
-    users: number;
-    tokens: number;
+    members: number;
 }
 
 export default function AmbassadorPage() {
     const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
-    router = useRouter();
+    const router = useRouter();
     const { toast } = useToast();
     const [isAuthorized, setIsAuthorized] = useState(false);
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
@@ -121,29 +121,30 @@ export default function AmbassadorPage() {
     useEffect(() => {
         if (referredUsers.length === 0) return;
 
-        // Process Weekly Data
+        // Process Weekly Data (Cumulative)
         const today = new Date();
         const last7Days = eachDayOfInterval({ start: subDays(today, 6), end: today });
         const weeklyData = last7Days.map(day => {
-            const dayStr = format(day, 'MMM d');
-            const usersOnDay = referredUsers.filter(u => u.createdAt && format(u.createdAt.toDate(), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd'));
+            const usersUpToDay = referredUsers.filter(u => 
+                u.createdAt && (isBefore(u.createdAt.toDate(), day) || isEqual(u.createdAt.toDate(), day))
+            );
             return {
-                name: dayStr,
-                users: usersOnDay.length,
-                tokens: usersOnDay.length * 30, // 30 tokens per referral
+                name: format(day, 'MMM d'),
+                members: usersUpToDay.length,
             };
         });
         setWeeklyChartData(weeklyData);
 
-        // Process Monthly Data
+        // Process Monthly Data (Cumulative)
         const last6Months = eachMonthOfInterval({ start: subMonths(today, 5), end: today });
-         const monthlyData = last6Months.map(month => {
-            const monthStr = format(month, 'MMM yyyy');
-            const usersInMonth = referredUsers.filter(u => u.createdAt && format(u.createdAt.toDate(), 'yyyy-MM') === format(month, 'yyyy-MM'));
+        const monthlyData = last6Months.map(month => {
+            const endOfMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0); // Get the last day of the month
+             const usersUpToMonth = referredUsers.filter(u => 
+                u.createdAt && (isBefore(u.createdAt.toDate(), endOfMonth) || isEqual(u.createdAt.toDate(), endOfMonth))
+            );
             return {
-                name: monthStr,
-                users: usersInMonth.length,
-                tokens: usersInMonth.length * 30,
+                name: format(month, 'MMM yyyy'),
+                members: usersUpToMonth.length,
             };
         });
         setMonthlyChartData(monthlyData);
@@ -278,13 +279,9 @@ export default function AmbassadorPage() {
     }
 
     const chartConfig = {
-      users: {
-        label: "New Users",
+      members: {
+        label: "Total Members",
         color: "hsl(var(--chart-1))",
-      },
-      tokens: {
-        label: "Tokens Earned",
-        color: "hsl(var(--chart-2))",
       },
     } satisfies import('recharts').LegendPayload[];
 
@@ -359,8 +356,8 @@ export default function AmbassadorPage() {
                         <TabsContent value="analytics" className="mt-8">
                             <Card>
                                 <CardHeader>
-                                    <CardTitle className="text-pink-500">Growth & Earnings</CardTitle>
-                                    <CardDescription className="text-blue-400">Track your referral performance over time.</CardDescription>
+                                    <CardTitle className="text-pink-500">Member Growth</CardTitle>
+                                    <CardDescription className="text-blue-400">Track your cumulative referral growth over time.</CardDescription>
                                 </CardHeader>
                                 <CardContent>
                                     <Tabs defaultValue="weekly">
@@ -373,13 +370,9 @@ export default function AmbassadorPage() {
                                                 <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
                                                     <AreaChart data={weeklyChartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                                                          <defs>
-                                                            <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                                                                <stop offset="5%" stopColor="var(--color-users)" stopOpacity={0.8}/>
-                                                                <stop offset="95%" stopColor="var(--color-users)" stopOpacity={0}/>
-                                                            </linearGradient>
-                                                            <linearGradient id="colorTokens" x1="0" y1="0" x2="0" y2="1">
-                                                                <stop offset="5%" stopColor="var(--color-tokens)" stopOpacity={0.8}/>
-                                                                <stop offset="95%" stopColor="var(--color-tokens)" stopOpacity={0}/>
+                                                            <linearGradient id="colorMembers" x1="0" y1="0" x2="0" y2="1">
+                                                                <stop offset="5%" stopColor="var(--color-members)" stopOpacity={0.8}/>
+                                                                <stop offset="95%" stopColor="var(--color-members)" stopOpacity={0}/>
                                                             </linearGradient>
                                                         </defs>
                                                         <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -387,8 +380,7 @@ export default function AmbassadorPage() {
                                                         <YAxis />
                                                         <Tooltip content={<ChartTooltipContent />} />
                                                         <Legend content={<ChartLegendContent />} />
-                                                        <Area type="monotone" dataKey="users" stroke="var(--color-users)" fillOpacity={1} fill="url(#colorUsers)" />
-                                                        <Area type="monotone" dataKey="tokens" stroke="var(--color-tokens)" fillOpacity={1} fill="url(#colorTokens)" />
+                                                        <Area type="monotone" dataKey="members" stroke="var(--color-members)" fillOpacity={1} fill="url(#colorMembers)" />
                                                     </AreaChart>
                                                 </ChartContainer>
                                             ) : (
@@ -400,13 +392,9 @@ export default function AmbassadorPage() {
                                                 <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
                                                     <AreaChart data={monthlyChartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                                                         <defs>
-                                                            <linearGradient id="colorUsersMonth" x1="0" y1="0" x2="0" y2="1">
-                                                                <stop offset="5%" stopColor="var(--color-users)" stopOpacity={0.8}/>
-                                                                <stop offset="95%" stopColor="var(--color-users)" stopOpacity={0}/>
-                                                            </linearGradient>
-                                                            <linearGradient id="colorTokensMonth" x1="0" y1="0" x2="0" y2="1">
-                                                                <stop offset="5%" stopColor="var(--color-tokens)" stopOpacity={0.8}/>
-                                                                <stop offset="95%" stopColor="var(--color-tokens)" stopOpacity={0}/>
+                                                            <linearGradient id="colorMembersMonth" x1="0" y1="0" x2="0" y2="1">
+                                                                <stop offset="5%" stopColor="var(--color-members)" stopOpacity={0.8}/>
+                                                                <stop offset="95%" stopColor="var(--color-members)" stopOpacity={0}/>
                                                             </linearGradient>
                                                         </defs>
                                                         <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -414,8 +402,7 @@ export default function AmbassadorPage() {
                                                         <YAxis />
                                                         <Tooltip content={<ChartTooltipContent />} />
                                                         <Legend content={<ChartLegendContent />} />
-                                                        <Area type="monotone" dataKey="users" stroke="var(--color-users)" fillOpacity={1} fill="url(#colorUsersMonth)" />
-                                                        <Area type="monotone" dataKey="tokens" stroke="var(--color-tokens)" fillOpacity={1} fill="url(#colorTokensMonth)" />
+                                                        <Area type="monotone" dataKey="members" stroke="var(--color-members)" fillOpacity={1} fill="url(#colorMembersMonth)" />
                                                     </AreaChart>
                                                 </ChartContainer>
                                              ) : (
