@@ -15,7 +15,7 @@ import type { User } from '@/lib/types';
 import { PremiumBadge } from '@/components/PremiumBadge';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-import { formatDistanceToNow } from 'date-fns';
+import { differenceInSeconds } from 'date-fns';
 
 
 const badges = [
@@ -24,6 +24,58 @@ const badges = [
     { id: 'sparkles', icon: <Sparkles className="w-8 h-8" />, label: 'Sparkler' },
     { id: 'ghost', icon: <Ghost className="w-8 h-8" />, label: 'Spooky' },
 ];
+
+const Countdown = ({ expiryDate }: { expiryDate: Date }) => {
+    const [timeLeft, setTimeLeft] = useState({
+        days: 0,
+        hours: 0,
+        minutes: 0,
+        seconds: 0,
+    });
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            const now = new Date();
+            const totalSeconds = differenceInSeconds(expiryDate, now);
+
+            if (totalSeconds <= 0) {
+                setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+                clearInterval(interval);
+                return;
+            }
+
+            const days = Math.floor(totalSeconds / (3600 * 24));
+            const hours = Math.floor((totalSeconds % (3600 * 24)) / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = Math.floor(totalSeconds % 60);
+            setTimeLeft({ days, hours, minutes, seconds });
+        }, 1000);
+
+        return () => clearInterval(interval);
+    }, [expiryDate]);
+
+    return (
+        <div className="flex justify-center gap-4 text-center">
+            <div>
+                <p className="text-2xl font-bold">{String(timeLeft.days).padStart(2, '0')}</p>
+                <p className="text-xs text-muted-foreground">Days</p>
+            </div>
+            <div>
+                <p className="text-2xl font-bold">{String(timeLeft.hours).padStart(2, '0')}</p>
+                <p className="text-xs text-muted-foreground">Hours</p>
+            </div>
+            <div>
+                <p className="text-2xl font-bold">{String(timeLeft.minutes).padStart(2, '0')}</p>
+                <p className="text-xs text-muted-foreground">Minutes</p>
+            </div>
+            <div>
+                <p className="text-2xl font-bold">{String(timeLeft.seconds).padStart(2, '0')}</p>
+                <p className="text-xs text-muted-foreground">Seconds</p>
+            </div>
+        </div>
+    );
+};
+
 
 export default function PremiumPage() {
   const { user, isUserLoading } = useUser();
@@ -100,38 +152,46 @@ export default function PremiumPage() {
         <p className="text-muted-foreground mt-2 max-w-xl mx-auto">Unlock exclusive features, get more tokens, and stand out from the crowd.</p>
       </header>
 
-      {isPremium ? (
-        <Card className="max-w-3xl mx-auto">
-            <CardHeader className="text-center">
-                <CardTitle className="text-2xl flex items-center justify-center gap-2">
-                    <CheckCircle className="text-green-500"/>
-                    You are a Premium Member!
-                </CardTitle>
-                {userData?.premiumEndDate && (
+      {isPremium && userData?.premiumEndDate ? (
+        <div className="space-y-8">
+            <Card className="max-w-3xl mx-auto">
+                <CardHeader className="text-center">
+                    <CardTitle className="text-2xl flex items-center justify-center gap-2">
+                        <CheckCircle className="text-green-500"/>
+                        You are a Premium Member!
+                    </CardTitle>
                     <CardDescription>
-                        Your subscription is active and will renew in {formatDistanceToNow(userData.premiumEndDate.toDate())}.
+                        Your subscription is active. Time remaining:
                     </CardDescription>
-                )}
-            </CardHeader>
-            <CardContent>
-                <h3 className="text-lg font-semibold mb-4 text-center">Choose Your Badge</h3>
-                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    {badges.map(badge => (
-                        <Card 
-                            key={badge.id}
-                            onClick={() => handleSelectBadge(badge.id)}
-                            className={cn(
-                                'p-4 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all',
-                                selectedBadge === badge.id ? 'border-primary ring-2 ring-primary' : 'hover:border-primary/50'
-                            )}
-                        >
-                            <div className="text-yellow-400">{badge.icon}</div>
-                            <p className="font-medium">{badge.label}</p>
-                        </Card>
-                    ))}
-                </div>
-            </CardContent>
-        </Card>
+                </CardHeader>
+                <CardContent>
+                    <Countdown expiryDate={userData.premiumEndDate.toDate()} />
+                </CardContent>
+            </Card>
+
+            <Card className="max-w-3xl mx-auto">
+                <CardHeader className="text-center">
+                    <h3 className="text-lg font-semibold">Choose Your Badge</h3>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        {badges.map(badge => (
+                            <Card 
+                                key={badge.id}
+                                onClick={() => handleSelectBadge(badge.id)}
+                                className={cn(
+                                    'p-4 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all',
+                                    selectedBadge === badge.id ? 'border-primary ring-2 ring-primary' : 'hover:border-primary/50'
+                                )}
+                            >
+                                <div className="text-yellow-400">{badge.icon}</div>
+                                <p className="font-medium">{badge.label}</p>
+                            </Card>
+                        ))}
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
       ) : (
         <Card className="max-w-3xl mx-auto overflow-hidden shadow-2xl">
             <div className="p-8 bg-gradient-to-br from-gray-900 to-black text-white">
@@ -180,5 +240,3 @@ export default function PremiumPage() {
     </div>
   );
 }
-
-    

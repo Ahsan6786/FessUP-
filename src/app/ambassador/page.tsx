@@ -525,7 +525,7 @@ export default function AmbassadorPage() {
                                                     <TableRow key={appUser.id}>
                                                         <TableCell className="font-medium">{appUser.email}</TableCell>
                                                         <TableCell className="text-center">
-                                                           {isPremium ? <div className="flex flex-col items-center"><Gem className="h-5 w-5 text-yellow-500 inline" /> <span className="text-xs text-muted-foreground">Expires {appUser.premiumEndDate?.toDate().toLocaleDateString()}</span></div> : 'Standard'}
+                                                           {isPremium ? <div className="flex flex-col items-center"><Gem className="h-5 w-5 text-yellow-500 inline" /> <span className="text-xs text-muted-foreground">Expires {appUser.premiumEndDate?.toDate().toLocaleString()}</span></div> : 'Standard'}
                                                         </TableCell>
                                                         <TableCell className="text-right">
                                                             <AlertDialog>
@@ -564,7 +564,3 @@ export default function AmbassadorPage() {
         </>
     );
 }
-
-    
-
-    
