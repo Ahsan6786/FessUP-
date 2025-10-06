@@ -122,7 +122,7 @@ export default function LandingPage() {
     });
   };
 
-  const featuredCollegeIds = ['mit-wpu', 'symbiosis', 'bharatiya-vidyapeeth', 'modern-college'];
+  const featuredCollegeIds = ['mit-wpu', 'symbiosis', 'bharatiya-vidyapeeth', 'modern-college', 'sppu', 'lnct-university-bhopal'];
   const featuredCollegeLogos = colleges
     .filter(college => featuredCollegeIds.includes(college.id))
     .map(college => college.logo);
