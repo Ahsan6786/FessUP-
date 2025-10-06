@@ -155,12 +155,12 @@ export default function AmbassadorPage() {
     }
 
     return (
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
-             <CardHeader className="text-center mb-8">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-12">
+             <CardHeader className="text-center mb-8 px-0">
                 <CardTitle className="text-3xl font-bold">Ambassador Dashboard</CardTitle>
                 <CardDescription>Welcome! Here are your tools to spread the word.</CardDescription>
             </CardHeader>
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full">
                 <div className="lg:col-span-1 space-y-6">
                     <Card className="bg-muted/50">
                         <CardHeader>
