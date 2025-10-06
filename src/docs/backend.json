@@ -21,7 +21,8 @@
         "role": { "type": "string", "enum": ["user", "admin", "ambassador"] },
         "status": { "type": "string", "enum": ["pending", "approved", "rejected"]},
         "referredUsersCount": { "type": "number" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "createdAt": { "type": "string", "format": "date-time" },
+        "hasSeenWelcome": { "type": "boolean", "description": "Whether the ambassador has seen the welcome animation." }
       },
       "required": ["uid", "email", "tokens", "referralCode", "role", "createdAt"]
     },

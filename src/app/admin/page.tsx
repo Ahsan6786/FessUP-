@@ -118,10 +118,13 @@ export default function AdminPage() {
 
     const handleAmbassadorRequest = async (ambassadorId: string, newStatus: 'approved' | 'rejected') => {
         if (!firestore) return;
-
+    
         const ambassadorDocRef = doc(firestore, 'users', ambassadorId);
-        const updatePayload = { status: newStatus };
-
+        // When approving, set hasSeenWelcome to false to trigger the animation on first login
+        const updatePayload = newStatus === 'approved' 
+            ? { status: newStatus, hasSeenWelcome: false }
+            : { status: newStatus };
+    
         updateDoc(ambassadorDocRef, updatePayload)
             .then(() => {
                 toast({

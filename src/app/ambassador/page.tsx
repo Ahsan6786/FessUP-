@@ -4,7 +4,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc, updateDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,7 +33,7 @@ import { Input } from '@/components/ui/input';
 import { AmbassadorWelcomeScreen } from '@/components/AmbassadorWelcomeScreen';
 
 
-interface AmbassadorData {
+interface AmbassadorData extends AppUser {
     referralCode: string;
     referredUsersCount: number;
     totalTokensEarned: number;
@@ -74,17 +74,6 @@ export default function AmbassadorPage() {
     const { data: allUsers, isLoading: areUsersLoading } = useCollection<AppUser>(usersQuery);
 
     useEffect(() => {
-        const showWelcomeFlag = sessionStorage.getItem('showAmbassadorWelcome');
-        if (showWelcomeFlag === 'true') {
-            const name = sessionStorage.getItem('ambassadorName');
-            setAmbassadorName(name || '');
-            setShowWelcome(true);
-            sessionStorage.removeItem('showAmbassadorWelcome');
-            sessionStorage.removeItem('ambassadorName');
-        }
-    }, []);
-
-    useEffect(() => {
         const checkAmbassadorAndFetchData = async () => {
             if (isUserLoading || !firestore) return;
             if (!user) {
@@ -96,15 +85,18 @@ export default function AmbassadorPage() {
             const userDocSnap = await getDoc(userDocRef);
 
             if (userDocSnap.exists()) {
-                const userData = userDocSnap.data();
+                const userData = userDocSnap.data() as AmbassadorData;
                 if (userData.role === 'ambassador' && userData.status === 'approved') {
                     setIsAuthorized(true);
-                    setAmbassadorData({
-                        referralCode: userData.referralCode,
-                        referredUsersCount: userData.referredUsersCount || 0,
-                        totalTokensEarned: userData.totalTokensEarned || 0,
-                        collegeId: userData.collegeId,
-                    });
+                    setAmbassadorData(userData);
+                    setAmbassadorName(userData.name || '');
+
+                    // Check if the welcome animation should be shown
+                    if (userData.hasSeenWelcome === false) {
+                        setShowWelcome(true);
+                        // Update the flag in Firestore so it doesn't show again
+                        updateDoc(userDocRef, { hasSeenWelcome: true });
+                    }
 
                     // Fetch users referred by this ambassador for analytics
                     const referredUsersQuery = query(collection(firestore, 'users'), where('referredBy', '==', user.uid));
