@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Gem, CheckCircle, Crown, Star, Sparkles, Ghost, Shield, LifeBuoy } from 'lucide-react';
+import { Gem, CheckCircle, Crown, Star, Sparkles, Ghost, Shield, LifeBuoy, Paintbrush } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import type { User } from '@/lib/types';
@@ -139,6 +139,10 @@ export default function PremiumPage() {
                     <li className="flex items-center gap-3">
                         <CheckCircle className="text-yellow-400 w-5 h-5"/>
                         <span>Exclusive <span className="font-bold">Premium Badge</span> next to your name</span>
+                    </li>
+                    <li className="flex items-center gap-3">
+                        <Paintbrush className="text-yellow-400 w-5 h-5"/>
+                        <span>Exclusive <span className="font-bold">App Themes</span></span>
                     </li>
                     <li className="flex items-center gap-3">
                         <Shield className="text-yellow-400 w-5 h-5"/>
