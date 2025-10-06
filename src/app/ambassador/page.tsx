@@ -156,11 +156,11 @@ export default function AmbassadorPage() {
 
     return (
         <div className="px-4 sm:px-6 lg:px-8 py-12">
-             <CardHeader className="px-0">
+             <CardHeader className="px-0 mb-4">
                 <CardTitle className="text-3xl font-bold">Ambassador Dashboard</CardTitle>
                 <CardDescription>Welcome! Here are your tools to spread the word.</CardDescription>
             </CardHeader>
-            <div className="grid lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-1 space-y-6">
                     <Card className="bg-muted/50">
                         <CardHeader>
@@ -168,38 +168,39 @@ export default function AmbassadorPage() {
                         </CardHeader>
                         <CardContent>
                              <div className="flex items-center gap-4 mt-2 p-3 rounded-lg bg-background border">
-                                <p className="text-2xl font-mono tracking-widest flex-1">{ambassadorData.referralCode}</p>
+                                <p className="text-2xl font-mono tracking-widest flex-1 break-all">{ambassadorData.referralCode}</p>
                                 <Button size="icon" variant="ghost" onClick={handleCopyReferralCode}>
                                     {isCopied ? <Check className="text-green-500" /> : <Copy />}
                                 </Button>
                             </div>
                         </CardContent>
                     </Card>
-
-                    <Card>
-                         <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">Referred Users</CardTitle>
-                            <Users className="h-4 w-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{ambassadorData.referredUsersCount}</div>
-                            <p className="text-xs text-muted-foreground">
-                                +{referredThisMonth} this month
-                            </p>
-                        </CardContent>
-                    </Card>
-                     <Card>
-                         <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">Total Earnings</CardTitle>
-                            <BarChart className="h-4 w-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{ambassadorData.totalTokensEarned} Tokens</div>
-                             <p className="text-xs text-muted-foreground">
-                                Includes signup bonus and referral rewards.
-                            </p>
-                        </CardContent>
-                    </Card>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-6">
+                        <Card>
+                             <CardHeader className="flex flex-row items-center justify-between pb-2">
+                                <CardTitle className="text-sm font-medium">Referred Users</CardTitle>
+                                <Users className="h-4 w-4 text-muted-foreground" />
+                            </CardHeader>
+                            <CardContent>
+                                <div className="text-2xl font-bold">{ambassadorData.referredUsersCount}</div>
+                                <p className="text-xs text-muted-foreground">
+                                    +{referredThisMonth} this month
+                                </p>
+                            </CardContent>
+                        </Card>
+                         <Card>
+                             <CardHeader className="flex flex-row items-center justify-between pb-2">
+                                <CardTitle className="text-sm font-medium">Total Earnings</CardTitle>
+                                <BarChart className="h-4 w-4 text-muted-foreground" />
+                            </CardHeader>
+                            <CardContent>
+                                <div className="text-2xl font-bold">{ambassadorData.totalTokensEarned} Tokens</div>
+                                 <p className="text-xs text-muted-foreground">
+                                    Includes signup bonus and referral rewards.
+                                </p>
+                            </CardContent>
+                        </Card>
+                    </div>
                 </div>
                  <div className="lg:col-span-2">
                     <Card>
@@ -215,6 +216,7 @@ export default function AmbassadorPage() {
                                     <Skeleton className="h-10 w-full" />
                                 </div>
                             ) : (
+                                <div className="w-full overflow-x-auto">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
@@ -226,7 +228,7 @@ export default function AmbassadorPage() {
                                     <TableBody>
                                         {users?.map((appUser) => (
                                             <TableRow key={appUser.id}>
-                                                <TableCell className="font-medium">{appUser.email}</TableCell>
+                                                <TableCell className="font-medium truncate max-w-xs">{appUser.email}</TableCell>
                                                 <TableCell className="text-center">{appUser.tokens}</TableCell>
                                                 <TableCell className="text-right">
                                                     <AlertDialog>
@@ -253,6 +255,7 @@ export default function AmbassadorPage() {
                                         ))}
                                     </TableBody>
                                 </Table>
+                                </div>
                             )}
                         </CardContent>
                     </Card>
