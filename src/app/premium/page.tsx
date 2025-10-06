@@ -62,24 +62,8 @@ export default function PremiumPage() {
     return () => unsubscribe();
   }, [user, isUserLoading, firestore, router, toast]);
 
-  const handleUpgrade = async () => {
-      if (!user || !firestore) return;
-      setIsUpgrading(true);
-      const userDocRef = doc(firestore, 'users', user.uid);
-      try {
-          // In a real app, this would be triggered by a payment webhook.
-          await updateDoc(userDocRef, {
-              isPremium: true,
-              tokens: increment(100),
-              totalTokensEarned: increment(100),
-          });
-          toast({ title: 'Upgrade Successful!', description: 'Welcome to Premium! 100 tokens have been added.' });
-      } catch (error) {
-          const contextualError = new FirestorePermissionError({operation: 'update', path: userDocRef.path, requestResourceData: {isPremium: true, tokens: increment(100)}});
-          errorEmitter.emit('permission-error', contextualError);
-      } finally {
-          setIsUpgrading(false);
-      }
+  const handleUpgradeClick = () => {
+    router.push('/payment');
   }
 
   const handleSelectBadge = async (badgeId: string) => {
@@ -166,12 +150,11 @@ export default function PremiumPage() {
                 <Button 
                     size="lg" 
                     className="w-full font-bold text-lg bg-yellow-500 text-black hover:bg-yellow-600"
-                    onClick={handleUpgrade}
+                    onClick={handleUpgradeClick}
                     disabled={isUpgrading}
                 >
                     {isUpgrading ? 'Upgrading...' : 'Upgrade Now & Get 100 Tokens'}
                 </Button>
-                 <p className="text-xs text-muted-foreground text-center mt-4">This is a mock-up. No real payment will be processed.</p>
             </div>
         </Card>
       )}
