@@ -419,7 +419,7 @@ export default function CollegeConfessionsPage() {
   const noCategoriesExist = !areCategoriesLoading && categories.length === 0;
 
   return (
-    <div className="px-4 py-8 sm:px-6 lg:px-8">
+    <div className="w-full px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-8 flex flex-col sm:flex-row justify-end items-center gap-4">
         {isUserLoading ? (
             <Skeleton className="h-10 w-40 rounded-lg" />
@@ -516,11 +516,11 @@ export default function CollegeConfessionsPage() {
           </div>
         ) : (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-             <ScrollArea className="sm:w-auto w-full whitespace-nowrap">
-              <TabsList className={cn("h-auto p-0 bg-transparent gap-2 flex flex-nowrap sm:grid sm:grid-cols-[repeat(auto-fit,minmax(0,1fr))] w-full")}>
-                <TabsTrigger value="all" className="w-full">All</TabsTrigger>
+             <ScrollArea className="w-full whitespace-nowrap">
+              <TabsList className="p-0 bg-transparent gap-2 flex flex-nowrap w-max">
+                <TabsTrigger value="all">All</TabsTrigger>
                 {categories.map((category) => (
-                  <TabsTrigger key={category.id} value={category.id} className="w-full">
+                  <TabsTrigger key={category.id} value={category.id}>
                     {category.name === 'Relationship' ? 'Love birds' : category.name}
                   </TabsTrigger>
                 ))}
@@ -577,3 +577,5 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
+
+    
