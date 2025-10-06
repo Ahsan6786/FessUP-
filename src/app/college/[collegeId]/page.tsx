@@ -516,8 +516,7 @@ export default function CollegeConfessionsPage() {
           </div>
         ) : (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-             <ScrollArea className="w-full whitespace-nowrap">
-              <TabsList className="p-0 bg-transparent gap-2 flex flex-nowrap w-max">
+              <TabsList className="p-0 bg-transparent gap-2 flex flex-wrap h-auto justify-start">
                 <TabsTrigger value="all">All</TabsTrigger>
                 {categories.map((category) => (
                   <TabsTrigger key={category.id} value={category.id}>
@@ -525,7 +524,6 @@ export default function CollegeConfessionsPage() {
                   </TabsTrigger>
                 ))}
               </TabsList>
-            </ScrollArea>
 
              <TabsContent value={activeTab} className="mt-6 space-y-6">
                  {isLoading ? (
