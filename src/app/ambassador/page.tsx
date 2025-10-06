@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -169,7 +168,7 @@ export default function AmbassadorPage() {
     if (isCheckingAuth) {
         return (
             <div className="w-full min-h-[calc(100vh-80px)] flex items-center justify-center">
-                <Skeleton className="h-[500px] w-full max-w-7xl" />
+                <Skeleton className="h-[500px] w-full" />
             </div>
         )
     }
