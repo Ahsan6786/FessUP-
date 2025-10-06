@@ -78,7 +78,6 @@ interface UserLike {
 interface UserData {
     tokens: number;
     collegeId: string;
-    anonymousId: string;
 }
 
 export default function CollegeConfessionsPage() {
