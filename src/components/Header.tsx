@@ -17,12 +17,14 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useEffect, useState } from 'react';
 import { useTheme } from "next-themes";
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useCollegeSelection } from '@/app/layout';
 import Image from 'next/image';
 import { colleges } from '@/lib/colleges';
+import type { User as AppUser } from '@/lib/types';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 export default function Header() {
   const { user, isUserLoading } = useUser();
@@ -31,8 +33,7 @@ export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const { setTheme, theme } = useTheme()
-  const [userName, setUserName] = useState<string | null>(null);
-  const [collegeId, setCollegeId] = useState<string | null>(null);
+  const [userData, setUserData] = useState<AppUser | null>(null);
   const [collegeName, setCollegeName] = useState<string | null>(null);
   const [collegeLogo, setCollegeLogo] = useState<string | null>(null);
   const isMobile = useIsMobile();
@@ -43,42 +44,30 @@ export default function Header() {
     setHasMounted(true);
   }, []);
 
-
   useEffect(() => {
-    const fetchUserData = async () => {
-        if (user && firestore) {
-            const userDocRef = doc(firestore, 'users', user.uid);
-            const userDocSnap = await getDoc(userDocRef);
-            if (userDocSnap.exists()) {
-                const userData = userDocSnap.data();
-                setCollegeId(userData.collegeId);
-                setUserName(userData.name);
-                const userCollege = colleges.find(c => c.id === userData.collegeId);
-                if (userCollege) {
-                    setCollegeName(userCollege.name);
-                    setCollegeLogo(userCollege.logo);
-                }
+    if (isUserLoading || !user || !firestore) {
+      return;
+    }
+    const userDocRef = doc(firestore, 'users', user.uid);
+    const unsubscribe = onSnapshot(userDocRef, (userDocSnap) => {
+        if (userDocSnap.exists()) {
+            const data = userDocSnap.data() as AppUser;
+            setUserData(data);
+            const userCollege = colleges.find(c => c.id === data.collegeId);
+            if (userCollege) {
+                setCollegeName(userCollege.name);
+                setCollegeLogo(userCollege.logo);
             }
         }
-    }
-    
-    if (!isUserLoading) {
-      if (user) {
-        fetchUserData();
-      } else {
-        setUserName(null);
-        setCollegeId(null);
-        setCollegeName(null);
-        setCollegeLogo(null);
-      }
-    }
-  }, [user, isUserLoading, firestore, pathname]);
+    });
+
+    return () => unsubscribe();
+  }, [user, isUserLoading, firestore]);
 
   const handleLogout = async () => {
     if (auth) {
       await signOut(auth);
-      setUserName(null);
-      setCollegeId(null);
+      setUserData(null);
       setCollegeName(null);
       setCollegeLogo(null);
       localStorage.removeItem('selectedCollege');
@@ -90,6 +79,8 @@ export default function Header() {
   if (isLandingPage && hasMounted) {
     return null; // Don't render the main header on the landing page
   }
+  
+  const collegeId = userData?.collegeId;
 
   return (
     <>
@@ -108,6 +99,7 @@ export default function Header() {
             </Link>
           </div>
           <nav className="flex items-center gap-2 sm:gap-4">
+            {userData?.isPremium && <ThemeSwitcher />}
             <Button
               variant="ghost"
               size="icon"
@@ -129,7 +121,7 @@ export default function Header() {
                     </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align='end'>
-                    <DropdownMenuLabel>Signed in as {userName || user.email}</DropdownMenuLabel>
+                    <DropdownMenuLabel>Signed in as {userData?.name || user.email}</DropdownMenuLabel>
                     {collegeName && (
                         <DropdownMenuItem disabled className="text-muted-foreground focus:bg-transparent focus:text-muted-foreground">
                             <Building2 className='mr-2 h-4 w-4' />

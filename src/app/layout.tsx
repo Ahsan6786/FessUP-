@@ -104,6 +104,7 @@ export default function RootLayout({
           defaultTheme="dark"
           enableSystem
           disableTransitionOnChange
+          themes={['light', 'dark', 'theme-blue-black', 'theme-gold-black', 'theme-pink-black', 'theme-green-black', 'theme-red-black']}
         >
           <FirebaseClientProvider>
             <CollegeSelectionContext.Provider value={contextValue}>

@@ -94,6 +94,36 @@
     --border: 140 20% 20%;
     --input: 140 20% 20%;
   }
+
+  .dark.theme-blue-black {
+    --primary: 217 91% 60%;
+    --primary-foreground: 224 71% 4%;
+    --ring: 217 91% 60%;
+  }
+
+  .dark.theme-gold-black {
+    --primary: 45 93% 47%;
+    --primary-foreground: 45 93% 7%;
+    --ring: 45 93% 47%;
+  }
+
+  .dark.theme-pink-black {
+    --primary: 340 92% 70%;
+    --primary-foreground: 240 10% 3.9%;
+    --ring: 340 92% 70%;
+  }
+
+  .dark.theme-green-black {
+    --primary: 142.1 70.2% 45.3%;
+    --primary-foreground: 142.1 70.2% 5.3%;
+    --ring: 142.1 70.2% 45.3%;
+  }
+  
+  .dark.theme-red-black {
+    --primary: 0 84.2% 60.2%;
+    --primary-foreground: 0 84.2% 98.2%;
+    --ring: 0 84.2% 60.2%;
+  }
 }
 
 @layer base {
