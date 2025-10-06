@@ -96,8 +96,8 @@ export default function AppSidebar() {
             <AvatarImage src={photoURL || undefined} alt={userEmail || 'User avatar'} />
             <AvatarFallback>{userInitial}</AvatarFallback>
           </Avatar>
-          <div className="flex flex-col">
-            <span className="font-semibold text-lg">{userEmail || 'User'}</span>
+          <div className="flex flex-col min-w-0">
+            <span className="font-semibold text-lg truncate">{userEmail || 'User'}</span>
             {collegeName && (
                 <div className="text-sm text-muted-foreground flex items-center gap-2">
                     {collegeLogo && <Image src={collegeLogo} alt={`${collegeName} logo`} width={16} height={16} className="rounded-sm" />}
@@ -194,3 +194,4 @@ export default function AppSidebar() {
 }
 
   
+
