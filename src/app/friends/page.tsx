@@ -287,18 +287,18 @@ export default function FriendsPage() {
           {isLoadingFriends ? renderSkeleton() : friends.length > 0 ? (
             <div className="space-y-4">
               {friends.map(friend => (
-                <Card key={friend.id} className="p-4 flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <Avatar className="h-12 w-12">
+                <Card key={friend.id} className="p-4 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <Avatar className="h-12 w-12 flex-shrink-0">
                       <AvatarImage src={friend.photoURL} />
                       <AvatarFallback>{getSenderInitial(friend.email)}</AvatarFallback>
                     </Avatar>
-                    <div>
-                      <p className="font-semibold text-card-foreground">{friend.name || friend.email}</p>
-                      <p className="text-sm text-muted-foreground">{friend.email}</p>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-card-foreground truncate">{friend.name || friend.email}</p>
+                      <p className="text-sm text-muted-foreground truncate">{friend.email}</p>
                     </div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 flex-shrink-0">
                     <Button variant="outline" size="icon" onClick={() => handleStartChat(friend.id)}><MessageSquare className="h-4 w-4" /></Button>
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
@@ -333,18 +333,18 @@ export default function FriendsPage() {
           {isLoadingRequests ? renderSkeleton() : friendRequests.length > 0 ? (
             <div className="space-y-4">
               {friendRequests.map(req => (
-                <Card key={req.id} className="p-4 flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <Avatar className="h-12 w-12">
+                <Card key={req.id} className="p-4 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <Avatar className="h-12 w-12 flex-shrink-0">
                       <AvatarImage src={req.sender?.photoURL} />
                       <AvatarFallback>{getSenderInitial(req.sender?.email)}</AvatarFallback>
                     </Avatar>
-                    <div>
-                        <p className="font-semibold">{req.sender?.name || req.sender?.email}</p>
-                        <p className="text-sm text-muted-foreground">{req.sender?.email}</p>
+                    <div className="min-w-0">
+                        <p className="font-semibold truncate">{req.sender?.name || req.sender?.email}</p>
+                        <p className="text-sm text-muted-foreground truncate">{req.sender?.email}</p>
                     </div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 flex-shrink-0">
                     <Button variant="ghost" size="icon" onClick={() => handleRequestResponse(req.id, true)}><Check className="h-5 w-5 text-green-500" /></Button>
                     <Button variant="ghost" size="icon" onClick={() => handleRequestResponse(req.id, false)}><X className="h-5 w-5 text-red-500" /></Button>
                   </div>
@@ -380,15 +380,15 @@ export default function FriendsPage() {
                     {isSearching ? renderSkeleton() : searchResults.length > 0 ? (
                         <div className="space-y-4">
                             {searchResults.map(foundUser => (
-                                <Card key={foundUser.id} className="p-4 flex items-center justify-between">
-                                    <div className="flex items-center gap-4">
-                                        <Avatar className="h-12 w-12">
+                                <Card key={foundUser.id} className="p-4 flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-4 min-w-0">
+                                        <Avatar className="h-12 w-12 flex-shrink-0">
                                             <AvatarImage src={foundUser.photoURL} />
                                             <AvatarFallback>{getSenderInitial(foundUser.email)}</AvatarFallback>
                                         </Avatar>
-                                        <div>
-                                            <p className="font-semibold">{foundUser.name || foundUser.email}</p>
-                                            <p className="text-sm text-muted-foreground">{foundUser.email}</p>
+                                        <div className="min-w-0">
+                                            <p className="font-semibold truncate">{foundUser.name || foundUser.email}</p>
+                                            <p className="text-sm text-muted-foreground truncate">{foundUser.email}</p>
                                         </div>
                                     </div>
                                     <Button 
@@ -396,6 +396,7 @@ export default function FriendsPage() {
                                         size="sm"
                                         onClick={() => handleSendFriendRequest(foundUser.id)}
                                         disabled={isFriendOrPending(foundUser.id)}
+                                        className="flex-shrink-0"
                                     >
                                        {isFriendOrPending(foundUser.id) ? 'Pending/Friend' : <><UserPlus className="mr-2 h-4 w-4" /> Add</>}
                                     </Button>
@@ -412,3 +413,4 @@ export default function FriendsPage() {
     </div>
   );
 }
+
