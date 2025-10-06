@@ -88,6 +88,7 @@ export default function LoginPage() {
           }
           if (userData.status === 'approved') {
               toast({ title: 'Ambassador login successful!' });
+              new Audio('/m.mp3').play();
               router.push('/ambassador');
           } else if (userData.status === 'pending') {
               toast({ title: 'Application Pending', description: 'Your ambassador application is still under review.' });
