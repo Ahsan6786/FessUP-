@@ -152,7 +152,7 @@ export default function AdminPage() {
     }
 
     return (
-        <div className="container mx-auto max-w-4xl px-4 py-12">
+        <div className="container mx-auto max-w-7xl px-4 py-12">
             <Card>
                 <CardHeader>
                     <CardTitle>Admin Dashboard</CardTitle>
@@ -177,6 +177,7 @@ export default function AdminPage() {
                                         <TableRow>
                                             <TableHead>Email</TableHead>
                                             <TableHead className="text-center">Current Tokens</TableHead>
+                                            <TableHead className="text-center">Referred Users</TableHead>
                                             <TableHead className="text-right">Add Tokens</TableHead>
                                         </TableRow>
                                     </TableHeader>
@@ -185,6 +186,7 @@ export default function AdminPage() {
                                             <TableRow key={appUser.id}>
                                                 <TableCell className="font-medium">{appUser.email}</TableCell>
                                                 <TableCell className="text-center">{appUser.tokens}</TableCell>
+                                                <TableCell className="text-center">{appUser.referredUsersCount ?? 0}</TableCell>
                                                 <TableCell className="flex items-center justify-end gap-2">
                                                     <Input 
                                                         type="number" 
@@ -238,5 +240,3 @@ export default function AdminPage() {
         </div>
     );
 }
-
-    

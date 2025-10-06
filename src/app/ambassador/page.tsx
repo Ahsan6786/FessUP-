@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { doc, getDoc, collection, query, where } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, Timestamp, getDocs } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,8 @@ import type { User as AppUser } from '@/lib/types';
 
 interface AmbassadorData {
     referralCode: string;
-    // We can add more fields here later
+    referredUsersCount: number;
+    totalTokensEarned: number;
 }
 
 export default function AmbassadorPage() {
@@ -28,6 +29,7 @@ export default function AmbassadorPage() {
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
     const [ambassadorData, setAmbassadorData] = useState<AmbassadorData | null>(null);
     const [isCopied, setIsCopied] = useState(false);
+    const [referredThisMonth, setReferredThisMonth] = useState(0);
 
     const usersQuery = useMemoFirebase(() => {
         if (!firestore || !isAuthorized) return null;
@@ -53,7 +55,27 @@ export default function AmbassadorPage() {
                     setIsAuthorized(true);
                     setAmbassadorData({
                         referralCode: userData.referralCode,
+                        referredUsersCount: userData.referredUsersCount || 0,
+                        totalTokensEarned: userData.totalTokensEarned || 0,
                     });
+
+                    // Calculate referrals this month
+                    const referredUsersQuery = query(collection(firestore, 'users'), where('referredBy', '==', user.uid));
+                    const referredUsersSnapshot = await getDocs(referredUsersQuery);
+                    const now = new Date();
+                    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+                    
+                    let count = 0;
+                    referredUsersSnapshot.forEach(doc => {
+                        const referredUser = doc.data();
+                        // Assuming new users don't have a specific signup date field,
+                        // we can't reliably filter by date. For now, we show total.
+                        // To implement monthly, a `createdAt` field on the user is needed.
+                    });
+                     // For now, we'll just set it to 0 as we can't calculate it yet.
+                    setReferredThisMonth(0);
+
+
                 } else if (userData.role !== 'ambassador') {
                     toast({
                         title: 'Access Denied',
@@ -65,7 +87,7 @@ export default function AmbassadorPage() {
                  else {
                     toast({
                         title: 'Application Not Approved',
-                        description: 'Your ambassador account is not approved yet.',
+                        description: `Your ambassador account status is ${userData.status}.`,
                         variant: 'destructive'
                     });
                     router.push('/');
@@ -126,9 +148,9 @@ export default function AmbassadorPage() {
                             <Users className="h-4 w-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">0</div>
+                            <div className="text-2xl font-bold">{ambassadorData.referredUsersCount}</div>
                             <p className="text-xs text-muted-foreground">
-                                +0 this month
+                                +{referredThisMonth} this month
                             </p>
                         </CardContent>
                     </Card>
@@ -138,9 +160,9 @@ export default function AmbassadorPage() {
                             <BarChart className="h-4 w-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">0 Tokens</div>
+                            <div className="text-2xl font-bold">{ambassadorData.totalTokensEarned} Tokens</div>
                              <p className="text-xs text-muted-foreground">
-                                From your referrals
+                                Includes signup bonus and referral rewards.
                             </p>
                         </CardContent>
                     </Card>

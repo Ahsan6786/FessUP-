@@ -15,4 +15,5 @@ export interface User {
     role?: 'user' | 'admin' | 'ambassador';
     status?: 'pending' | 'approved' | 'rejected';
     collegeId?: string;
+    referredUsersCount?: number;
 }

@@ -188,10 +188,11 @@ export default function TokensPage() {
                 referredBy: referrerId,
             });
 
-            // Give tokens to the referrer
+            // Give tokens to the referrer and increment their referral count
             transaction.update(referrerDocRef, {
                 tokens: increment(30),
                 totalTokensEarned: increment(30),
+                referredUsersCount: increment(1),
             });
         });
 

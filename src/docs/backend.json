@@ -18,7 +18,8 @@
         "hasClaimedInitialReward": { "type": "boolean" },
         "photoURL": { "type": "string", "format": "uri" },
         "role": { "type": "string", "enum": ["user", "admin", "ambassador"] },
-        "status": { "type": "string", "enum": ["pending", "approved", "rejected"]}
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"]},
+        "referredUsersCount": { "type": "number" }
       },
       "required": ["uid", "email", "tokens", "referralCode", "role"]
     },
@@ -144,5 +145,3 @@
     ]
   }
 }
-
-    
