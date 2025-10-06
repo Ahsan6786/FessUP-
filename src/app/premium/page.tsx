@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { useFirestore, useUser } from '@/firebase';
-import { doc, onSnapshot, updateDoc, increment } from 'firebase/firestore';
+import { doc, onSnapshot, updateDoc, increment, Timestamp } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -15,6 +15,7 @@ import type { User } from '@/lib/types';
 import { PremiumBadge } from '@/components/PremiumBadge';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { formatDistanceToNow } from 'date-fns';
 
 
 const badges = [
@@ -34,6 +35,8 @@ export default function PremiumPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isUpgrading, setIsUpgrading] = useState(false);
   const [selectedBadge, setSelectedBadge] = useState<string | undefined>(undefined);
+
+  const isPremium = userData?.premiumEndDate && userData.premiumEndDate.toDate() > new Date();
 
   useEffect(() => {
     if (isUserLoading) return;
@@ -67,7 +70,7 @@ export default function PremiumPage() {
   }
 
   const handleSelectBadge = async (badgeId: string) => {
-      if (!user || !firestore || !userData?.isPremium) return;
+      if (!user || !firestore || !isPremium) return;
       setSelectedBadge(badgeId);
       const userDocRef = doc(firestore, 'users', user.uid);
       try {
@@ -76,7 +79,7 @@ export default function PremiumPage() {
       } catch(error) {
           const contextualError = new FirestorePermissionError({operation: 'update', path: userDocRef.path, requestResourceData: {premiumBadge: badgeId}});
           errorEmitter.emit('permission-error', contextualError);
-          setSelectedBadge(userData.premiumBadge); // Revert on error
+          setSelectedBadge(userData?.premiumBadge); // Revert on error
       }
   }
 
@@ -97,14 +100,18 @@ export default function PremiumPage() {
         <p className="text-muted-foreground mt-2 max-w-xl mx-auto">Unlock exclusive features, get more tokens, and stand out from the crowd.</p>
       </header>
 
-      {userData?.isPremium ? (
+      {isPremium ? (
         <Card className="max-w-3xl mx-auto">
             <CardHeader className="text-center">
                 <CardTitle className="text-2xl flex items-center justify-center gap-2">
                     <CheckCircle className="text-green-500"/>
                     You are a Premium Member!
                 </CardTitle>
-                <CardDescription>Thank you for supporting FessUp! Customize your premium badge below.</CardDescription>
+                {userData?.premiumEndDate && (
+                    <CardDescription>
+                        Your subscription is active and will renew in {formatDistanceToNow(userData.premiumEndDate.toDate())}.
+                    </CardDescription>
+                )}
             </CardHeader>
             <CardContent>
                 <h3 className="text-lg font-semibold mb-4 text-center">Choose Your Badge</h3>
@@ -129,7 +136,7 @@ export default function PremiumPage() {
         <Card className="max-w-3xl mx-auto overflow-hidden shadow-2xl">
             <div className="p-8 bg-gradient-to-br from-gray-900 to-black text-white">
                 <h2 className="text-3xl font-bold mb-2">Upgrade to Premium</h2>
-                <p className="text-5xl font-extrabold mb-4">₹99 <span className="text-lg font-normal text-muted-foreground">/ one-time</span></p>
+                <p className="text-5xl font-extrabold mb-4">₹99 <span className="text-lg font-normal text-muted-foreground">/ month</span></p>
                 <p className="text-muted-foreground mb-6">Get a lifetime of premium benefits with a single purchase.</p>
                 <ul className="space-y-4">
                     <li className="flex items-center gap-3">
@@ -173,3 +180,5 @@ export default function PremiumPage() {
     </div>
   );
 }
+
+    

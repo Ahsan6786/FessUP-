@@ -21,8 +21,9 @@ export interface User {
     referredUsersCount?: number;
     createdAt?: Timestamp;
     photoURL?: string;
-    isPremium?: boolean;
     premiumBadge?: string;
+    premiumStartDate?: Timestamp;
+    premiumEndDate?: Timestamp;
 }
 
 export interface FriendRequest {
@@ -38,3 +39,5 @@ export interface Comment {
     authorId: string;
     createdAt: Timestamp;
 }
+
+    

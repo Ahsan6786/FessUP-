@@ -4,7 +4,7 @@
 import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { doc, getDoc, collection, query, updateDoc, increment, where, getDocs } from 'firebase/firestore';
+import { doc, getDoc, collection, query, updateDoc, increment, where, getDocs, Timestamp } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -29,6 +29,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
   } from "@/components/ui/alert-dialog"
+import { add } from 'date-fns';
 
 
 export default function AdminPage() {
@@ -156,22 +157,30 @@ export default function AdminPage() {
 
     const handlePremiumToggle = async (targetUser: AppUser) => {
         if (!firestore) return;
-
+    
         const userDocRef = doc(firestore, 'users', targetUser.id);
-        const newPremiumStatus = !targetUser.isPremium;
+        const isCurrentlyPremium = targetUser.premiumEndDate && targetUser.premiumEndDate.toDate() > new Date();
         
-        let updatePayload: any = { isPremium: newPremiumStatus };
-
-        if (newPremiumStatus) { // If granting premium
-            updatePayload.tokens = increment(150);
-            updatePayload.totalTokensEarned = increment(150);
+        let updatePayload: any;
+    
+        if (isCurrentlyPremium) { // Revoke premium
+            updatePayload = { premiumEndDate: Timestamp.fromDate(new Date(0)) }; // Set to epoch
+        } else { // Grant premium
+            const now = new Date();
+            const endDate = add(now, { months: 1 });
+            updatePayload = { 
+                premiumStartDate: Timestamp.fromDate(now),
+                premiumEndDate: Timestamp.fromDate(endDate),
+                tokens: increment(150),
+                totalTokensEarned: increment(150),
+            };
         }
-
+    
         updateDoc(userDocRef, updatePayload)
         .then(() => {
             toast({
                 title: "Premium Status Updated",
-                description: `${targetUser.email} is ${newPremiumStatus ? 'now a premium member' : 'no longer a premium member'}.`,
+                description: `${targetUser.email} is ${!isCurrentlyPremium ? 'now a premium member for 1 month' : 'no longer a premium member'}.`,
             });
         })
         .catch(error => {
@@ -298,26 +307,28 @@ export default function AdminPage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {users?.filter(u => u.role === 'user').map((appUser) => (
+                                        {users?.filter(u => u.role === 'user').map((appUser) => {
+                                            const isPremium = appUser.premiumEndDate && appUser.premiumEndDate.toDate() > new Date();
+                                            return (
                                             <TableRow key={appUser.id}>
                                                 <TableCell className="font-medium">{appUser.email}</TableCell>
                                                 <TableCell className="capitalize">{appUser.role}</TableCell>
                                                 <TableCell className="text-center">
-                                                    {appUser.isPremium ? <Gem className="h-5 w-5 text-yellow-500 inline" /> : 'Standard'}
+                                                    {isPremium ? <div className="flex flex-col items-center"><Gem className="h-5 w-5 text-yellow-500 inline" /> <span className="text-xs text-muted-foreground">Expires {appUser.premiumEndDate?.toDate().toLocaleDateString()}</span></div> : 'Standard'}
                                                 </TableCell>
                                                 <TableCell className="text-right">
                                                     <AlertDialog>
                                                         <AlertDialogTrigger asChild>
-                                                            <Button size="sm" variant={appUser.isPremium ? 'destructive' : 'default'}>
-                                                                {appUser.isPremium ? 'Revoke Premium' : 'Grant Premium'}
+                                                            <Button size="sm" variant={isPremium ? 'destructive' : 'default'}>
+                                                                {isPremium ? 'Revoke Premium' : 'Grant Premium'}
                                                             </Button>
                                                         </AlertDialogTrigger>
                                                         <AlertDialogContent>
                                                             <AlertDialogHeader>
                                                             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                                             <AlertDialogDescription>
-                                                                You are about to {appUser.isPremium ? 'revoke' : 'grant'} premium status for {appUser.email}.
-                                                                {appUser.isPremium ? '' : ' This will also grant them 150 tokens.'}
+                                                                You are about to {isPremium ? 'revoke' : 'grant'} premium status for {appUser.email}.
+                                                                {isPremium ? '' : ' This will grant a 1-month subscription and 150 tokens.'}
                                                             </AlertDialogDescription>
                                                             </AlertDialogHeader>
                                                             <AlertDialogFooter>
@@ -328,7 +339,7 @@ export default function AdminPage() {
                                                     </AlertDialog>
                                                 </TableCell>
                                             </TableRow>
-                                        ))}
+                                        )})}
                                     </TableBody>
                                 </Table>
                             )}
@@ -339,3 +350,5 @@ export default function AdminPage() {
         </div>
     );
 }
+
+    

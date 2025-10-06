@@ -81,6 +81,7 @@ export default function Header() {
   }
   
   const collegeId = userData?.collegeId;
+  const isPremium = userData?.premiumEndDate && userData.premiumEndDate.toDate() > new Date();
 
   return (
     <>
@@ -99,7 +100,7 @@ export default function Header() {
             </Link>
           </div>
           <nav className="flex items-center gap-2 sm:gap-4">
-            {userData?.isPremium && <ThemeSwitcher />}
+            {isPremium && <ThemeSwitcher />}
             
             {isUserLoading ? (
               <div className="h-10 w-10 bg-muted rounded-full animate-pulse" />
@@ -150,3 +151,5 @@ export default function Header() {
     </>
   );
 }
+
+    

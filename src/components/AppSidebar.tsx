@@ -43,7 +43,7 @@ export default function AppSidebar() {
     }
 
     const userDocRef = doc(firestore, 'users', user.uid);
-    const unsubscribe = onSnapshot(userDocRef, (userDocSnap) => {
+    const unsubscribe = onSnapshot(userDocSnap => {
       if (userDocSnap.exists()) {
         const data = userDocSnap.data() as AppUser;
         setUserData({
@@ -53,6 +53,9 @@ export default function AppSidebar() {
             collegeLogo: colleges.find(c => c.id === data.collegeId)?.logo,
         });
       }
+    }, (error) => {
+        // Handle errors, e.g. permissions
+        console.error("Error fetching user data:", error);
     });
 
     return () => unsubscribe();
@@ -71,6 +74,8 @@ export default function AppSidebar() {
         setOpenMobile(false);
     }
   }
+
+  const isPremium = userData?.premiumEndDate && userData.premiumEndDate.toDate() > new Date();
   
   if (!user) {
     return null;
@@ -87,9 +92,9 @@ export default function AppSidebar() {
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-2">
                 <span className="font-semibold text-lg truncate">{userData?.email || 'User'}</span>
-                {userData?.isPremium && <PremiumBadge badge={userData.premiumBadge} />}
+                {isPremium && <PremiumBadge badge={userData.premiumBadge} />}
             </div>
-            {userData?.isPremium && (
+            {isPremium && (
                 <p className="text-xs font-semibold text-yellow-500">Premium Member</p>
             )}
             {userData?.collegeName && (
@@ -194,3 +199,5 @@ export default function AppSidebar() {
     </Sidebar>
   );
 }
+
+    

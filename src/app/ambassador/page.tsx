@@ -28,7 +28,7 @@ import { FirestorePermissionError } from '@/firebase/errors';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
 import { Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, AreaChart } from 'recharts';
-import { startOfWeek, startOfMonth, format, subDays, subMonths, eachDayOfInterval, eachMonthOfInterval } from 'date-fns';
+import { startOfWeek, startOfMonth, format, subDays, subMonths, eachDayOfInterval, eachMonthOfInterval, add } from 'date-fns';
 import { Input } from '@/components/ui/input';
 import { AmbassadorWelcomeScreen } from '@/components/AmbassadorWelcomeScreen';
 
@@ -246,11 +246,17 @@ export default function AmbassadorPage() {
     };
 
     const handlePremiumToggle = async (targetUser: AppUser) => {
-        if (!firestore || targetUser.isPremium) return;
+        if (!firestore) return;
+        const isCurrentlyPremium = targetUser.premiumEndDate && targetUser.premiumEndDate.toDate() > new Date();
+        if (isCurrentlyPremium) return; // Ambassadors can only grant, not revoke
 
         const userDocRef = doc(firestore, 'users', targetUser.id);
+        const now = new Date();
+        const endDate = add(now, { months: 1 });
+
         const updatePayload = {
-            isPremium: true,
+            premiumStartDate: Timestamp.fromDate(now),
+            premiumEndDate: Timestamp.fromDate(endDate),
             tokens: increment(150),
             totalTokensEarned: increment(150),
         };
@@ -513,24 +519,26 @@ export default function AmbassadorPage() {
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
-                                                {allUsers?.filter(u => u.role === 'user').map((appUser) => (
+                                                {allUsers?.filter(u => u.role === 'user').map((appUser) => {
+                                                    const isPremium = appUser.premiumEndDate && appUser.premiumEndDate.toDate() > new Date();
+                                                    return (
                                                     <TableRow key={appUser.id}>
                                                         <TableCell className="font-medium">{appUser.email}</TableCell>
                                                         <TableCell className="text-center">
-                                                            {appUser.isPremium ? <Gem className="h-5 w-5 text-yellow-500 inline" /> : 'Standard'}
+                                                           {isPremium ? <div className="flex flex-col items-center"><Gem className="h-5 w-5 text-yellow-500 inline" /> <span className="text-xs text-muted-foreground">Expires {appUser.premiumEndDate?.toDate().toLocaleDateString()}</span></div> : 'Standard'}
                                                         </TableCell>
                                                         <TableCell className="text-right">
                                                             <AlertDialog>
                                                                 <AlertDialogTrigger asChild>
-                                                                    <Button size="sm" disabled={appUser.isPremium}>
-                                                                        {appUser.isPremium ? 'Already Premium' : 'Make Premium'}
+                                                                    <Button size="sm" disabled={isPremium}>
+                                                                        {isPremium ? 'Already Premium' : 'Make Premium'}
                                                                     </Button>
                                                                 </AlertDialogTrigger>
                                                                 <AlertDialogContent>
                                                                     <AlertDialogHeader>
                                                                     <AlertDialogTitle>Grant Premium?</AlertDialogTitle>
                                                                     <AlertDialogDescription>
-                                                                        Are you sure you want to grant premium status to {appUser.email}? This will give them 150 bonus tokens.
+                                                                        Are you sure you want to grant a 1-month premium subscription to {appUser.email}? This will give them 150 bonus tokens.
                                                                     </AlertDialogDescription>
                                                                     </AlertDialogHeader>
                                                                     <AlertDialogFooter>
@@ -541,7 +549,7 @@ export default function AmbassadorPage() {
                                                             </AlertDialog>
                                                         </TableCell>
                                                     </TableRow>
-                                                ))}
+                                                )})}
                                             </TableBody>
                                         </Table>
                                     )}
@@ -556,3 +564,5 @@ export default function AmbassadorPage() {
         </>
     );
 }
+
+    

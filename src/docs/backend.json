@@ -23,8 +23,9 @@
         "referredUsersCount": { "type": "number" },
         "createdAt": { "type": "string", "format": "date-time" },
         "hasSeenWelcome": { "type": "boolean", "description": "Whether the ambassador has seen the welcome animation." },
-        "isPremium": { "type": "boolean", "description": "Whether the user has a premium subscription." },
-        "premiumBadge": { "type": "string", "description": "The selected premium badge for the user." }
+        "premiumBadge": { "type": "string", "description": "The selected premium badge for the user." },
+        "premiumStartDate": { "type": "string", "format": "date-time", "description": "The start date of the premium subscription." },
+        "premiumEndDate": { "type": "string", "format": "date-time", "description": "The end date of the premium subscription." }
       },
       "required": ["uid", "email", "tokens", "referralCode", "role", "createdAt"]
     },
@@ -293,3 +294,5 @@
     ]
   }
 }
+
+    
