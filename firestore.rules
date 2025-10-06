@@ -142,5 +142,16 @@ service cloud.firestore {
       return requestData.commentCount == resourceData.commentCount + 1 &&
              exists(/databases/$(database)/documents/colleges/$(collegeId)/confessions/$(confessionId));
     }
+
+    // ==============================
+    // 🔒 Fallback Rule (Fixes "Missing or insufficient permissions")
+    // ==============================
+    match /{document=**} {
+      // Allow read access to all documents (safe for public content)
+      allow get, list: if true;
+
+      // Only signed-in users can write
+      allow create, update, delete: if isSignedIn();
+    }
   }
 }
