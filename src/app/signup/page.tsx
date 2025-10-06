@@ -66,6 +66,7 @@ export default function SignupPage() {
   useEffect(() => {
     const tab = searchParams.get('type') || 'user';
     setActiveTab(tab);
+    setEmail('');
 
     if (tab === 'user' || tab === 'ambassador') {
         const storedCollegeId = localStorage.getItem('selectedCollege');
@@ -81,11 +82,6 @@ export default function SignupPage() {
         } else {
           setCollegeId(storedCollegeId);
         }
-    }
-     if (tab === 'admin') {
-        setEmail(ADMIN_EMAIL);
-    } else {
-        setEmail('');
     }
   }, [router, toast, searchParams, setCollegeSelectionOpen]);
 
@@ -208,9 +204,9 @@ export default function SignupPage() {
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        disabled={isLoading || (activeTab === 'admin' && email !== '' && email !== ADMIN_EMAIL)}
+                        disabled={isLoading}
                     />
-                    {activeTab === 'admin' && <p className="text-xs text-muted-foreground">Only {ADMIN_EMAIL} can be registered as an admin.</p>}
+                    {activeTab === 'admin' && <p className="text-xs text-muted-foreground">Only the authorized admin can register.</p>}
                     </div>
                     <div className="space-y-2">
                     <Label htmlFor="password">Password</Label>

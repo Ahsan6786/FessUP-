@@ -40,11 +40,7 @@ export default function LoginPage() {
    useEffect(() => {
     const tab = searchParams.get('type') || 'user';
     setActiveTab(tab);
-    if (tab === 'admin') {
-        setEmail(ADMIN_EMAIL);
-    } else {
-        setEmail('');
-    }
+    setEmail('');
   }, [searchParams]);
 
 
@@ -191,7 +187,7 @@ export default function LoginPage() {
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        disabled={isLoading || activeTab === 'admin'}
+                        disabled={isLoading}
                     />
                     </div>
                     <div className="space-y-2">
