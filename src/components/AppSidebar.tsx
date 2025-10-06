@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -88,8 +89,11 @@ export default function AppSidebar() {
                 <span className="font-semibold text-lg truncate">{userData?.email || 'User'}</span>
                 {userData?.isPremium && <PremiumBadge badge={userData.premiumBadge} />}
             </div>
+            {userData?.isPremium && (
+                <p className="text-xs font-semibold text-yellow-500">Premium Member</p>
+            )}
             {userData?.collegeName && (
-                <div className="text-sm text-muted-foreground flex items-center gap-2 truncate">
+                <div className="text-sm text-muted-foreground flex items-center gap-2 truncate mt-1">
                     {userData.collegeLogo && <Image src={userData.collegeLogo} alt={`${userData.collegeName} logo`} width={16} height={16} className="rounded-sm" />}
                     <span>{userData.collegeName}</span>
                 </div>
