@@ -197,19 +197,17 @@ export default function LoginPage() {
           </form>
         </CardContent>
         <CardFooter className="flex flex-col gap-2 justify-center text-sm">
-            {!isAdminLogin && (
-                <p>
-                    Don't have an account?{' '}
-                    <Button
-                        type="button"
-                        variant="link"
-                        className="p-0 h-auto text-primary"
-                        onClick={handleSignUpClick}
-                    >
-                        Sign Up
-                    </Button>
-                </p>
-            )}
+            <p>
+                Don't have an account?{' '}
+                <Button
+                    type="button"
+                    variant="link"
+                    className="p-0 h-auto text-primary"
+                    onClick={handleSignUpClick}
+                >
+                    Sign Up
+                </Button>
+            </p>
              <p>
                 {isAdminLogin ? 'Not an admin? ' : 'Are you an admin? '}
                 <Link href={isAdminLogin ? "/login" : "/login?admin=true"} className="underline text-primary">
@@ -221,5 +219,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
-    

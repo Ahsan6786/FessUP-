@@ -177,9 +177,9 @@ export default function SignupPage() {
                 </Link>
             </p>
              <p>
-                {isAdminSignup ? 'Not an admin? ' : ''}
-                <Link href={isAdminSignup ? "/signup" : "#"} onClick={(e) => {if(!isAdminSignup) e.preventDefault()}} className={isAdminSignup ? "underline text-primary" : "hidden"}>
-                    {isAdminSignup ? 'Sign up as User' : ''}
+                {isAdminSignup ? 'Not an admin? ' : 'Are you an admin? '}
+                <Link href={isAdminSignup ? "/signup" : "/signup?admin=true"} className="underline text-primary">
+                    {isAdminSignup ? 'Sign up as User' : 'Sign up as Admin'}
                 </Link>
              </p>
         </CardFooter>
@@ -187,5 +187,3 @@ export default function SignupPage() {
     </div>
   );
 }
-
-    
