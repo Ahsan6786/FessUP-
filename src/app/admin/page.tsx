@@ -17,7 +17,7 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { colleges } from '@/lib/colleges';
-import { Gem } from 'lucide-react';
+import { Gem, ArrowLeft } from 'lucide-react';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -207,6 +207,10 @@ export default function AdminPage() {
 
     return (
         <div className="px-4 py-12 sm:px-6 lg:px-8">
+             <Button variant="outline" onClick={() => router.back()} className="mb-4">
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Go Back
+            </Button>
             <Card>
                 <CardHeader>
                     <CardTitle>Admin Dashboard</CardTitle>

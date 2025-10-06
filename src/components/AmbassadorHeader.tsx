@@ -6,7 +6,7 @@ import { Button } from './ui/button';
 import { useUser, useAuth, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter, usePathname } from 'next/navigation';
-import { LogOut, Moon, Sun, Shield } from 'lucide-react';
+import { LogOut, Moon, Sun, Shield, ArrowLeft } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -62,6 +62,9 @@ export default function AmbassadorHeader() {
     <header className="bg-card border-b sticky top-0 z-40 w-full">
       <div className="container mx-auto flex justify-between items-center p-4">
         <div className="flex items-center gap-2">
+           <Button variant="ghost" size="icon" onClick={() => router.back()}>
+              <ArrowLeft />
+          </Button>
           <Link href="/ambassador" className="flex items-center gap-2 text-lg sm:text-xl font-bold text-foreground">
               <Shield className="h-7 w-7 text-primary" />
               <span className="hidden sm:inline">Ambassador Hub</span>
