@@ -1,9 +1,10 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc, updateDoc, increment } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -59,6 +60,7 @@ export default function AmbassadorPage() {
     const [monthlyChartData, setMonthlyChartData] = useState<ChartData[]>([]);
     const [showWelcome, setShowWelcome] = useState(false);
     const [ambassadorName, setAmbassadorName] = useState('');
+    const [tokenAmounts, setTokenAmounts] = useState<Record<string, number>>({});
 
     const usersQuery = useMemoFirebase(() => {
         if (!firestore || !ambassadorData?.collegeId) return null;
@@ -198,6 +200,50 @@ export default function AmbassadorPage() {
             });
             errorEmitter.emit('permission-error', permissionError);
         }
+    };
+
+    const handleAddTokens = async (userId: string) => {
+        if (!firestore) return;
+        const amount = tokenAmounts[userId];
+        if (!amount || amount <= 0) {
+            toast({
+                title: "Invalid Amount",
+                description: "Please enter a positive number of tokens.",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        const userDocRef = doc(firestore, 'users', userId);
+        const updatePayload = {
+            tokens: increment(amount),
+            totalTokensEarned: increment(amount),
+        };
+
+        updateDoc(userDocRef, updatePayload)
+            .then(() => {
+                 toast({
+                    title: "Tokens Added",
+                    description: `Successfully added ${amount} tokens to the user.`,
+                });
+                setTokenAmounts(prev => ({ ...prev, [userId]: 0 }));
+            })
+            .catch(error => {
+                const permissionError = new FirestorePermissionError({
+                    path: userDocRef.path,
+                    operation: 'update',
+                    requestResourceData: updatePayload,
+                });
+                errorEmitter.emit('permission-error', permissionError);
+            })
+    };
+
+    const handleTokenAmountChange = (userId: string, value: string) => {
+        const amount = parseInt(value, 10);
+        setTokenAmounts(prev => ({
+            ...prev,
+            [userId]: isNaN(amount) ? 0 : amount,
+        }));
     };
 
     const chartConfig = {
@@ -362,6 +408,7 @@ export default function AmbassadorPage() {
                                                 <TableRow>
                                                     <TableHead>Email</TableHead>
                                                     <TableHead className="text-center">Tokens</TableHead>
+                                                    <TableHead>Add Tokens</TableHead>
                                                     <TableHead className="text-right">Actions</TableHead>
                                                 </TableRow>
                                             </TableHeader>
@@ -370,6 +417,16 @@ export default function AmbassadorPage() {
                                                     <TableRow key={appUser.id}>
                                                         <TableCell className="font-medium truncate max-w-xs">{appUser.email}</TableCell>
                                                         <TableCell className="text-center">{appUser.tokens}</TableCell>
+                                                         <TableCell className="flex items-center gap-2">
+                                                            <Input 
+                                                                type="number" 
+                                                                className="w-24 h-9" 
+                                                                placeholder="Amount"
+                                                                value={tokenAmounts[appUser.id] || ''}
+                                                                onChange={(e) => handleTokenAmountChange(appUser.id, e.target.value)}
+                                                            />
+                                                            <Button size="sm" onClick={() => handleAddTokens(appUser.id)}>Add</Button>
+                                                        </TableCell>
                                                         <TableCell className="text-right">
                                                             <AlertDialog>
                                                                 <AlertDialogTrigger asChild>
