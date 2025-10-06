@@ -1,8 +1,9 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Shirt, Wallet, Zap, Star, BarChart3, Rocket, Users, Target, ClipboardList, Send } from 'lucide-react';
+import { Shirt, Wallet, Zap, Star, BarChart3, Rocket, Users, Target, ClipboardList, Send, UserCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useCollegeSelection } from '@/app/layout';
 
@@ -134,7 +135,7 @@ export default function BecomeAmbassadorPage() {
         {/* Who can apply */}
         <section>
           <h2 className="text-3xl font-bold text-center mb-8">Who Can Apply?</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto">
              <div className="flex flex-col items-center text-center p-4">
                 <div className="bg-primary/10 text-primary p-3 rounded-full w-fit mb-4">
                     <Target className="w-8 h-8" />
@@ -152,6 +153,12 @@ export default function BecomeAmbassadorPage() {
                     <ClipboardList className="w-8 h-8" />
                 </div>
                 <p>Anyone who wants to earn perks while helping students connect.</p>
+             </div>
+             <div className="flex flex-col items-center text-center p-4">
+                <div className="bg-primary/10 text-primary p-3 rounded-full w-fit mb-4">
+                    <UserCheck className="w-8 h-8" />
+                </div>
+                <p>Be one of the first 10 applicants from your college to get selected.</p>
              </div>
           </div>
         </section>
@@ -174,3 +181,5 @@ export default function BecomeAmbassadorPage() {
     </div>
   );
 }
+
+    
