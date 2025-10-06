@@ -144,7 +144,7 @@ export default function CollegeConfessionsPage() {
     // Cleanup on component unmount or when activeTab changes
     return () => {
       if (themeClass) {
-        document.documentElement.classList.remove(themeClass);
+        document.documentElement.classList.remove(className);
       }
     }
   }, [activeCategory, categoryThemes]);
@@ -741,7 +741,7 @@ export default function CollegeConfessionsPage() {
                                 <div key={comment.id} className="text-sm">
                                     <p className="p-3 bg-muted rounded-lg break-words">{comment.text}</p>
                                     <p className="text-xs text-muted-foreground mt-1 pl-1">
-                                        {formatDistanceToNow(comment.createdAt.toDate(), { addSuffix: true })}
+                                        {comment.createdAt ? formatDistanceToNow(comment.createdAt.toDate(), { addSuffix: true }) : 'just now'}
                                     </p>
                                 </div>
                             )) : (
@@ -770,3 +770,5 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
+
+    
