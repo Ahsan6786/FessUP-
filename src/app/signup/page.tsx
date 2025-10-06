@@ -33,6 +33,7 @@ const generateReferralCode = () => {
 interface UserData {
     uid: string;
     email: string | null;
+    name?: string;
     tokens: number;
     totalTokensEarned: number;
     totalTokensSpent: number;
@@ -49,6 +50,7 @@ interface UserData {
 export default function SignupPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('user');
 
@@ -119,6 +121,7 @@ export default function SignupPage() {
       const userData: UserData = {
           uid: user.uid,
           email: user.email,
+          ...(activeTab === 'ambassador' && { name }),
           tokens: activeTab === 'admin' ? 1000 : 30,
           totalTokensEarned: activeTab === 'admin' ? 1000 : 30,
           totalTokensSpent: 0,
@@ -182,6 +185,20 @@ export default function SignupPage() {
                     <TabsTrigger value="admin">Admin</TabsTrigger>
                 </TabsList>
                 <form onSubmit={handleSignup} className="space-y-4 pt-6">
+                    {activeTab === 'ambassador' && (
+                        <div className="space-y-2">
+                            <Label htmlFor="name">Full Name</Label>
+                            <Input
+                                id="name"
+                                type="text"
+                                placeholder="Your full name"
+                                required
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                disabled={isLoading}
+                            />
+                        </div>
+                    )}
                     <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
                     <Input

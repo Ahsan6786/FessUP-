@@ -11,6 +11,7 @@ export interface User {
     id: string;
     uid: string;
     email: string;
+    name?: string;
     tokens: number;
     role?: 'user' | 'admin' | 'ambassador';
     status?: 'pending' | 'approved' | 'rejected';

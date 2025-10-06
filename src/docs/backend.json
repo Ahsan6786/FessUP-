@@ -9,6 +9,7 @@
       "properties": {
         "uid": { "type": "string" },
         "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
         "collegeId": { "type": "string" },
         "tokens": { "type": "number" },
         "totalTokensEarned": { "type": "number" },
@@ -145,5 +146,3 @@
     ]
   }
 }
-
-    

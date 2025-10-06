@@ -212,6 +212,7 @@ export default function AdminPage() {
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
+                                            <TableHead>Name</TableHead>
                                             <TableHead>Email</TableHead>
                                             <TableHead>College</TableHead>
                                             <TableHead className="text-right">Actions</TableHead>
@@ -220,7 +221,8 @@ export default function AdminPage() {
                                     <TableBody>
                                         {ambassadors.map((ambassador) => (
                                             <TableRow key={ambassador.id}>
-                                                <TableCell className="font-medium">{ambassador.email}</TableCell>
+                                                <TableCell className="font-medium">{ambassador.name}</TableCell>
+                                                <TableCell>{ambassador.email}</TableCell>
                                                 <TableCell>{collegeNames[ambassador.collegeId ?? ''] || ambassador.collegeId}</TableCell>
                                                 <TableCell className="flex items-center justify-end gap-2">
                                                     <Button size="sm" variant="outline" className="text-green-600 border-green-600 hover:bg-green-100 hover:text-green-700" onClick={() => handleAmbassadorRequest(ambassador.id, 'approved')}>Approve</Button>
