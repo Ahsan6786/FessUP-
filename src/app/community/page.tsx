@@ -38,6 +38,7 @@ interface ChatMessage {
   senderPhotoURL?: string;
   senderEmail?: string;
   senderCollegeId?: string;
+  senderName?: string;
 }
 
 const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', collegeId: string | null }) => {
@@ -55,11 +56,12 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
     useEffect(() => {
         if(user && firestore) {
             const userDocRef = doc(firestore, 'users', user.uid);
-            getDoc(userDocRef).then(snap => {
-                if(snap.exists()){
-                    setUserData(snap.data() as AppUser);
+            const unsubscribe = onSnapshot(userDocRef, snap => {
+                 if(snap.exists()){
+                    setUserData({id: snap.id, ...snap.data()} as AppUser);
                 }
             });
+            return () => unsubscribe();
         }
     }, [user, firestore]);
 
@@ -120,6 +122,7 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
             senderId: user.uid,
             senderPhotoURL: userData.photoURL || `https://avatar.vercel.sh/${user.uid}.png`,
             senderEmail: userData.email,
+            senderName: userData.name,
             senderCollegeId: userData.collegeId,
             createdAt: serverTimestamp(),
         };
@@ -137,8 +140,14 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
         setIsSending(false);
     }
 
-    const getSenderInitial = (email?: string) => {
-        return email ? email.charAt(0).toUpperCase() : 'U';
+    const getUserDisplayName = (message: ChatMessage) => {
+        if(message.senderId === user?.uid) return "You";
+        return message.senderName || `User#${message.senderId.slice(0,5)}`;
+    }
+
+    const getSenderInitial = (message: ChatMessage) => {
+        const displayName = getUserDisplayName(message);
+        return displayName.charAt(0).toUpperCase();
     }
 
     if (chatType === 'college' && !collegeId) {
@@ -167,12 +176,12 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
                         <div key={message.id} className={cn('flex items-start gap-3', isOwnMessage ? 'flex-row-reverse' : '')}>
                              <Avatar className={cn('h-8 w-8', !showAvatarAndName && 'invisible')}>
                                 <AvatarImage src={message.senderPhotoURL} />
-                                <AvatarFallback>{getSenderInitial(message.senderEmail)}</AvatarFallback>
+                                <AvatarFallback>{getSenderInitial(message)}</AvatarFallback>
                             </Avatar>
                             <div className={cn('flex flex-col gap-1 w-fit max-w-xs sm:max-w-md', isOwnMessage ? 'items-end' : '')}>
                                 {showAvatarAndName && (
                                      <p className={cn("text-xs text-muted-foreground", isOwnMessage ? "text-right" : "text-left")}>
-                                        {isOwnMessage ? 'You' : message.senderEmail}
+                                        {getUserDisplayName(message)}
                                     </p>
                                 )}
                                 <div className={cn(

@@ -253,8 +253,14 @@ export default function FriendsPage() {
       return friends.some(f => f.id === otherUserId) || friendRequests.some(r => r.senderId === otherUserId);
   }
 
-  const getSenderInitial = (email?: string) => {
-    return email ? email.charAt(0).toUpperCase() : 'U';
+  const getUserDisplayName = (targetUser: AppUser) => {
+    return targetUser.name || `User#${targetUser.id.slice(0,5)}`;
+  }
+
+  const getSenderInitial = (targetUser?: AppUser) => {
+    if (!targetUser) return '?'
+    const displayName = getUserDisplayName(targetUser);
+    return displayName.charAt(0).toUpperCase();
   }
 
   const renderSkeleton = () => (
@@ -265,7 +271,6 @@ export default function FriendsPage() {
             <Skeleton className="h-12 w-12 rounded-full" />
             <div className="space-y-2">
               <Skeleton className="h-4 w-40" />
-              <Skeleton className="h-3 w-32" />
             </div>
           </div>
           <Skeleton className="h-10 w-24" />
@@ -291,11 +296,10 @@ export default function FriendsPage() {
                   <div className="flex items-center gap-4 min-w-0">
                     <Avatar className="h-12 w-12 flex-shrink-0">
                       <AvatarImage src={friend.photoURL} />
-                      <AvatarFallback>{getSenderInitial(friend.email)}</AvatarFallback>
+                      <AvatarFallback>{getSenderInitial(friend)}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                      <p className="font-semibold text-card-foreground truncate">{friend.name || friend.email}</p>
-                      <p className="text-sm text-muted-foreground truncate">{friend.email}</p>
+                      <p className="font-semibold text-card-foreground truncate">{getUserDisplayName(friend)}</p>
                     </div>
                   </div>
                   <div className="flex gap-2 flex-shrink-0">
@@ -308,7 +312,7 @@ export default function FriendsPage() {
                             <AlertDialogHeader>
                                 <AlertDialogTitle>Remove Friend?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    Are you sure you want to remove {friend.name || friend.email} from your friends list?
+                                    Are you sure you want to remove {getUserDisplayName(friend)} from your friends list?
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
@@ -337,11 +341,10 @@ export default function FriendsPage() {
                   <div className="flex items-center gap-4 min-w-0">
                     <Avatar className="h-12 w-12 flex-shrink-0">
                       <AvatarImage src={req.sender?.photoURL} />
-                      <AvatarFallback>{getSenderInitial(req.sender?.email)}</AvatarFallback>
+                      <AvatarFallback>{getSenderInitial(req.sender)}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                        <p className="font-semibold truncate">{req.sender?.name || req.sender?.email}</p>
-                        <p className="text-sm text-muted-foreground truncate">{req.sender?.email}</p>
+                        <p className="font-semibold truncate">{req.sender ? getUserDisplayName(req.sender) : 'Loading...'}</p>
                     </div>
                   </div>
                   <div className="flex gap-2 flex-shrink-0">
@@ -384,11 +387,10 @@ export default function FriendsPage() {
                                     <div className="flex items-center gap-4 min-w-0">
                                         <Avatar className="h-12 w-12 flex-shrink-0">
                                             <AvatarImage src={foundUser.photoURL} />
-                                            <AvatarFallback>{getSenderInitial(foundUser.email)}</AvatarFallback>
+                                            <AvatarFallback>{getSenderInitial(foundUser)}</AvatarFallback>
                                         </Avatar>
                                         <div className="min-w-0">
-                                            <p className="font-semibold truncate">{foundUser.name || foundUser.email}</p>
-                                            <p className="text-sm text-muted-foreground truncate">{foundUser.email}</p>
+                                            <p className="font-semibold truncate">{getUserDisplayName(foundUser)}</p>
                                         </div>
                                     </div>
                                     <Button 
@@ -413,4 +415,3 @@ export default function FriendsPage() {
     </div>
   );
 }
-

@@ -23,12 +23,13 @@ import Link from 'next/link';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import type { User as AppUser } from '@/lib/types';
 
 
 interface Chat {
   id: string;
   participantIds: string[];
-  participantDetails?: Record<string, { email: string}>
+  participantDetails?: Record<string, AppUser>
   lastMessage?: string;
   lastMessageAt?: Timestamp;
 }
@@ -61,13 +62,11 @@ export default function ChatsPage() {
         const chatsDataPromises = snapshot.docs.map(async (docSnap) => {
             const chat = { id: docSnap.id, ...docSnap.data() } as Chat;
             
-            const participantDetails: Record<string, { email: string}> = {};
+            const participantDetails: Record<string, AppUser> = {};
             for (const pid of chat.participantIds) {
                 const userDoc = await getDoc(doc(firestore, 'users', pid));
                 if(userDoc.exists()) {
-                    participantDetails[pid] = {
-                        email: userDoc.data().email
-                    }
+                    participantDetails[pid] = userDoc.data() as AppUser
                 }
             }
             chat.participantDetails = participantDetails;
@@ -98,6 +97,17 @@ export default function ChatsPage() {
       return chat.participantDetails[otherId];
   }
 
+  const getUserDisplayName = (targetUser: AppUser | null) => {
+    if (!targetUser) return "User";
+    return targetUser.name || `User#${targetUser.id.slice(0,5)}`;
+  }
+
+  const getUserInitial = (targetUser: AppUser | null) => {
+    if (!targetUser) return '?';
+    const displayName = getUserDisplayName(targetUser);
+    return displayName.charAt(0).toUpperCase();
+  }
+
 
   return (
     <div className="px-4 py-8 sm:px-6 lg:px-8">
@@ -115,11 +125,11 @@ export default function ChatsPage() {
                 <Link href={`/chats/${chat.id}`} key={chat.id} className="block">
                     <Card className="hover:bg-muted/50 transition-colors cursor-pointer p-4 flex items-center gap-4">
                         <Avatar className="h-12 w-12">
-                           <AvatarFallback>{otherUser ? otherUser.email.charAt(0).toUpperCase() : '?'}</AvatarFallback>
+                           <AvatarFallback>{getUserInitial(otherUser)}</AvatarFallback>
                         </Avatar>
                         <div className='flex-1 truncate'>
                             <p className="font-semibold text-card-foreground truncate">
-                               {otherUser ? otherUser.email : 'User'}
+                               {getUserDisplayName(otherUser)}
                             </p>
                             <p className="text-sm text-muted-foreground mt-1 truncate">{chat.lastMessage}</p>
                         </div>

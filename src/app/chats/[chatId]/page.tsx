@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import type { User as AppUser } from '@/lib/types';
 
 
 interface ChatMessage {
@@ -38,7 +39,7 @@ interface ChatMessage {
 interface ChatDetails {
     id: string;
     participantIds: string[];
-    participantDetails?: Record<string, { email: string}>
+    participantDetails?: Record<string, AppUser>
 }
 
 export default function ChatRoomPage() {
@@ -78,13 +79,14 @@ export default function ChatRoomPage() {
                 return;
             }
             
-            const participantDetails: Record<string, { email: string}> = {};
+            const participantDetails: Record<string, AppUser> = {};
             for (const pid of chatData.participantIds) {
                 const userDoc = await getDoc(doc(firestore, 'users', pid));
                 if(userDoc.exists()) {
                     participantDetails[pid] = {
-                        email: userDoc.data().email
-                    }
+                        id: userDoc.id,
+                        ...userDoc.data()
+                    } as AppUser
                 }
             }
             
@@ -183,6 +185,11 @@ export default function ChatRoomPage() {
       return chatDetails.participantDetails[otherId];
   }
 
+  const getParticipantDisplayName = (participant: AppUser | null) => {
+    if (!participant) return "User";
+    return participant.name || `User#${participant.id.slice(0,5)}`;
+  }
+
   return (
     <div className="px-4 py-8 sm:px-6 lg:px-8 h-[calc(100vh-65px)] flex flex-col">
         <div className="flex items-center gap-2 mb-4">
@@ -191,7 +198,7 @@ export default function ChatRoomPage() {
             </Button>
             <div className='flex-1'>
                  {chatDetails && getOtherParticipant() ? (
-                    <h1 className="text-lg font-bold">{getOtherParticipant()?.email}</h1>
+                    <h1 className="text-lg font-bold">{getParticipantDisplayName(getOtherParticipant())}</h1>
                 ) : <Skeleton className="h-5 w-48" />}
             </div>
             <Button variant="ghost" size="icon" onClick={startVideoCall} disabled={!chatDetails}>
