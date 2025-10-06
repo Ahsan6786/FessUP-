@@ -254,23 +254,23 @@ export default function AmbassadorPage() {
                             </div>
                         </Card>
 
-                        <Card className="bg-blue-50">
+                        <Card>
                             <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                <CardTitle className="text-sm font-medium text-blue-600">Total Referred Users</CardTitle>
-                                <UsersRound className="h-4 w-4 text-pink-500" />
+                                <CardTitle className="text-sm font-medium text-muted-foreground">Total Referred Users</CardTitle>
+                                <UsersRound className="h-4 w-4 text-muted-foreground" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-3xl font-bold text-pink-600">{ambassadorData.referredUsersCount}</div>
+                                <div className="text-3xl font-bold text-primary">{ambassadorData.referredUsersCount}</div>
                             </CardContent>
                         </Card>
 
-                        <Card className="bg-pink-50">
+                        <Card>
                             <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                <CardTitle className="text-sm font-medium text-pink-600">Total Tokens Earned</CardTitle>
-                                <Wallet className="h-4 w-4 text-blue-500" />
+                                <CardTitle className="text-sm font-medium text-muted-foreground">Total Tokens Earned</CardTitle>
+                                <Wallet className="h-4 w-4 text-muted-foreground" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-3xl font-bold text-blue-600">{ambassadorData.totalTokensEarned}</div>
+                                <div className="text-3xl font-bold text-primary">{ambassadorData.totalTokensEarned}</div>
                             </CardContent>
                         </Card>
                     </div>
