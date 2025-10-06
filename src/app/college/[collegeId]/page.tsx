@@ -19,6 +19,7 @@ import {
   runTransaction,
   getDocs,
   where,
+  setDoc,
 } from 'firebase/firestore';
 import { useFirestore, useUser } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -47,7 +48,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Heart, Bookmark, Mail, Coins, Filter } from 'lucide-react';
+import { Plus, Heart, Bookmark, UserPlus, Coins, Filter } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -242,43 +243,42 @@ export default function CollegeConfessionsPage() {
     };
   }, [firestore, collegeId, user, selectedCategory]);
 
-  const handleStartChat = async (authorId: string) => {
+  const handleSendFriendRequest = async (receiverId: string) => {
     if (!user || !firestore) {
-      toast({ title: 'Please log in', description: 'You need to be logged in to start a chat.', variant: 'destructive' });
+      toast({ title: 'Please log in', description: 'You need to be logged in to add friends.', variant: 'destructive' });
       return;
     }
-    if (user.uid === authorId) {
-      toast({ title: 'Cannot chat with yourself', variant: 'destructive' });
+    if (user.uid === receiverId) {
+      toast({ title: 'Cannot add yourself', variant: 'destructive' });
       return;
     }
     
-    // Check if a chat already exists
-    const chatsRef = collection(firestore, 'chats');
-    const q = query(chatsRef, where('participantIds', 'array-contains', user.uid));
+    const requestRef = doc(firestore, 'users', receiverId, 'friendRequests', user.uid);
+    const friendRef = doc(firestore, 'users', user.uid, 'friends', receiverId);
     
     try {
-        const querySnapshot = await getDocs(q);
-        let existingChatId: string | null = null;
-        querySnapshot.forEach(doc => {
-            const participants = doc.data().participantIds;
-            if (participants.includes(authorId)) {
-                existingChatId = doc.id;
-            }
-        });
+        const [requestSnap, friendSnap] = await Promise.all([getDoc(requestRef), getDoc(friendRef)]);
 
-        if (existingChatId) {
-            router.push(`/chats/${existingChatId}`);
-        } else {
-            // Create a new chat
-            const newChatRef = await addDoc(chatsRef, {
-                participantIds: [user.uid, authorId],
-                lastMessage: 'Chat started!',
-                lastMessageAt: serverTimestamp(),
-            });
-            router.push(`/chats/${newChatRef.id}`);
+        if (friendSnap.exists()) {
+            toast({ title: 'Already Friends', description: 'You are already friends with this user.' });
+            return;
         }
+
+        if (requestSnap.exists()) {
+            toast({ title: 'Request Already Sent', description: 'You have already sent a friend request to this user.' });
+            return;
+        }
+
+        const requestData = {
+            senderId: user.uid,
+            status: 'pending',
+            createdAt: serverTimestamp(),
+        };
+
+        await setDoc(requestRef, requestData);
+        toast({ title: 'Friend Request Sent!', description: 'Your request has been sent to the user.' });
     } catch(e) {
-         errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'write', path: 'chats' }));
+         errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'create', path: `users/${receiverId}/friendRequests/${user.uid}`, requestResourceData: { status: 'pending' } }));
     }
   };
 
@@ -594,9 +594,9 @@ export default function CollegeConfessionsPage() {
                             <Heart className={`w-4 h-4 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
                             <span>{confession.likeCount || 0}</span>
                         </Button>
-                         <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleStartChat(confession.authorId)}>
-                            <Mail className="w-4 h-4" />
-                            <span>Chat</span>
+                         <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleSendFriendRequest(confession.authorId)}>
+                            <UserPlus className="w-4 h-4" />
+                            <span>Add Friend</span>
                         </Button>
                         <div className="flex-grow"></div>
                         <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleBookmark(confession)}>

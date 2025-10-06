@@ -20,3 +20,10 @@ export interface User {
     createdAt?: Timestamp;
     photoURL?: string;
 }
+
+export interface FriendRequest {
+    id: string;
+    senderId: string;
+    status: 'pending' | 'accepted' | 'rejected';
+    createdAt: Timestamp;
+}
