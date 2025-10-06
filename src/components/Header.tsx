@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { Button } from './ui/button';
-import { useUser, useAuth, useFirestore } from '@/firebase';
+import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter, usePathname } from 'next/navigation';
 import { EyeOff, LogOut, Moon, Sun, Bookmark, CircleUserRound, Building2 } from 'lucide-react';
@@ -33,43 +33,34 @@ export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const { setTheme, theme } = useTheme()
-  const [userData, setUserData] = useState<AppUser | null>(null);
-  const [collegeName, setCollegeName] = useState<string | null>(null);
-  const [collegeLogo, setCollegeLogo] = useState<string | null>(null);
   const isMobile = useIsMobile();
   const [hasMounted, setHasMounted] = useState(false);
   const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
+
+  const userDocQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [user, firestore]);
+  const { data: userData } = useDoc<AppUser>(userDocQuery);
+
+  const collegeName = useMemoFirebase(() => {
+    if (!userData) return null;
+    return colleges.find(c => c.id === userData.collegeId)?.name;
+  }, [userData]);
+
+  const collegeLogo = useMemoFirebase(() => {
+    if (!userData) return null;
+    return colleges.find(c => c.id === userData.collegeId)?.logo;
+  }, [userData]);
 
   useEffect(() => {
     setHasMounted(true);
   }, []);
 
-  useEffect(() => {
-    if (isUserLoading || !user || !firestore) {
-      return;
-    }
-    const userDocRef = doc(firestore, 'users', user.uid);
-    const unsubscribe = onSnapshot(userDocRef, (userDocSnap) => {
-        if (userDocSnap.exists()) {
-            const data = userDocSnap.data() as AppUser;
-            setUserData(data);
-            const userCollege = colleges.find(c => c.id === data.collegeId);
-            if (userCollege) {
-                setCollegeName(userCollege.name);
-                setCollegeLogo(userCollege.logo);
-            }
-        }
-    });
-
-    return () => unsubscribe();
-  }, [user, isUserLoading, firestore]);
 
   const handleLogout = async () => {
     if (auth) {
       await signOut(auth);
-      setUserData(null);
-      setCollegeName(null);
-      setCollegeLogo(null);
       localStorage.removeItem('selectedCollege');
       router.push('/');
     }
@@ -151,5 +142,4 @@ export default function Header() {
     </>
   );
 }
-
     

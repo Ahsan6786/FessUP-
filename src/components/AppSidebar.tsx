@@ -11,8 +11,8 @@ import {
   SidebarFooter,
   useSidebar,
 } from '@/components/ui/sidebar';
-import { useUser, useAuth, useFirestore } from '@/firebase';
-import { doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
@@ -32,34 +32,24 @@ export default function AppSidebar() {
   const firestore = useFirestore();
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
-  const [userData, setUserData] = useState<AppUser | null>(null);
+  
+  const userDocQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [user, firestore]);
 
-  useEffect(() => {
-    if (isUserLoading || !user || !firestore) {
-      if (!isUserLoading && !user) {
-        setUserData(null);
-      }
-      return;
-    }
+  const { data: userData, isLoading: isUserDataLoading } = useDoc<AppUser>(userDocQuery);
 
-    const userDocRef = doc(firestore, 'users', user.uid);
-    const unsubscribe = onSnapshot(userDocSnap => {
-      if (userDocSnap.exists()) {
-        const data = userDocSnap.data() as AppUser;
-        setUserData({
-            ...data,
-            id: userDocSnap.id,
-            collegeName: colleges.find(c => c.id === data.collegeId)?.name,
-            collegeLogo: colleges.find(c => c.id === data.collegeId)?.logo,
-        });
-      }
-    }, (error) => {
-        // Handle errors, e.g. permissions
-        console.error("Error fetching user data:", error);
-    });
+  const enrichedUserData = useMemoFirebase(() => {
+    if (!userData) return null;
+    const college = colleges.find(c => c.id === userData.collegeId);
+    return {
+        ...userData,
+        collegeName: college?.name,
+        collegeLogo: college?.logo,
+    };
+  }, [userData]);
 
-    return () => unsubscribe();
-  }, [user, isUserLoading, firestore]);
 
   const handleLogout = async () => {
     if (auth) {
@@ -75,7 +65,7 @@ export default function AppSidebar() {
     }
   }
 
-  const isPremium = userData?.premiumEndDate && userData.premiumEndDate.toDate() > new Date();
+  const isPremium = enrichedUserData?.premiumEndDate && enrichedUserData.premiumEndDate.toDate() > new Date();
   
   if (!user) {
     return null;
@@ -86,27 +76,27 @@ export default function AppSidebar() {
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10 flex-shrink-0">
-            <AvatarImage src={userData?.photoURL || undefined} alt={userData?.email || 'User avatar'} />
-            <AvatarFallback>{userData?.email ? userData.email.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
+            <AvatarImage src={enrichedUserData?.photoURL || undefined} alt={enrichedUserData?.email || 'User avatar'} />
+            <AvatarFallback>{enrichedUserData?.email ? enrichedUserData.email.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
           </Avatar>
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-2">
-                <span className="font-semibold text-lg truncate">{userData?.email || 'User'}</span>
-                {isPremium && <PremiumBadge badge={userData.premiumBadge} />}
+                <span className="font-semibold text-lg truncate">{enrichedUserData?.email || 'User'}</span>
+                {isPremium && <PremiumBadge badge={enrichedUserData.premiumBadge} />}
             </div>
             {isPremium && (
                 <p className="text-xs font-semibold text-yellow-500">Premium Member</p>
             )}
-            {userData?.collegeName && (
+            {enrichedUserData?.collegeName && (
                 <div className="text-sm text-muted-foreground flex items-center gap-2 truncate mt-1">
-                    {userData.collegeLogo && <Image src={userData.collegeLogo} alt={`${userData.collegeName} logo`} width={16} height={16} className="rounded-sm" />}
-                    <span>{userData.collegeName}</span>
+                    {enrichedUserData.collegeLogo && <Image src={enrichedUserData.collegeLogo} alt={`${enrichedUserData.collegeName} logo`} width={16} height={16} className="rounded-sm" />}
+                    <span>{enrichedUserData.collegeName}</span>
                 </div>
             )}
-            {userData?.tokens !== null && (
+            {enrichedUserData?.tokens !== null && (
                  <div className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
                     <Coins className="w-4 h-4 text-primary"/>
-                    <span>{userData?.tokens} Tokens</span>
+                    <span>{enrichedUserData?.tokens} Tokens</span>
                 </div>
             )}
           </div>
@@ -117,7 +107,7 @@ export default function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
-              <Link href={userData?.collegeId ? `/college/${userData.collegeId}` : '/'}>
+              <Link href={enrichedUserData?.collegeId ? `/college/${enrichedUserData.collegeId}` : '/'}>
                 <Home />
                 <span>Home</span>
               </Link>
@@ -136,6 +126,14 @@ export default function AppSidebar() {
               <Link href="/community">
                 <Users />
                 <span>Community</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+           <SidebarMenuItem>
+            <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
+              <Link href="/chats">
+                <MessageCircle />
+                <span>Chats</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -199,5 +197,4 @@ export default function AppSidebar() {
     </Sidebar>
   );
 }
-
     

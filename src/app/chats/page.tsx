@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useFirestore, useUser } from '@/firebase';
+import { useState, useEffect, useMemo } from 'react';
+import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import {
   collection,
   query,
@@ -36,59 +36,45 @@ interface Chat {
 
 export default function ChatsPage() {
   const [chats, setChats] = useState<Chat[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
 
-  useEffect(() => {
-    if (isUserLoading) return;
-    if (!user) {
-      router.push('/login');
-      return;
-    }
-    if (!firestore) return;
-
-    setIsLoading(true);
-    const chatsQuery = query(
+  const chatsQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(
       collection(firestore, 'chats'),
       where('participantIds', 'array-contains', user.uid),
       orderBy('lastMessageAt', 'desc')
     );
+  }, [user, firestore]);
 
-    const unsubscribe = onSnapshot(
-      chatsQuery,
-      async (snapshot) => {
-        const chatsDataPromises = snapshot.docs.map(async (docSnap) => {
-            const chat = { id: docSnap.id, ...docSnap.data() } as Chat;
-            
-            const participantDetails: Record<string, AppUser> = {};
-            for (const pid of chat.participantIds) {
-                const userDoc = await getDoc(doc(firestore, 'users', pid));
-                if(userDoc.exists()) {
-                    participantDetails[pid] = { id: userDoc.id, ...userDoc.data() } as AppUser
+  const { data: rawChats, isLoading } = useCollection<Omit<Chat, 'participantDetails'>>(chatsQuery);
+
+  useEffect(() => {
+    if (!rawChats || !firestore) {
+      setChats([]);
+      return;
+    };
+
+    const fetchParticipantDetails = async () => {
+        const chatsWithDetails = await Promise.all(
+            rawChats.map(async (chat) => {
+                const participantDetails: Record<string, AppUser> = {};
+                for (const pid of chat.participantIds) {
+                    const userDoc = await getDoc(doc(firestore, 'users', pid));
+                    if(userDoc.exists()) {
+                        participantDetails[pid] = { id: userDoc.id, ...userDoc.data() } as AppUser
+                    }
                 }
-            }
-            chat.participantDetails = participantDetails;
-            return chat;
-        });
+                return { ...chat, participantDetails };
+            })
+        );
+        setChats(chatsWithDetails);
+    }
+    fetchParticipantDetails();
 
-        const chatsData = await Promise.all(chatsDataPromises);
-        setChats(chatsData);
-        setIsLoading(false);
-      },
-      (error) => {
-        const contextualError = new FirestorePermissionError({
-            operation: 'list',
-            path: 'chats',
-        });
-        errorEmitter.emit('permission-error', contextualError);
-        setIsLoading(false);
-      }
-    );
-
-    return () => unsubscribe();
-  }, [user, isUserLoading, firestore, router]);
+  }, [rawChats, firestore]);
 
   const getOtherParticipant = (chat: Chat) => {
       if (!chat || !user || !chat.participantDetails) return null;

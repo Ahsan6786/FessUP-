@@ -79,27 +79,30 @@ export default function FriendsPage() {
     return query(collection(firestore, 'users', user.uid, 'friendRequests'), where('status', '==', 'pending'));
   }, [user, firestore]);
   
-  const { data: friendIds } = useCollection<{id: string}>(friendsQuery);
-  const { data: requestsData } = useCollection<FriendRequest>(requestsQuery);
+  const { data: friendIds, isLoading: areFriendIdsLoading } = useCollection<{id: string}>(friendsQuery);
+  const { data: requestsData, isLoading: areRequestsLoading } = useCollection<FriendRequest>(requestsQuery);
 
   useEffect(() => {
     if(user && firestore) {
       getDoc(doc(firestore, 'users', user.uid)).then(snap => {
-        if (snap.exists()) setCurrentUserData(snap.data() as AppUser);
+        if (snap.exists()) setCurrentUserData({id: snap.id, ...snap.data()} as AppUser);
       })
     }
   }, [user, firestore]);
 
 
   useEffect(() => {
+      if (areFriendIdsLoading) {
+        setIsLoadingFriends(true);
+        return;
+      }
       if (!friendIds || !firestore) {
           setFriends([]);
-          setIsLoadingFriends(!friendIds);
+          setIsLoadingFriends(false);
           return;
       };
 
       const fetchFriends = async () => {
-          setIsLoadingFriends(true);
           if(friendIds.length === 0) {
               setFriends([]);
               setIsLoadingFriends(false);
@@ -112,17 +115,20 @@ export default function FriendsPage() {
           setIsLoadingFriends(false);
       }
       fetchFriends();
-  }, [friendIds, firestore]);
+  }, [friendIds, firestore, areFriendIdsLoading]);
 
   useEffect(() => {
+       if (areRequestsLoading) {
+        setIsLoadingRequests(true);
+        return;
+      }
       if (!requestsData || !firestore) {
           setFriendRequests([]);
-          setIsLoadingRequests(!requestsData);
+          setIsLoadingRequests(false);
           return;
       };
 
       const fetchSenders = async () => {
-          setIsLoadingRequests(true);
           if (requestsData.length === 0) {
               setFriendRequests([]);
               setIsLoadingRequests(false);
@@ -133,7 +139,7 @@ export default function FriendsPage() {
           
           const requestsWithSenders = requestsData.map((req, index) => {
               const sender = senderDocs[index].data() as AppUser;
-              return { ...req, sender };
+              return { ...req, sender: {id: senderDocs[index].id, ...sender } };
           }).filter(r => r.sender);
 
           setFriendRequests(requestsWithSenders);
@@ -142,7 +148,7 @@ export default function FriendsPage() {
 
       fetchSenders();
 
-  }, [requestsData, firestore]);
+  }, [requestsData, firestore, areRequestsLoading]);
 
   const handleSearch = async () => {
     if (!firestore || !currentUserData?.collegeId || !searchTerm.trim()) return;
@@ -423,5 +429,4 @@ export default function FriendsPage() {
     </div>
   );
 }
-
     
