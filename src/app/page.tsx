@@ -68,7 +68,7 @@ const LandingNav = () => {
     }
 
     return (
-        <nav className="fixed top-0 left-0 right-0 z-50 bg-background/70 backdrop-blur-md">
+        <nav className="fixed top-0 left-0 right-0 z-50 bg-background/70 dark:bg-black/70 backdrop-blur-md">
             <div className="flex justify-between items-center w-full px-4 sm:px-6 lg:px-8 py-4">
                 <div className="flex items-center">
                     <Image src="/logo.png" alt="FessUp! Logo" width={40} height={40} />
@@ -128,13 +128,13 @@ export default function LandingPage() {
     .map(college => college.logo);
 
   return (
-    <div className="bg-background text-foreground font-body overflow-x-hidden">
+    <div className="bg-background dark:bg-black text-foreground font-body overflow-x-hidden">
         <LandingNav />
         
         {/* Hero Section */}
         <section className="min-h-screen flex flex-col items-center justify-center text-center pt-20 relative overflow-hidden">
             <div className="absolute inset-0 bg-grid-black/[0.05] dark:bg-grid-white/[0.05] [mask-image:radial-gradient(ellipse_at_center,transparent_20%,black)]"></div>
-             <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-transparent via-transparent to-background z-10"></div>
+             <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-transparent via-transparent to-background dark:to-black z-10"></div>
             <div className="container mx-auto px-4 z-20">
                 <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter font-heading mb-4 animate-fade-in-down">
                     Spill, Flirt, Confess. 🔥
@@ -175,7 +175,7 @@ export default function LandingPage() {
         </section>
 
         {/* About Section */}
-        <section id="about" className="py-16 sm:py-20 bg-muted/30">
+        <section id="about" className="py-16 sm:py-20 bg-muted/30 dark:bg-white/5">
             <div className="container mx-auto px-4">
                 <div className="grid md:grid-cols-2 gap-12 items-center">
                     <div className="relative">
@@ -211,7 +211,7 @@ export default function LandingPage() {
         </section>
 
         {/* How It Works Section */}
-        <section id="how_it_works" className="py-16 sm:py-20 bg-muted/50">
+        <section id="how_it_works" className="py-16 sm:py-20 bg-muted/50 dark:bg-white/10">
             <div className="container mx-auto px-4 text-center">
                 <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">How to FessUp 💬</h2>
                 <div className="relative flex flex-col md:flex-row justify-center items-center gap-8 md:gap-16">
@@ -222,7 +222,7 @@ export default function LandingPage() {
                         { icon: <Heart />, title: "React, Relate, Repeat" },
                     ].map((step, i) => (
                         <div key={i} className="flex flex-col items-center gap-4 z-10">
-                            <div className="bg-secondary text-secondary-foreground rounded-full p-5 border-4 border-background">
+                            <div className="bg-secondary text-secondary-foreground rounded-full p-5 border-4 border-background dark:border-black">
                                 {React.cloneElement(step.icon, { size: 40 })}
                             </div>
                             <h3 className="text-xl font-bold font-heading">{`Step ${i+1}`}</h3>
@@ -312,7 +312,3 @@ export default function LandingPage() {
     </div>
   );
 }
-
-    
-
-    
