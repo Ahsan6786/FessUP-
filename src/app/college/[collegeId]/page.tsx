@@ -108,6 +108,7 @@ export default function CollegeConfessionsPage() {
   const [comments, setComments] = useState<CommentType[]>([]);
   const [newComment, setNewComment] = useState('');
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+  const [likeAudio, setLikeAudio] = useState<HTMLAudioElement | null>(null);
 
 
   const { toast } = useToast();
@@ -148,6 +149,13 @@ export default function CollegeConfessionsPage() {
       }
     }
   }, [activeCategory, categoryThemes]);
+
+    useEffect(() => {
+        // Preload audio on component mount
+        const audio = new Audio('/like.mp3');
+        audio.preload = 'auto';
+        setLikeAudio(audio);
+    }, []);
 
   useEffect(() => {
     if (isUserLoading || !firestore) return;
@@ -418,8 +426,9 @@ export default function CollegeConfessionsPage() {
             : c
     ));
     
-    if (!isLiked) {
-        new Audio('/like.mp3').play();
+    if (!isLiked && likeAudio) {
+        likeAudio.currentTime = 0; // Rewind to start
+        likeAudio.play();
     }
 
     try {
@@ -770,5 +779,6 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
+    
 
     
