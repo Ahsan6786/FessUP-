@@ -222,7 +222,7 @@ export default function LandingPage() {
                 <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Colleges That Can’t Stop Fessing 💅</h2>
                 <div className="flex flex-wrap justify-center items-center gap-8">
                      {featuredCollegeLogos.map((logo, i) => (
-                        <Image key={i} src={logo} alt="College Logo" width={120} height={40} className="transition-all duration-300" />
+                        <Image key={i} src={logo} alt="College Logo" width={100} height={33} className="transition-all duration-300" />
                      ))}
                 </div>
                 <p className="mt-8 text-foreground/60">More campuses joining every week 🚀</p>
