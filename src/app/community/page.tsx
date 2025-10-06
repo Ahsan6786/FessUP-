@@ -79,7 +79,7 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
           return;
         }
 
-        const chatCollectionPath = chatType === 'global' ? 'global_chat' : `college_chats/${collegeId}`;
+        const chatCollectionPath = chatType === 'global' ? 'global_chat' : `college_chats/${collegeId}/messages`;
         
         const messagesQuery = query(
             collection(firestore, chatCollectionPath),
@@ -112,7 +112,7 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
 
         setIsSending(true);
 
-        const chatCollectionPath = chatType === 'global' ? 'global_chat' : `college_chats/${collegeId}`;
+        const chatCollectionPath = chatType === 'global' ? 'global_chat' : `college_chats/${collegeId}/messages`;
         const messagesColRef = collection(firestore, chatCollectionPath);
 
         const messageData = {
