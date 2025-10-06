@@ -142,7 +142,8 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
 
     const getUserDisplayName = (message: ChatMessage) => {
         if(message.senderId === user?.uid) return "You";
-        return message.senderName || `User#${message.senderId.slice(0,5)}`;
+        const numericId = parseInt(message.senderId.substring(0, 5), 36);
+        return message.senderName || `Mystry${numericId}`;
     }
 
     const getSenderInitial = (message: ChatMessage) => {

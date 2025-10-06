@@ -99,7 +99,8 @@ export default function ChatsPage() {
 
   const getUserDisplayName = (targetUser: AppUser | null) => {
     if (!targetUser) return "User";
-    return targetUser.name || `User#${targetUser.id.slice(0,5)}`;
+    const numericId = parseInt(targetUser.id.substring(0, 5), 36);
+    return targetUser.name || `Mystry${numericId}`;
   }
 
   const getUserInitial = (targetUser: AppUser | null) => {

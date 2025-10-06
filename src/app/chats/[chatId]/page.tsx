@@ -187,7 +187,8 @@ export default function ChatRoomPage() {
 
   const getParticipantDisplayName = (participant: AppUser | null) => {
     if (!participant) return "User";
-    return participant.name || `User#${participant.id.slice(0,5)}`;
+    const numericId = parseInt(participant.id.substring(0, 5), 36);
+    return participant.name || `Mystry${numericId}`;
   }
 
   return (
