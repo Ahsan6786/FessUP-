@@ -76,7 +76,7 @@ export default function AppSidebar() {
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10 flex-shrink-0">
-            <AvatarImage src={enrichedUserData?.photoURL || undefined} alt={enrichedUserData?.email || 'User avatar'} />
+            <AvatarImage src="/logo.png" alt={enrichedUserData?.email || 'User avatar'} />
             <AvatarFallback>{enrichedUserData?.email ? enrichedUserData.email.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
           </Avatar>
           <div className="flex flex-col min-w-0">
