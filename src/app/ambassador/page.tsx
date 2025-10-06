@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -229,9 +228,9 @@ export default function AmbassadorPage() {
             
             <Tabs defaultValue="dashboard" className="w-full">
                 <TabsList className="grid w-full grid-cols-3 max-w-2xl mx-auto">
-                    <TabsTrigger value="dashboard" className="text-pink-500 font-semibold">Dashboard</TabsTrigger>
-                    <TabsTrigger value="analytics" className="text-blue-500 font-semibold">Analytics</TabsTrigger>
-                    <TabsTrigger value="users" className="text-pink-500 font-semibold">User Management</TabsTrigger>
+                    <TabsTrigger value="dashboard" className="font-semibold data-[state=active]:text-pink-500">Dashboard</TabsTrigger>
+                    <TabsTrigger value="analytics" className="font-semibold data-[state=active]:text-blue-500">Analytics</TabsTrigger>
+                    <TabsTrigger value="users" className="font-semibold data-[state=active]:text-pink-500">User Management</TabsTrigger>
                 </TabsList>
                 <TabsContent value="dashboard" className="mt-8">
                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -285,8 +284,8 @@ export default function AmbassadorPage() {
                         <CardContent>
                             <Tabs defaultValue="weekly">
                                 <TabsList>
-                                    <TabsTrigger value="weekly" className="text-pink-500 font-medium">Weekly</TabsTrigger>
-                                    <TabsTrigger value="monthly" className="text-blue-500 font-medium">Monthly</TabsTrigger>
+                                    <TabsTrigger value="weekly" className="data-[state=active]:text-pink-500 font-medium">Weekly</TabsTrigger>
+                                    <TabsTrigger value="monthly" className="data-[state=active]:text-blue-500 font-medium">Monthly</TabsTrigger>
                                 </TabsList>
                                 <TabsContent value="weekly" className="pt-4">
                                      <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
