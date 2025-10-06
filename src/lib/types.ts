@@ -1,7 +1,16 @@
+
 import type { Timestamp } from 'firebase/firestore';
 
 export interface Confession {
   id: string;
   text: string;
   createdAt: Timestamp;
+}
+
+export interface User {
+    id: string;
+    uid: string;
+    email: string;
+    tokens: number;
+    role?: 'user' | 'admin';
 }
