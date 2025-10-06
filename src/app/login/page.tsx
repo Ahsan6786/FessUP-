@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { signInWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
 import { useAuth, useFirestore } from '@/firebase';
 import { doc, getDoc } from 'firebase/firestore';
@@ -21,44 +21,73 @@ import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { useCollegeSelection } from '@/app/layout';
 
+const ADMIN_EMAIL = "ahsan.khan@mitwpu.edu.in";
+
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isAdminLogin, setIsAdminLogin] = useState(false);
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
+
+  useEffect(() => {
+    setIsAdminLogin(searchParams.get('admin') === 'true');
+  }, [searchParams]);
 
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth || !firestore) return;
     setIsLoading(true);
+
+    if (isAdminLogin && email !== ADMIN_EMAIL) {
+        toast({
+            title: 'Admin Login Failed',
+            description: 'This email is not authorized for admin access.',
+            variant: 'destructive',
+        });
+        setIsLoading(false);
+        return;
+    }
+
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // Get user's college from their user document
       const userDocRef = doc(firestore, 'users', user.uid);
       const userDocSnap = await getDoc(userDocRef);
 
       if (userDocSnap.exists()) {
         const userData = userDocSnap.data();
-        if(userData.collegeId) {
-            toast({ title: 'Login successful!' });
-            new Audio('/m.mp3').play();
-            router.push(`/college/${userData.collegeId}`);
+
+        if (isAdminLogin) {
+            if (userData.role === 'admin') {
+                toast({ title: 'Admin login successful!' });
+                router.push('/admin');
+            } else {
+                toast({ title: 'Login failed', description: 'You are not an admin.', variant: 'destructive'});
+                await auth.signOut();
+                setIsLoading(false);
+            }
         } else {
-            // This happens if the user document is missing collegeId
-            toast({
-                title: 'Login failed',
-                description: 'Could not find your registered college.',
-                variant: 'destructive',
-            });
-            await auth.signOut(); // Log out user
-            setIsLoading(false);
+            if(userData.collegeId) {
+                toast({ title: 'Login successful!' });
+                new Audio('/m.mp3').play();
+                router.push(`/college/${userData.collegeId}`);
+            } else {
+                toast({
+                    title: 'Login failed',
+                    description: 'Could not find your registered college.',
+                    variant: 'destructive',
+                });
+                await auth.signOut();
+                setIsLoading(false);
+            }
         }
       } else {
           toast({
@@ -66,7 +95,7 @@ export default function LoginPage() {
                 description: 'User data not found.',
                 variant: 'destructive',
             });
-            await auth.signOut(); // Log out user
+            await auth.signOut();
             setIsLoading(false);
       }
 
@@ -110,16 +139,20 @@ export default function LoginPage() {
 
   const handleSignUpClick = (e: React.MouseEvent) => {
     e.preventDefault();
-    setCollegeSelectionOpen(true);
+    if(isAdminLogin) {
+        router.push('/signup?admin=true');
+    } else {
+        setCollegeSelectionOpen(true);
+    }
   }
 
   return (
     <div className="container flex flex-col items-center justify-center py-12">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Login</CardTitle>
+          <CardTitle className="text-2xl">{isAdminLogin ? 'Admin Login' : 'Login'}</CardTitle>
           <CardDescription>
-            Enter your credentials to access your college's confession board.
+            {isAdminLogin ? 'Enter your admin credentials.' : "Enter your credentials to access your college's confession board."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -129,7 +162,7 @@ export default function LoginPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="m@example.com"
+                placeholder={isAdminLogin ? ADMIN_EMAIL : "m@example.com"}
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -138,15 +171,17 @@ export default function LoginPage() {
             <div className="space-y-2">
                 <div className="flex items-center justify-between">
                     <Label htmlFor="password">Password</Label>
-                    <Button
-                        type="button"
-                        variant="link"
-                        className="px-0 h-auto text-xs text-primary"
-                        onClick={handleForgotPassword}
-                        disabled={isLoading}
-                    >
-                        Forgot Password?
-                    </Button>
+                    {!isAdminLogin && (
+                        <Button
+                            type="button"
+                            variant="link"
+                            className="px-0 h-auto text-xs text-primary"
+                            onClick={handleForgotPassword}
+                            disabled={isLoading}
+                        >
+                            Forgot Password?
+                        </Button>
+                    )}
                 </div>
               <Input
                 id="password"
@@ -161,20 +196,30 @@ export default function LoginPage() {
             </Button>
           </form>
         </CardContent>
-        <CardFooter className="flex justify-center text-sm">
-          <p>
-            Don't have an account?{' '}
-            <Button
-                type="button"
-                variant="link"
-                className="p-0 h-auto text-primary"
-                onClick={handleSignUpClick}
-            >
-                Sign Up
-            </Button>
-          </p>
+        <CardFooter className="flex flex-col gap-2 justify-center text-sm">
+            {!isAdminLogin && (
+                <p>
+                    Don't have an account?{' '}
+                    <Button
+                        type="button"
+                        variant="link"
+                        className="p-0 h-auto text-primary"
+                        onClick={handleSignUpClick}
+                    >
+                        Sign Up
+                    </Button>
+                </p>
+            )}
+             <p>
+                {isAdminLogin ? 'Not an admin? ' : 'Are you an admin? '}
+                <Link href={isAdminLogin ? "/login" : "/login?admin=true"} className="underline text-primary">
+                    {isAdminLogin ? 'Sign in as User' : 'Sign in as Admin'}
+                </Link>
+             </p>
         </CardFooter>
       </Card>
     </div>
   );
 }
+
+    
