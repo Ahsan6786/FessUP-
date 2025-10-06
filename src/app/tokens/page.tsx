@@ -110,7 +110,7 @@ export default function TokensPage() {
         }
     } catch (error: any) {
         // Don't show an error if the user cancels the share dialog.
-        if (error.name === 'AbortError') {
+        if (error.name === 'AbortError' || error.name === 'NotAllowedError') {
           return;
         }
         console.error("Error sharing:", error);
