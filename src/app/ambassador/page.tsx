@@ -228,13 +228,13 @@ export default function AmbassadorPage() {
             
             <Tabs defaultValue="dashboard" className="w-full">
                 <TabsList className="grid w-full grid-cols-3 max-w-2xl mx-auto">
-                    <TabsTrigger value="dashboard" className="font-semibold data-[state=active]:text-pink-500">Dashboard</TabsTrigger>
-                    <TabsTrigger value="analytics" className="font-semibold data-[state=active]:text-blue-500">Analytics</TabsTrigger>
-                    <TabsTrigger value="users" className="font-semibold data-[state=active]:text-pink-500">User Management</TabsTrigger>
+                    <TabsTrigger value="dashboard" className="data-[state=active]:text-pink-500 font-semibold">Dashboard</TabsTrigger>
+                    <TabsTrigger value="analytics" className="data-[state=active]:text-blue-500 font-semibold">Analytics</TabsTrigger>
+                    <TabsTrigger value="users" className="data-[state=active]:text-pink-500 font-semibold">User Management</TabsTrigger>
                 </TabsList>
                 <TabsContent value="dashboard" className="mt-8">
-                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        <Card className="md:col-span-2 lg:col-span-1 bg-gradient-to-br from-pink-500 to-blue-500 text-primary-foreground p-6 relative overflow-hidden flex flex-col justify-between shadow-lg rounded-2xl">
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <Card className="md:col-span-2 bg-gradient-to-br from-pink-500 to-blue-500 text-primary-foreground p-6 relative overflow-hidden flex flex-col justify-between shadow-lg rounded-2xl">
                             <div className="absolute -top-4 -right-4 w-24 h-24 bg-white/10 rounded-full"></div>
                             <div className="absolute -bottom-8 -left-8 w-32 h-32 border-4 border-dashed border-white/20 rounded-full"></div>
                             <div>
