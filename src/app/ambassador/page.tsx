@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -33,6 +34,7 @@ interface AmbassadorData {
     referralCode: string;
     referredUsersCount: number;
     totalTokensEarned: number;
+    collegeId: string;
 }
 
 interface ChartData {
@@ -55,11 +57,14 @@ export default function AmbassadorPage() {
     const [monthlyChartData, setMonthlyChartData] = useState<ChartData[]>([]);
 
     const usersQuery = useMemoFirebase(() => {
-        if (!firestore || !isAuthorized) return null;
-        // This query fetches ALL users, which is needed for the user overview table.
-        // For analytics, we'll use a separate, more specific query.
-        return query(collection(firestore, 'users'), where('role', '==', 'user'));
-    }, [firestore, isAuthorized]);
+        if (!firestore || !ambassadorData?.collegeId) return null;
+        // Fetch users from the same college as the ambassador
+        return query(
+            collection(firestore, 'users'), 
+            where('role', '==', 'user'),
+            where('collegeId', '==', ambassadorData.collegeId)
+        );
+    }, [firestore, ambassadorData?.collegeId]);
 
     const { data: allUsers, isLoading: areUsersLoading } = useCollection<AppUser>(usersQuery);
 
@@ -82,9 +87,10 @@ export default function AmbassadorPage() {
                         referralCode: userData.referralCode,
                         referredUsersCount: userData.referredUsersCount || 0,
                         totalTokensEarned: userData.totalTokensEarned || 0,
+                        collegeId: userData.collegeId,
                     });
 
-                    // Fetch users referred by this ambassador
+                    // Fetch users referred by this ambassador for analytics
                     const referredUsersQuery = query(collection(firestore, 'users'), where('referredBy', '==', user.uid));
                     const referredUsersSnapshot = await getDocs(referredUsersQuery);
                     const fetchedReferredUsers = referredUsersSnapshot.docs.map(d => ({id: d.id, ...d.data()} as AppUser));
@@ -287,7 +293,7 @@ export default function AmbassadorPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle>User Overview</CardTitle>
-                            <CardDescription>List of all registered users in the app.</CardDescription>
+                            <CardDescription>List of registered users in your college.</CardDescription>
                         </CardHeader>
                         <CardContent>
                             {areUsersLoading ? (
