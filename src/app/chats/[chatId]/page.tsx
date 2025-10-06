@@ -227,7 +227,7 @@ export default function ChatRoomPage() {
                 className={cn(
                   'rounded-xl p-3',
                   message.senderId === user?.uid
-                    ? 'bg-primary text-primary-foreground rounded-br-none'
+                    ? 'bg-muted rounded-br-none'
                     : 'bg-muted rounded-bl-none'
                 )}
               >

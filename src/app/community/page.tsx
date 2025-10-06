@@ -188,7 +188,7 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
                                 <div className={cn(
                                     'rounded-xl p-3 text-sm',
                                     isOwnMessage
-                                        ? 'bg-primary text-primary-foreground rounded-br-none'
+                                        ? 'bg-muted rounded-br-none'
                                         : 'bg-muted rounded-bl-none'
                                 )}>
                                     <p className="whitespace-pre-wrap">{message.text}</p>
@@ -267,5 +267,3 @@ export default function CommunityPage() {
         </div>
     );
 }
-
-    
