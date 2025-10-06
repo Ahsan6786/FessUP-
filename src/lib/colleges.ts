@@ -19,6 +19,7 @@ export const colleges = [
   { id: 'mitsoe', name: 'MITSOE', logo: '/logo.png' },
   { id: 'tmv', name: 'TMV', logo: '/logo.png' },
   { id: 'cme', name: 'CME Pune', logo: '/logo.png' },
+  { id: 'lnct-university-bhopal', name: 'LNCT University - Bhopal', logo: '/logo.png' },
   { id: 'iit-madras', name: 'IIT Madras', logo: 'https://upload.wikimedia.org/wikipedia/en/a/a9/IIT_Madras_Logo.svg' },
   { id: 'iit-delhi', name: 'IIT Delhi', logo: 'https://upload.wikimedia.org/wikipedia/en/6/6f/IIT_Delhi_Logo.svg' },
   { id: 'iit-bombay', name: 'IIT Bombay', logo: 'https://upload.wikimedia.org/wikipedia/en/0/0b/IIT_Bombay_Logo.svg' },
