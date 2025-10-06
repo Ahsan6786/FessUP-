@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -9,7 +8,7 @@ import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc } 
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Copy, Check, Users, BarChart, Trash2, LineChart, UsersRound, Wallet, Ticket, Share2 } from 'lucide-react';
+import { Copy, Check, Users, BarChart, Trash2, LineChart, UsersRound, Wallet, Share2, Ticket } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { User as AppUser } from '@/lib/types';
@@ -224,15 +223,15 @@ export default function AmbassadorPage() {
     return (
         <div className="w-full px-4 sm:px-6 lg:px-8 py-12">
              <header className="text-center mb-10">
-                <h1 className="text-4xl font-extrabold tracking-tighter">Ambassador Dashboard</h1>
-                <p className="text-muted-foreground mt-2">Your hub for growth and earnings.</p>
+                <h1 className="text-4xl font-extrabold tracking-tighter text-pink-500">Ambassador Dashboard</h1>
+                <p className="text-blue-400 mt-2">Your hub for growth and earnings.</p>
             </header>
             
             <Tabs defaultValue="dashboard" className="w-full">
                 <TabsList className="grid w-full grid-cols-3 max-w-2xl mx-auto">
-                    <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-                    <TabsTrigger value="analytics">Analytics</TabsTrigger>
-                    <TabsTrigger value="users">User Management</TabsTrigger>
+                    <TabsTrigger value="dashboard" className="text-pink-500 font-semibold">Dashboard</TabsTrigger>
+                    <TabsTrigger value="analytics" className="text-blue-500 font-semibold">Analytics</TabsTrigger>
+                    <TabsTrigger value="users" className="text-pink-500 font-semibold">User Management</TabsTrigger>
                 </TabsList>
                 <TabsContent value="dashboard" className="mt-8">
                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -256,23 +255,23 @@ export default function AmbassadorPage() {
                             </div>
                         </Card>
 
-                        <Card>
+                        <Card className="bg-blue-50">
                             <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                <CardTitle className="text-sm font-medium">Total Referred Users</CardTitle>
-                                <UsersRound className="h-4 w-4 text-muted-foreground" />
+                                <CardTitle className="text-sm font-medium text-blue-600">Total Referred Users</CardTitle>
+                                <UsersRound className="h-4 w-4 text-pink-500" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-3xl font-bold">{ambassadorData.referredUsersCount}</div>
+                                <div className="text-3xl font-bold text-pink-600">{ambassadorData.referredUsersCount}</div>
                             </CardContent>
                         </Card>
 
-                        <Card>
+                        <Card className="bg-pink-50">
                             <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                <CardTitle className="text-sm font-medium">Total Tokens Earned</CardTitle>
-                                <Wallet className="h-4 w-4 text-muted-foreground" />
+                                <CardTitle className="text-sm font-medium text-pink-600">Total Tokens Earned</CardTitle>
+                                <Wallet className="h-4 w-4 text-blue-500" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-3xl font-bold">{ambassadorData.totalTokensEarned}</div>
+                                <div className="text-3xl font-bold text-blue-600">{ambassadorData.totalTokensEarned}</div>
                             </CardContent>
                         </Card>
                     </div>
@@ -280,14 +279,14 @@ export default function AmbassadorPage() {
                 <TabsContent value="analytics" className="mt-8">
                      <Card>
                         <CardHeader>
-                            <CardTitle>Growth & Earnings</CardTitle>
-                            <CardDescription>Track your referral performance over time.</CardDescription>
+                            <CardTitle className="text-pink-500">Growth & Earnings</CardTitle>
+                            <CardDescription className="text-blue-400">Track your referral performance over time.</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <Tabs defaultValue="weekly">
                                 <TabsList>
-                                    <TabsTrigger value="weekly">Weekly</TabsTrigger>
-                                    <TabsTrigger value="monthly">Monthly</TabsTrigger>
+                                    <TabsTrigger value="weekly" className="text-pink-500 font-medium">Weekly</TabsTrigger>
+                                    <TabsTrigger value="monthly" className="text-blue-500 font-medium">Monthly</TabsTrigger>
                                 </TabsList>
                                 <TabsContent value="weekly" className="pt-4">
                                      <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
@@ -344,8 +343,8 @@ export default function AmbassadorPage() {
                 <TabsContent value="users" className="mt-8">
                     <Card>
                         <CardHeader>
-                            <CardTitle>User Overview</CardTitle>
-                            <CardDescription>List of registered users in your college.</CardDescription>
+                            <CardTitle className="text-pink-500">User Overview</CardTitle>
+                            <CardDescription className="text-blue-400">List of registered users in your college.</CardDescription>
                         </CardHeader>
                         <CardContent>
                             {areUsersLoading ? (
@@ -372,7 +371,7 @@ export default function AmbassadorPage() {
                                                 <TableCell className="text-right">
                                                     <AlertDialog>
                                                         <AlertDialogTrigger asChild>
-                                                            <Button variant="destructive" size="icon" className="h-8 w-8">
+                                                            <Button variant="destructive" size="icon" className="h-8 w-8 bg-pink-500 hover:bg-pink-600 text-white">
                                                                 <Trash2 className="h-4 w-4" />
                                                             </Button>
                                                         </AlertDialogTrigger>
@@ -403,4 +402,3 @@ export default function AmbassadorPage() {
         </div>
     );
 }
-
