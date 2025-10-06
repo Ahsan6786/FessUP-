@@ -214,10 +214,10 @@ export default function AdminPage() {
                 </CardHeader>
                 <CardContent>
                     <Tabs defaultValue="users">
-                        <TabsList className="grid w-full grid-cols-3">
+                        <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3">
                             <TabsTrigger value="users">Manage Users</TabsTrigger>
-                            <TabsTrigger value="ambassadors">Ambassador Requests ({ambassadors?.length ?? 0})</TabsTrigger>
-                            <TabsTrigger value="premium">Premium Management</TabsTrigger>
+                            <TabsTrigger value="ambassadors">Requests ({ambassadors?.length ?? 0})</TabsTrigger>
+                            <TabsTrigger value="premium">Premium</TabsTrigger>
                         </TabsList>
                         <TabsContent value="users" className="mt-4">
                             {areUsersLoading ? (

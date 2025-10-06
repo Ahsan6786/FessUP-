@@ -308,10 +308,10 @@ export default function AmbassadorPage() {
                     </header>
                     
                     <Tabs defaultValue="dashboard" className="w-full">
-                        <TabsList className="grid w-full grid-cols-4 max-w-3xl mx-auto rounded-xl">
+                        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 max-w-3xl mx-auto rounded-xl">
                             <TabsTrigger value="dashboard" className="data-[state=active]:text-pink-500 font-semibold">Dashboard</TabsTrigger>
                             <TabsTrigger value="analytics" className="data-[state=active]:text-blue-500 font-semibold">Analytics</TabsTrigger>
-                            <TabsTrigger value="users" className="data-[state=active]:text-pink-500 font-semibold">User Management</TabsTrigger>
+                            <TabsTrigger value="users" className="data-[state=active]:text-pink-500 font-semibold">Users</TabsTrigger>
                             <TabsTrigger value="premium" className="data-[state=active]:text-blue-500 font-semibold">Premium</TabsTrigger>
                         </TabsList>
                         <TabsContent value="dashboard" className="mt-8">
