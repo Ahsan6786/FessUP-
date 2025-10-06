@@ -25,6 +25,7 @@
     --input: 240 6% 90%;
     --ring: 326 100% 65%;
     --radius: 1rem;
+    --chart-1: 326 100% 65%;
   }
  
   .dark {
@@ -48,6 +49,7 @@
     --input: 220 25% 20%;
     --ring: 340 92% 70%;
     --radius: 1rem;
+    --chart-1: 340 92% 70%;
   }
 
   .love-birds-theme {
