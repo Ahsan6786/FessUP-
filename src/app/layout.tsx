@@ -20,6 +20,7 @@ import Image from 'next/image';
 import { colleges } from '@/lib/colleges';
 import { Input } from '@/components/ui/input';
 import { SplashScreen } from '@/components/SplashScreen';
+import TawkToScript from '@/components/TawkToScript';
 
 interface CollegeSelectionContextType {
   isOpen: boolean;
@@ -175,6 +176,7 @@ export default function RootLayout({
             </CollegeSelectionContext.Provider>
           </FirebaseClientProvider>
         </ThemeProvider>
+        <TawkToScript />
       </body>
     </html>
   );
