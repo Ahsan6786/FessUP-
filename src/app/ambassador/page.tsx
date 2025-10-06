@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -8,7 +9,7 @@ import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc } 
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Copy, Check, Users, BarChart, Trash2, LineChart, UsersRound, Wallet } from 'lucide-react';
+import { Copy, Check, Users, BarChart, Trash2, LineChart, UsersRound, Wallet, Ticket, Share2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { User as AppUser } from '@/lib/types';
@@ -29,6 +30,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
 import { Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, AreaChart } from 'recharts';
 import { startOfWeek, startOfMonth, format, subDays, subMonths, eachDayOfInterval, eachMonthOfInterval } from 'date-fns';
+import { Input } from '@/components/ui/input';
+
 
 interface AmbassadorData {
     referralCode: string;
@@ -151,6 +154,29 @@ export default function AmbassadorPage() {
         setTimeout(() => setIsCopied(false), 2000);
     };
 
+    const handleShareCode = async () => {
+        if (!ambassadorData?.referralCode) return;
+    
+        const shareData = {
+            title: "Join me on FessUp!",
+            text: `Join me on FessUp! and get 30 FREE tokens. Use my referral code: ${ambassadorData.referralCode}`,
+            url: window.location.origin
+        };
+    
+        try {
+            if (navigator.share) {
+                await navigator.share(shareData);
+            } else {
+                navigator.clipboard.writeText(`${shareData.text}\nGet the app here: ${shareData.url}`);
+                toast({ title: 'Link Copied!', description: 'Share link copied to your clipboard.'});
+            }
+        } catch (error: any) {
+            if (error.name === 'AbortError' || error.name === 'NotAllowedError') return;
+            console.error("Error sharing:", error);
+            toast({ title: 'Could not share', description: 'There was an error trying to share.', variant: 'destructive'});
+        }
+    };
+
     const handleDeleteUser = async (userId: string) => {
         if (!firestore) return;
         const userDocRef = doc(firestore, 'users', userId);
@@ -210,18 +236,24 @@ export default function AmbassadorPage() {
                 </TabsList>
                 <TabsContent value="dashboard" className="mt-8">
                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        <Card className="lg:col-span-1 md:col-span-2 bg-muted/50">
-                            <CardHeader>
-                                <CardTitle className="text-xl">Your Referral Code</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="flex items-center gap-2 mt-2 p-3 rounded-lg bg-background border">
-                                    <p className="text-2xl font-mono tracking-widest flex-1 break-all">{ambassadorData.referralCode}</p>
-                                    <Button size="icon" variant="ghost" onClick={handleCopyReferralCode}>
-                                        {isCopied ? <Check className="text-green-500" /> : <Copy />}
-                                    </Button>
-                                </div>
-                            </CardContent>
+                        <Card className="md:col-span-2 lg:col-span-1 bg-gradient-to-br from-pink-500 to-blue-500 text-primary-foreground p-6 relative overflow-hidden flex flex-col justify-between shadow-lg rounded-2xl">
+                            <div className="absolute -top-4 -right-4 w-24 h-24 bg-white/10 rounded-full"></div>
+                            <div className="absolute -bottom-8 -left-8 w-32 h-32 border-4 border-dashed border-white/20 rounded-full"></div>
+                            <div>
+                                <CardTitle className="text-2xl flex items-center gap-2">
+                                    <Ticket /> Your Referral Voucher
+                                </CardTitle>
+                                <CardDescription className="text-primary-foreground/80 mt-1">Share this code with friends. You'll both get 30 tokens!</CardDescription>
+                            </div>
+                            <div className="flex items-center gap-2 mt-6 p-1.5 rounded-lg bg-black/20 border border-dashed border-white/30">
+                                <Input readOnly value={ambassadorData.referralCode} className="bg-transparent border-0 text-xl font-mono tracking-widest flex-1 text-white placeholder:text-white/70 focus-visible:ring-0 focus-visible:ring-offset-0 h-auto"/>
+                                <Button size="icon" variant="ghost" className="hover:bg-white/20" onClick={handleCopyReferralCode}>
+                                    {isCopied ? <Check className="text-green-400" /> : <Copy />}
+                                </Button>
+                                <Button size="icon" variant="ghost" className="hover:bg-white/20" onClick={handleShareCode}>
+                                    <Share2 />
+                                </Button>
+                            </div>
                         </Card>
 
                         <Card>
@@ -371,3 +403,4 @@ export default function AmbassadorPage() {
         </div>
     );
 }
+
