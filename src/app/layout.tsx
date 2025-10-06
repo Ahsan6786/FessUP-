@@ -86,7 +86,8 @@ export default function RootLayout({
   const isLandingPage = pathname === '/';
   const isInfoPage = pathname === '/privacy' || pathname === '/terms';
   const isAdminPage = pathname.startsWith('/admin');
-  const showAppLayout = !isLandingPage && !isAuthPage && !isInfoPage && !isAdminPage;
+  const isAmbassadorPage = pathname.startsWith('/ambassador');
+  const showAppLayout = !isLandingPage && !isAuthPage && !isInfoPage && !isAdminPage && !isAmbassadorPage;
 
   return (
     <html lang="en" suppressHydrationWarning>
