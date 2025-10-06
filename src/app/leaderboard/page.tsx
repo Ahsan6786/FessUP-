@@ -2,11 +2,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { collection, getDocs } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Crown, BarChart, Heart, Users } from 'lucide-react';
+import { Crown, BarChart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { colleges } from '@/lib/colleges';
 import Image from 'next/image';
@@ -15,9 +15,6 @@ interface CollegeLeaderboard {
     id: string;
     collegeName: string;
     totalPosts: number;
-    totalLikes: number;
-    totalActiveUsers: number;
-    leaderboardScore: number;
 }
 
 const getCollegeLogo = (collegeId: string) => {
@@ -35,18 +32,39 @@ const getRankColor = (rank: number) => {
 
 export default function LeaderboardPage() {
     const firestore = useFirestore();
-    
-    const leaderboardQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(
-            collection(firestore, 'leaderboard'),
-            orderBy('leaderboardScore', 'desc')
-        );
+    const [leaderboardData, setLeaderboardData] = useState<CollegeLeaderboard[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchLeaderboard = async () => {
+            if (!firestore) return;
+
+            try {
+                const collegePromises = colleges.map(async (college) => {
+                    const confessionsRef = collection(firestore, 'colleges', college.id, 'confessions');
+                    const snapshot = await getDocs(confessionsRef);
+                    return {
+                        id: college.id,
+                        collegeName: college.name,
+                        totalPosts: snapshot.size,
+                    };
+                });
+
+                const allCollegesData = await Promise.all(collegePromises);
+
+                allCollegesData.sort((a, b) => b.totalPosts - a.totalPosts);
+                
+                setLeaderboardData(allCollegesData.slice(0, 5));
+            } catch (error) {
+                console.error("Error fetching leaderboard data:", error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchLeaderboard();
     }, [firestore]);
 
-    const { data: leaderboardData, isLoading } = useCollection<CollegeLeaderboard>(leaderboardQuery);
-
-    const topFiveColleges = leaderboardData?.slice(0, 5) ?? [];
 
     return (
         <div className="px-4 py-8 sm:px-6 lg:px-8">
@@ -67,9 +85,9 @@ export default function LeaderboardPage() {
                         <div className="space-y-4">
                             {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
                         </div>
-                    ) : topFiveColleges.length > 0 ? (
+                    ) : leaderboardData.length > 0 ? (
                         <ol className="space-y-4">
-                            {topFiveColleges.map((college, index) => (
+                            {leaderboardData.map((college, index) => (
                                 <li key={college.id}>
                                     <Card className="p-4 transition-all hover:bg-muted/50 hover:shadow-md">
                                         <div className="flex items-center gap-4">
@@ -85,15 +103,10 @@ export default function LeaderboardPage() {
                                             />
                                             <div className="flex-1">
                                                 <p className="font-bold text-lg text-card-foreground">{college.collegeName}</p>
-                                                <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
-                                                    <span className="flex items-center gap-1"><BarChart className="w-3 h-3"/> {college.totalPosts} Posts</span>
-                                                    <span className="flex items-center gap-1"><Heart className="w-3 h-3"/> {college.totalLikes} Likes</span>
-                                                    <span className="flex items-center gap-1"><Users className="w-3 h-3"/> {college.totalActiveUsers} Active</span>
-                                                </div>
                                             </div>
                                             <div className="text-right">
-                                                <p className="text-xl font-bold text-primary">{Math.round(college.leaderboardScore)}</p>
-                                                <p className="text-xs text-muted-foreground">Score</p>
+                                                <p className="text-xl font-bold text-primary">{college.totalPosts}</p>
+                                                <p className="text-xs text-muted-foreground flex items-center gap-1 justify-end"><BarChart className="w-3 h-3"/> Posts</p>
                                             </div>
                                         </div>
                                     </Card>
