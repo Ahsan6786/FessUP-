@@ -105,6 +105,7 @@ export default function SignupPage() {
           userData.role = 'admin';
           userData.collegeId = null; // Admins are not tied to a college
       } else {
+          userData.role = 'user';
           userData.collegeId = collegeId;
       }
 
