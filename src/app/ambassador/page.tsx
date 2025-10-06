@@ -2,14 +2,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useUser, useFirestore } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Copy, Check, Users, BarChart } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import type { User as AppUser } from '@/lib/types';
+
 
 interface AmbassadorData {
     referralCode: string;
@@ -25,6 +28,13 @@ export default function AmbassadorPage() {
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
     const [ambassadorData, setAmbassadorData] = useState<AmbassadorData | null>(null);
     const [isCopied, setIsCopied] = useState(false);
+
+    const usersQuery = useMemoFirebase(() => {
+        if (!firestore || !isAuthorized) return null;
+        return query(collection(firestore, 'users'), where('role', '==', 'user'));
+    }, [firestore, isAuthorized]);
+
+    const { data: users, isLoading: areUsersLoading } = useCollection<AppUser>(usersQuery);
 
     useEffect(() => {
         const checkAmbassador = async () => {
@@ -44,10 +54,18 @@ export default function AmbassadorPage() {
                     setAmbassadorData({
                         referralCode: userData.referralCode,
                     });
-                } else {
+                } else if (userData.role !== 'ambassador') {
                     toast({
                         title: 'Access Denied',
-                        description: 'Your ambassador account is not approved.',
+                        description: 'You are not registered as an ambassador.',
+                        variant: 'destructive'
+                    });
+                    router.push('/');
+                }
+                 else {
+                    toast({
+                        title: 'Application Not Approved',
+                        description: 'Your ambassador account is not approved yet.',
                         variant: 'destructive'
                     });
                     router.push('/');
@@ -71,7 +89,7 @@ export default function AmbassadorPage() {
     if (isCheckingAuth) {
         return (
             <div className="container mx-auto max-w-4xl px-4 py-12">
-                <Skeleton className="h-64 w-full" />
+                <Skeleton className="h-[500px] w-full" />
             </div>
         )
     }
@@ -81,17 +99,16 @@ export default function AmbassadorPage() {
     }
 
     return (
-        <div className="container mx-auto max-w-4xl px-4 py-12">
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-3xl font-bold">Ambassador Dashboard</CardTitle>
-                    <CardDescription>Welcome! Here are your tools to spread the word.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-8">
+        <div className="container mx-auto max-w-7xl px-4 py-12">
+             <CardHeader className="px-0">
+                <CardTitle className="text-3xl font-bold">Ambassador Dashboard</CardTitle>
+                <CardDescription>Welcome! Here are your tools to spread the word.</CardDescription>
+            </CardHeader>
+            <div className="grid lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-1 space-y-6">
                     <Card className="bg-muted/50">
                         <CardHeader>
                             <CardTitle className="text-xl">Your Referral Code</CardTitle>
-                            <CardDescription>Share this code with friends. You'll both get extra tokens when they sign up!</CardDescription>
                         </CardHeader>
                         <CardContent>
                              <div className="flex items-center gap-4 mt-2 p-3 rounded-lg bg-background border">
@@ -103,36 +120,66 @@ export default function AmbassadorPage() {
                         </CardContent>
                     </Card>
 
-                     <div className="grid md:grid-cols-2 gap-6">
-                        <Card>
-                             <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                <CardTitle className="text-sm font-medium">Referred Users</CardTitle>
-                                <Users className="h-4 w-4 text-muted-foreground" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-bold">0</div>
-                                <p className="text-xs text-muted-foreground">
-                                    +0 this month
-                                </p>
-                            </CardContent>
-                        </Card>
-                         <Card>
-                             <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                <CardTitle className="text-sm font-medium">Total Earnings</CardTitle>
-                                <BarChart className="h-4 w-4 text-muted-foreground" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-bold">0 Tokens</div>
-                                 <p className="text-xs text-muted-foreground">
-                                    From your referrals
-                                </p>
-                            </CardContent>
-                        </Card>
-                     </div>
-                     <p className="text-sm text-center text-muted-foreground pt-4">More features and analytics coming soon!</p>
-                </CardContent>
-            </Card>
+                    <Card>
+                         <CardHeader className="flex flex-row items-center justify-between pb-2">
+                            <CardTitle className="text-sm font-medium">Referred Users</CardTitle>
+                            <Users className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">0</div>
+                            <p className="text-xs text-muted-foreground">
+                                +0 this month
+                            </p>
+                        </CardContent>
+                    </Card>
+                     <Card>
+                         <CardHeader className="flex flex-row items-center justify-between pb-2">
+                            <CardTitle className="text-sm font-medium">Total Earnings</CardTitle>
+                            <BarChart className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">0 Tokens</div>
+                             <p className="text-xs text-muted-foreground">
+                                From your referrals
+                            </p>
+                        </CardContent>
+                    </Card>
+                </div>
+                 <div className="lg:col-span-2">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>User Overview</CardTitle>
+                            <CardDescription>List of all registered users in the app.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                             {areUsersLoading ? (
+                                <div className="space-y-2 mt-4">
+                                    <Skeleton className="h-10 w-full" />
+                                    <Skeleton className="h-10 w-full" />
+                                    <Skeleton className="h-10 w-full" />
+                                </div>
+                            ) : (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Email</TableHead>
+                                            <TableHead className="text-right">Tokens</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {users?.map((appUser) => (
+                                            <TableRow key={appUser.id}>
+                                                <TableCell className="font-medium">{appUser.email}</TableCell>
+                                                <TableCell className="text-right">{appUser.tokens}</TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            )}
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
         </div>
     );
 }
-
