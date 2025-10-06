@@ -4,7 +4,7 @@
 import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { doc, getDoc, collection, query, updateDoc, increment, where } from 'firebase/firestore';
+import { doc, getDoc, collection, query, updateDoc, increment, where, getDocs } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,6 +16,7 @@ import type { User as AppUser } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { colleges } from '@/lib/colleges';
 
 
 export default function AdminPage() {
@@ -26,6 +27,8 @@ export default function AdminPage() {
     const [isAuthorized, setIsAuthorized] = useState(false);
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
     const [tokenAmounts, setTokenAmounts] = useState<Record<string, number>>({});
+    const [collegeNames, setCollegeNames] = useState<Record<string, string>>({});
+
 
     const usersQuery = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -40,11 +43,19 @@ export default function AdminPage() {
     const { data: users, isLoading: areUsersLoading } = useCollection<AppUser>(usersQuery);
     const { data: ambassadors, isLoading: areAmbassadorsLoading } = useCollection<AppUser>(ambassadorsQuery);
 
+     useEffect(() => {
+        const collegeNameMap: Record<string, string> = {};
+        colleges.forEach(c => {
+            collegeNameMap[c.id] = c.name;
+        });
+        setCollegeNames(collegeNameMap);
+    }, []);
+
     useEffect(() => {
         const checkAdmin = async () => {
             if (isUserLoading || !firestore) return;
             if (!user) {
-                router.push('/login?admin=true');
+                router.push('/login?type=admin');
                 return;
             }
 
@@ -208,7 +219,7 @@ export default function AdminPage() {
                                         {ambassadors.map((ambassador) => (
                                             <TableRow key={ambassador.id}>
                                                 <TableCell className="font-medium">{ambassador.email}</TableCell>
-                                                <TableCell>{ambassador.collegeId}</TableCell>
+                                                <TableCell>{collegeNames[ambassador.collegeId ?? ''] || ambassador.collegeId}</TableCell>
                                                 <TableCell className="flex items-center justify-end gap-2">
                                                     <Button size="sm" variant="outline" className="text-green-600 border-green-600 hover:bg-green-100 hover:text-green-700" onClick={() => handleAmbassadorRequest(ambassador.id, 'approved')}>Approve</Button>
                                                     <Button size="sm" variant="destructive" onClick={() => handleAmbassadorRequest(ambassador.id, 'rejected')}>Reject</Button>
@@ -227,3 +238,5 @@ export default function AdminPage() {
         </div>
     );
 }
+
+    

@@ -73,7 +73,7 @@ export default function SignupPage() {
             description: 'Please select your college before signing up.',
             variant: 'destructive',
           });
-          router.push('/');
+          setCollegeSelectionOpen(true);
         } else {
           setCollegeId(storedCollegeId);
         }
@@ -83,7 +83,7 @@ export default function SignupPage() {
     } else {
         setEmail('');
     }
-  }, [router, toast, searchParams]);
+  }, [router, toast, searchParams, setCollegeSelectionOpen]);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,7 +92,8 @@ export default function SignupPage() {
         return;
     };
     if ((activeTab === 'user' || activeTab === 'ambassador') && !collegeId) {
-        toast({ title: 'An error occurred', description: 'College not selected.', variant: 'destructive' });
+        toast({ title: 'Please select a college', description: 'You must select a college to sign up.', variant: 'destructive' });
+        setCollegeSelectionOpen(true);
         return;
     }
     
@@ -222,3 +223,5 @@ export default function SignupPage() {
     </div>
   );
 }
+
+    
