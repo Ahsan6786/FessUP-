@@ -69,8 +69,15 @@ export default function FriendsPage() {
   const [isLoadingRequests, setIsLoadingRequests] = useState(true);
 
   // Memoize queries
-  const friendsQuery = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'friends') : null, [user, firestore]);
-  const requestsQuery = useMemoFirebase(() => user ? query(collection(firestore, 'users', user.uid, 'friendRequests'), where('status', '==', 'pending')) : null, [user, firestore]);
+  const friendsQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return collection(firestore, 'users', user.uid, 'friends');
+  }, [user, firestore]);
+  
+  const requestsQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(collection(firestore, 'users', user.uid, 'friendRequests'), where('status', '==', 'pending'));
+  }, [user, firestore]);
   
   const { data: friendIds } = useCollection<{id: string}>(friendsQuery);
   const { data: requestsData } = useCollection<FriendRequest>(requestsQuery);
@@ -416,3 +423,5 @@ export default function FriendsPage() {
     </div>
   );
 }
+
+    
