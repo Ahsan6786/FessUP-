@@ -30,7 +30,6 @@ const generateReferralCode = () => {
 interface UserData {
     uid: string;
     email: string | null;
-    anonymousId: string;
     tokens: number;
     totalTokensEarned: number;
     totalTokensSpent: number;
@@ -99,14 +98,12 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      const anonymousId = `Mystry${Math.floor(Math.random() * 9999999) + 1}`;
       const referralCode = generateReferralCode();
       const photoURL = `https://picsum.photos/seed/${Math.random()}/200/200`;
 
       const userData: UserData = {
           uid: user.uid,
           email: user.email,
-          anonymousId: anonymousId,
           tokens: isAdminSignup ? 1000 : 30,
           totalTokensEarned: isAdminSignup ? 1000 : 30,
           totalTokensSpent: 0,
@@ -145,7 +142,7 @@ export default function SignupPage() {
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">{isAdminSignup ? 'Admin Sign Up' : 'Sign Up'}</CardTitle>
           <CardDescription>
-            {isAdminSignup ? `Create the admin account for ${ADMIN_EMAIL}.` : 'Create an anonymous account to join the conversation.'}
+            {isAdminSignup ? `Create the admin account for ${ADMIN_EMAIL}.` : 'Create an account to join the conversation.'}
           </CardDescription>
         </CardHeader>
         <CardContent>

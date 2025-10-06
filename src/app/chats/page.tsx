@@ -28,7 +28,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 interface Chat {
   id: string;
   participantIds: string[];
-  participantDetails?: Record<string, { anonymousId: string}>
+  participantDetails?: Record<string, { email: string}>
   lastMessage?: string;
   lastMessageAt?: Timestamp;
 }
@@ -61,12 +61,12 @@ export default function ChatsPage() {
         const chatsDataPromises = snapshot.docs.map(async (docSnap) => {
             const chat = { id: docSnap.id, ...docSnap.data() } as Chat;
             
-            const participantDetails: Record<string, { anonymousId: string}> = {};
+            const participantDetails: Record<string, { email: string}> = {};
             for (const pid of chat.participantIds) {
                 const userDoc = await getDoc(doc(firestore, 'users', pid));
                 if(userDoc.exists()) {
                     participantDetails[pid] = {
-                        anonymousId: userDoc.data().anonymousId
+                        email: userDoc.data().email
                     }
                 }
             }
@@ -115,11 +115,11 @@ export default function ChatsPage() {
                 <Link href={`/chats/${chat.id}`} key={chat.id} className="block">
                     <Card className="hover:bg-muted/50 transition-colors cursor-pointer p-4 flex items-center gap-4">
                         <Avatar className="h-12 w-12">
-                           <AvatarFallback>{otherUser ? otherUser.anonymousId.charAt(0).toUpperCase() : '?'}</AvatarFallback>
+                           <AvatarFallback>{otherUser ? otherUser.email.charAt(0).toUpperCase() : '?'}</AvatarFallback>
                         </Avatar>
                         <div className='flex-1 truncate'>
                             <p className="font-semibold text-card-foreground truncate">
-                               {otherUser ? otherUser.anonymousId : 'Anonymous User'}
+                               {otherUser ? otherUser.email : 'User'}
                             </p>
                             <p className="text-sm text-muted-foreground mt-1 truncate">{chat.lastMessage}</p>
                         </div>

@@ -29,7 +29,7 @@ export default function AppSidebar() {
   const firestore = useFirestore();
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
-  const [anonymousId, setAnonymousId] = useState<string | null>(null);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
   const [userInitial, setUserInitial] = useState<string>('');
   const [collegeId, setCollegeId] = useState<string | null>(null);
   const [collegeName, setCollegeName] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export default function AppSidebar() {
   useEffect(() => {
     if (isUserLoading || !user || !firestore) {
       if (!isUserLoading && !user) {
-        setAnonymousId(null);
+        setUserEmail(null);
         setCollegeName(null);
         setUserInitial('');
         setCollegeLogo(null);
@@ -55,9 +55,9 @@ export default function AppSidebar() {
     const unsubscribe = onSnapshot(userDocRef, (userDocSnap) => {
       if (userDocSnap.exists()) {
         const userData = userDocSnap.data();
-        const anonId = userData.anonymousId;
-        setAnonymousId(anonId);
-        setUserInitial(anonId ? anonId.charAt(0).toUpperCase() : 'U');
+        const email = userData.email;
+        setUserEmail(email);
+        setUserInitial(email ? email.charAt(0).toUpperCase() : 'U');
         setCollegeId(userData.collegeId);
         setUserTokens(userData.tokens);
         setPhotoURL(userData.photoURL || null);
@@ -93,11 +93,11 @@ export default function AppSidebar() {
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10">
-            <AvatarImage src={photoURL || undefined} alt={anonymousId || 'User avatar'} />
+            <AvatarImage src={photoURL || undefined} alt={userEmail || 'User avatar'} />
             <AvatarFallback>{userInitial}</AvatarFallback>
           </Avatar>
           <div className="flex flex-col">
-            <span className="font-semibold text-lg">{anonymousId || 'User'}</span>
+            <span className="font-semibold text-lg">{userEmail || 'User'}</span>
             {collegeName && (
                 <div className="text-sm text-muted-foreground flex items-center gap-2">
                     {collegeLogo && <Image src={collegeLogo} alt={`${collegeName} logo`} width={16} height={16} className="rounded-sm" />}
