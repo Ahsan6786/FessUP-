@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -19,7 +18,7 @@ export const AmbassadorWelcomeScreen: React.FC<AmbassadorWelcomeScreenProps> = (
       setShouldRender(true);
       const timer = setTimeout(() => {
         onFinished();
-      }, 3000); // Total duration of the animation + display time
+      }, 5000); // Total duration of the animation + display time
       return () => clearTimeout(timer);
     } else {
       const fadeOutTimer = setTimeout(() => setShouldRender(false), 500); // Duration of fade-out
@@ -41,7 +40,7 @@ export const AmbassadorWelcomeScreen: React.FC<AmbassadorWelcomeScreenProps> = (
       {show && <Confetti />}
       <div className="text-center animate-fade-in-up">
         <PartyPopper className="mx-auto h-24 w-24 text-primary animate-bounce" style={{ animationDelay: '200ms' }} />
-        <h1 className="mt-6 text-4xl md:text-5xl font-extrabold tracking-tight text-primary neon-text-primary">
+        <h1 className="mt-6 text-4xl md:text-5xl font-extrabold tracking-tight text-primary">
           Congratulations, {name}!
         </h1>
         <p className="mt-4 text-lg md:text-xl text-muted-foreground font-semibold" style={{ animationDelay: '400ms' }}>
@@ -69,7 +68,7 @@ const Confetti: React.FC = () => {
             width: `${Math.random() * 8 + 4}px`,
             height: `${Math.random() * 10 + 6}px`,
           };
-          return <div key={i} className="absolute top-[-10%] rounded-full" style={style} />;
+          return <div key={i} className="absolute top-[-10%]" style={style} />;
         })}
         <style jsx>{`
           @keyframes fall {
