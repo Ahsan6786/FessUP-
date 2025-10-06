@@ -21,6 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { useCollegeSelection } from '@/app/layout';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ArrowLeft } from 'lucide-react';
 
 
 // Helper to generate a random referral code
@@ -166,6 +167,11 @@ export default function SignupPage() {
 
   return (
     <div className="container flex flex-col items-center justify-center py-12">
+        <div className="w-full max-w-sm mb-4">
+            <Button variant="outline" onClick={() => router.push('/')} className="w-full">
+                <ArrowLeft className="mr-2 h-4 w-4" /> Back to Home
+            </Button>
+        </div>
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Create an Account</CardTitle>
