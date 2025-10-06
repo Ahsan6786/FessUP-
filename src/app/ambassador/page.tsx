@@ -4,14 +4,27 @@
 import { useEffect, useState } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { doc, getDoc, collection, query, where, Timestamp, getDocs } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Copy, Check, Users, BarChart } from 'lucide-react';
+import { Copy, Check, Users, BarChart, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { User as AppUser } from '@/lib/types';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+  } from "@/components/ui/alert-dialog"
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 
 interface AmbassadorData {
@@ -108,6 +121,27 @@ export default function AmbassadorPage() {
         setTimeout(() => setIsCopied(false), 2000);
     };
 
+    const handleDeleteUser = async (userId: string) => {
+        if (!firestore) return;
+        const userDocRef = doc(firestore, 'users', userId);
+        
+        try {
+            await deleteDoc(userDocRef);
+            toast({
+                title: 'User Deleted',
+                description: 'The user has been successfully deleted.',
+            });
+            // The useCollection hook will automatically update the UI
+        } catch (error) {
+            const permissionError = new FirestorePermissionError({
+                path: userDocRef.path,
+                operation: 'delete',
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        }
+    };
+
+
     if (isCheckingAuth) {
         return (
             <div className="container mx-auto max-w-4xl px-4 py-12">
@@ -185,14 +219,36 @@ export default function AmbassadorPage() {
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead>Email</TableHead>
-                                            <TableHead className="text-right">Tokens</TableHead>
+                                            <TableHead className="text-center">Tokens</TableHead>
+                                            <TableHead className="text-right">Actions</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
                                         {users?.map((appUser) => (
                                             <TableRow key={appUser.id}>
                                                 <TableCell className="font-medium">{appUser.email}</TableCell>
-                                                <TableCell className="text-right">{appUser.tokens}</TableCell>
+                                                <TableCell className="text-center">{appUser.tokens}</TableCell>
+                                                <TableCell className="text-right">
+                                                    <AlertDialog>
+                                                        <AlertDialogTrigger asChild>
+                                                             <Button variant="destructive" size="icon" className="h-8 w-8">
+                                                                <Trash2 className="h-4 w-4" />
+                                                            </Button>
+                                                        </AlertDialogTrigger>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                            <AlertDialogDescription>
+                                                                This action will permanently delete the user and all their data. This cannot be undone.
+                                                            </AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                            <AlertDialogAction onClick={() => handleDeleteUser(appUser.id)}>Delete User</AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+                                                </TableCell>
                                             </TableRow>
                                         ))}
                                     </TableBody>
@@ -205,3 +261,5 @@ export default function AmbassadorPage() {
         </div>
     );
 }
+
+    
