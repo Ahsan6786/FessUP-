@@ -91,12 +91,6 @@ const LandingNav = () => {
                     <Button size="sm" className="bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold transition-all duration-300 hover:shadow-lg hover:shadow-pink-500/50 rounded-full sm:size-auto sm:px-4 sm:py-2 text-sm sm:text-base" onClick={() => setCollegeSelectionOpen(true)}>
                         Join Now
                     </Button>
-                    <div className="hidden sm:flex items-center gap-2">
-                        <span className="text-muted-foreground">|</span>
-                        <Button asChild variant="link" className="text-foreground hover:bg-accent hover:text-accent-foreground text-sm">
-                            <Link href="/login?admin=true">Admin Login</Link>
-                        </Button>
-                    </div>
                 </div>
             </div>
         </nav>
@@ -318,5 +312,7 @@ export default function LandingPage() {
     </div>
   );
 }
+
+    
 
     
