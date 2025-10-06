@@ -66,7 +66,7 @@ export default function ChatsPage() {
             for (const pid of chat.participantIds) {
                 const userDoc = await getDoc(doc(firestore, 'users', pid));
                 if(userDoc.exists()) {
-                    participantDetails[pid] = userDoc.data() as AppUser
+                    participantDetails[pid] = { id: userDoc.id, ...userDoc.data() } as AppUser
                 }
             }
             chat.participantDetails = participantDetails;
