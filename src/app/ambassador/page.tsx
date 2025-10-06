@@ -197,47 +197,51 @@ export default function AmbassadorPage() {
                 <p className="text-muted-foreground mt-2">Your hub for growth and earnings.</p>
             </header>
             
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full mb-6">
-                {/* Left Column */}
-                <div className="lg:col-span-1 flex flex-col gap-6">
-                    <Card className="bg-muted/50">
-                        <CardHeader>
-                            <CardTitle className="text-xl">Your Referral Code</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                             <div className="flex items-center gap-2 mt-2 p-3 rounded-lg bg-background border">
-                                <p className="text-2xl font-mono tracking-widest flex-1 break-all">{ambassadorData.referralCode}</p>
-                                <Button size="icon" variant="ghost" onClick={handleCopyReferralCode}>
-                                    {isCopied ? <Check className="text-green-500" /> : <Copy />}
-                                </Button>
-                            </div>
-                        </CardContent>
-                    </Card>
+            <Tabs defaultValue="dashboard" className="w-full">
+                <TabsList className="grid w-full grid-cols-3 max-w-2xl mx-auto">
+                    <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+                    <TabsTrigger value="analytics">Analytics</TabsTrigger>
+                    <TabsTrigger value="users">User Management</TabsTrigger>
+                </TabsList>
+                <TabsContent value="dashboard" className="mt-8">
+                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <Card className="lg:col-span-1 md:col-span-2 bg-muted/50">
+                            <CardHeader>
+                                <CardTitle className="text-xl">Your Referral Code</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="flex items-center gap-2 mt-2 p-3 rounded-lg bg-background border">
+                                    <p className="text-2xl font-mono tracking-widest flex-1 break-all">{ambassadorData.referralCode}</p>
+                                    <Button size="icon" variant="ghost" onClick={handleCopyReferralCode}>
+                                        {isCopied ? <Check className="text-green-500" /> : <Copy />}
+                                    </Button>
+                                </div>
+                            </CardContent>
+                        </Card>
 
-                    <Card>
-                         <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">Total Referred Users</CardTitle>
-                            <UsersRound className="h-4 w-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-3xl font-bold">{ambassadorData.referredUsersCount}</div>
-                        </CardContent>
-                    </Card>
+                        <Card>
+                            <CardHeader className="flex flex-row items-center justify-between pb-2">
+                                <CardTitle className="text-sm font-medium">Total Referred Users</CardTitle>
+                                <UsersRound className="h-4 w-4 text-muted-foreground" />
+                            </CardHeader>
+                            <CardContent>
+                                <div className="text-3xl font-bold">{ambassadorData.referredUsersCount}</div>
+                            </CardContent>
+                        </Card>
 
+                        <Card>
+                            <CardHeader className="flex flex-row items-center justify-between pb-2">
+                                <CardTitle className="text-sm font-medium">Total Tokens Earned</CardTitle>
+                                <Wallet className="h-4 w-4 text-muted-foreground" />
+                            </CardHeader>
+                            <CardContent>
+                                <div className="text-3xl font-bold">{ambassadorData.totalTokensEarned}</div>
+                            </CardContent>
+                        </Card>
+                    </div>
+                </TabsContent>
+                <TabsContent value="analytics" className="mt-8">
                      <Card>
-                         <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">Total Tokens Earned</CardTitle>
-                            <Wallet className="h-4 w-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-3xl font-bold">{ambassadorData.totalTokensEarned}</div>
-                        </CardContent>
-                    </Card>
-                </div>
-                
-                {/* Right Column */}
-                <div className="lg:col-span-2">
-                    <Card>
                         <CardHeader>
                             <CardTitle>Growth & Earnings</CardTitle>
                             <CardDescription>Track your referral performance over time.</CardDescription>
@@ -279,66 +283,66 @@ export default function AmbassadorPage() {
                             </Tabs>
                         </CardContent>
                     </Card>
-                </div>
-            </div>
-
-             <Card>
-                <CardHeader>
-                    <CardTitle>User Overview</CardTitle>
-                    <CardDescription>List of all registered users in the app.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                     {areUsersLoading ? (
-                        <div className="space-y-2 mt-4">
-                            <Skeleton className="h-10 w-full" />
-                            <Skeleton className="h-10 w-full" />
-                            <Skeleton className="h-10 w-full" />
-                        </div>
-                    ) : (
-                        <div className="w-full overflow-x-auto">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Email</TableHead>
-                                    <TableHead className="text-center">Tokens</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {allUsers?.map((appUser) => (
-                                    <TableRow key={appUser.id}>
-                                        <TableCell className="font-medium truncate max-w-xs">{appUser.email}</TableCell>
-                                        <TableCell className="text-center">{appUser.tokens}</TableCell>
-                                        <TableCell className="text-right">
-                                            <AlertDialog>
-                                                <AlertDialogTrigger asChild>
-                                                     <Button variant="destructive" size="icon" className="h-8 w-8">
-                                                        <Trash2 className="h-4 w-4" />
-                                                    </Button>
-                                                </AlertDialogTrigger>
-                                                <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        This action will permanently delete the user and all their data. This cannot be undone.
-                                                    </AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleDeleteUser(appUser.id)}>Delete User</AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-
+                </TabsContent>
+                <TabsContent value="users" className="mt-8">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>User Overview</CardTitle>
+                            <CardDescription>List of all registered users in the app.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            {areUsersLoading ? (
+                                <div className="space-y-2 mt-4">
+                                    <Skeleton className="h-10 w-full" />
+                                    <Skeleton className="h-10 w-full" />
+                                    <Skeleton className="h-10 w-full" />
+                                </div>
+                            ) : (
+                                <div className="w-full overflow-x-auto">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Email</TableHead>
+                                            <TableHead className="text-center">Tokens</TableHead>
+                                            <TableHead className="text-right">Actions</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {allUsers?.map((appUser) => (
+                                            <TableRow key={appUser.id}>
+                                                <TableCell className="font-medium truncate max-w-xs">{appUser.email}</TableCell>
+                                                <TableCell className="text-center">{appUser.tokens}</TableCell>
+                                                <TableCell className="text-right">
+                                                    <AlertDialog>
+                                                        <AlertDialogTrigger asChild>
+                                                            <Button variant="destructive" size="icon" className="h-8 w-8">
+                                                                <Trash2 className="h-4 w-4" />
+                                                            </Button>
+                                                        </AlertDialogTrigger>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                            <AlertDialogDescription>
+                                                                This action will permanently delete the user and all their data. This cannot be undone.
+                                                            </AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                            <AlertDialogAction onClick={() => handleDeleteUser(appUser.id)}>Delete User</AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }
