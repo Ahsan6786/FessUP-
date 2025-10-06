@@ -80,17 +80,22 @@ export default function AppSidebar() {
     <Sidebar>
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3">
-          <Avatar className="h-10 w-10">
+          <Avatar className="h-10 w-10 flex-shrink-0">
             <AvatarImage src={userData?.photoURL || undefined} alt={userData?.email || 'User avatar'} />
             <AvatarFallback>{userData?.email ? userData.email.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
           </Avatar>
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-2">
                 <span className="font-semibold text-lg truncate">{userData?.email || 'User'}</span>
-                {userData?.isPremium && <PremiumBadge badge={userData.premiumBadge} />}
             </div>
+            {userData?.isPremium && (
+                 <div className="flex items-center gap-1.5 text-sm font-medium text-yellow-400">
+                    <PremiumBadge badge={userData.premiumBadge} />
+                    <span>Premium Member</span>
+                </div>
+            )}
             {userData?.collegeName && (
-                <div className="text-sm text-muted-foreground flex items-center gap-2">
+                <div className="text-sm text-muted-foreground flex items-center gap-2 truncate">
                     {userData.collegeLogo && <Image src={userData.collegeLogo} alt={`${userData.collegeName} logo`} width={16} height={16} className="rounded-sm" />}
                     <span>{userData.collegeName}</span>
                 </div>
