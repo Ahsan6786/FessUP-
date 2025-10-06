@@ -17,11 +17,14 @@ import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Bookmark, LogOut, Building2, User as UserIcon, Coins, Home, Sparkles, Trophy, Users, MessageCircle } from 'lucide-react';
+import { Bookmark, LogOut, Building2, User as UserIcon, Coins, Home, Sparkles, Trophy, Users, MessageCircle, Gem } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from './ui/button';
 import Image from 'next/image';
 import { colleges } from '@/lib/colleges';
+import { PremiumBadge } from './PremiumBadge';
+import type { User as AppUser } from '@/lib/types';
+
 
 export default function AppSidebar() {
   const { user, isUserLoading } = useUser();
@@ -29,24 +32,12 @@ export default function AppSidebar() {
   const firestore = useFirestore();
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
-  const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [userInitial, setUserInitial] = useState<string>('');
-  const [collegeId, setCollegeId] = useState<string | null>(null);
-  const [collegeName, setCollegeName] = useState<string | null>(null);
-  const [collegeLogo, setCollegeLogo] = useState<string | null>(null);
-  const [userTokens, setUserTokens] = useState<number | null>(null);
-  const [photoURL, setPhotoURL] = useState<string | null>(null);
+  const [userData, setUserData] = useState<AppUser | null>(null);
 
   useEffect(() => {
     if (isUserLoading || !user || !firestore) {
       if (!isUserLoading && !user) {
-        setUserEmail(null);
-        setCollegeName(null);
-        setUserInitial('');
-        setCollegeLogo(null);
-        setCollegeId(null);
-        setUserTokens(null);
-        setPhotoURL(null);
+        setUserData(null);
       }
       return;
     }
@@ -54,16 +45,13 @@ export default function AppSidebar() {
     const userDocRef = doc(firestore, 'users', user.uid);
     const unsubscribe = onSnapshot(userDocRef, (userDocSnap) => {
       if (userDocSnap.exists()) {
-        const userData = userDocSnap.data();
-        const email = userData.email;
-        setUserEmail(email);
-        setUserInitial(email ? email.charAt(0).toUpperCase() : 'U');
-        setCollegeId(userData.collegeId);
-        setUserTokens(userData.tokens);
-        setPhotoURL(userData.photoURL || null);
-        const userCollege = colleges.find(c => c.id === userData.collegeId);
-        setCollegeName(userCollege ? userCollege.name : null);
-        setCollegeLogo(userCollege ? userCollege.logo : null);
+        const data = userDocSnap.data() as AppUser;
+        setUserData({
+            ...data,
+            id: userDocSnap.id,
+            collegeName: colleges.find(c => c.id === data.collegeId)?.name,
+            collegeLogo: colleges.find(c => c.id === data.collegeId)?.logo,
+        });
       }
     });
 
@@ -93,21 +81,24 @@ export default function AppSidebar() {
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10">
-            <AvatarImage src={photoURL || undefined} alt={userEmail || 'User avatar'} />
-            <AvatarFallback>{userInitial}</AvatarFallback>
+            <AvatarImage src={userData?.photoURL || undefined} alt={userData?.email || 'User avatar'} />
+            <AvatarFallback>{userData?.email ? userData.email.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
           </Avatar>
           <div className="flex flex-col min-w-0">
-            <span className="font-semibold text-lg truncate">{userEmail || 'User'}</span>
-            {collegeName && (
+            <div className="flex items-center gap-2">
+                <span className="font-semibold text-lg truncate">{userData?.email || 'User'}</span>
+                {userData?.isPremium && <PremiumBadge badge={userData.premiumBadge} />}
+            </div>
+            {userData?.collegeName && (
                 <div className="text-sm text-muted-foreground flex items-center gap-2">
-                    {collegeLogo && <Image src={collegeLogo} alt={`${collegeName} logo`} width={16} height={16} className="rounded-sm" />}
-                    <span>{collegeName}</span>
+                    {userData.collegeLogo && <Image src={userData.collegeLogo} alt={`${userData.collegeName} logo`} width={16} height={16} className="rounded-sm" />}
+                    <span>{userData.collegeName}</span>
                 </div>
             )}
-            {userTokens !== null && (
+            {userData?.tokens !== null && (
                  <div className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
                     <Coins className="w-4 h-4 text-primary"/>
-                    <span>{userTokens} Tokens</span>
+                    <span>{userData?.tokens} Tokens</span>
                 </div>
             )}
           </div>
@@ -126,7 +117,7 @@ export default function AppSidebar() {
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
-              <Link href={collegeId ? `/college/${collegeId}` : '/'}>
+              <Link href={userData?.collegeId ? `/college/${userData.collegeId}` : '/'}>
                 <Home />
                 <span>Home</span>
               </Link>
@@ -180,6 +171,14 @@ export default function AppSidebar() {
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
+           <SidebarMenuItem>
+            <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
+              <Link href="/premium">
+                <Gem className="text-yellow-400" />
+                <span>Premium</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarContent>
 
@@ -192,6 +191,3 @@ export default function AppSidebar() {
     </Sidebar>
   );
 }
-
-  
-

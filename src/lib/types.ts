@@ -16,9 +16,13 @@ export interface User {
     role?: 'user' | 'admin' | 'ambassador';
     status?: 'pending' | 'approved' | 'rejected';
     collegeId?: string;
+    collegeName?: string;
+    collegeLogo?: string;
     referredUsersCount?: number;
     createdAt?: Timestamp;
     photoURL?: string;
+    isPremium?: boolean;
+    premiumBadge?: string;
 }
 
 export interface FriendRequest {

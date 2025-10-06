@@ -1,0 +1,180 @@
+
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useFirestore, useUser } from '@/firebase';
+import { doc, onSnapshot, updateDoc, increment } from 'firebase/firestore';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Gem, CheckCircle, Crown, Star, Sparkles, Ghost } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { cn } from '@/lib/utils';
+import type { User } from '@/lib/types';
+import { PremiumBadge } from '@/components/PremiumBadge';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+
+
+const badges = [
+    { id: 'crown', icon: <Crown className="w-8 h-8" />, label: 'Royalty' },
+    { id: 'star', icon: <Star className="w-8 h-8" />, label: 'Star' },
+    { id: 'sparkles', icon: <Sparkles className="w-8 h-8" />, label: 'Sparkler' },
+    { id: 'ghost', icon: <Ghost className="w-8 h-8" />, label: 'Spooky' },
+];
+
+export default function PremiumPage() {
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const [userData, setUserData] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isUpgrading, setIsUpgrading] = useState(false);
+  const [selectedBadge, setSelectedBadge] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (isUserLoading) return;
+    if (!user) {
+      router.push('/login');
+      return;
+    }
+    if (!firestore) return;
+
+    const userDocRef = doc(firestore, 'users', user.uid);
+    const unsubscribe = onSnapshot(userDocRef, (docSnap) => {
+      if (docSnap.exists()) {
+        const data = docSnap.data() as User;
+        setUserData(data);
+        setSelectedBadge(data.premiumBadge);
+      } else {
+        toast({ title: 'Error', description: 'User data not found.', variant: 'destructive' });
+      }
+      setIsLoading(false);
+    }, (error) => {
+        const contextualError = new FirestorePermissionError({operation: 'get', path: userDocRef.path});
+        errorEmitter.emit('permission-error', contextualError);
+        setIsLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user, isUserLoading, firestore, router, toast]);
+
+  const handleUpgrade = async () => {
+      if (!user || !firestore) return;
+      setIsUpgrading(true);
+      const userDocRef = doc(firestore, 'users', user.uid);
+      try {
+          // In a real app, this would be triggered by a payment webhook.
+          await updateDoc(userDocRef, {
+              isPremium: true,
+              tokens: increment(100),
+              totalTokensEarned: increment(100),
+          });
+          toast({ title: 'Upgrade Successful!', description: 'Welcome to Premium! 100 tokens have been added.' });
+      } catch (error) {
+          const contextualError = new FirestorePermissionError({operation: 'update', path: userDocRef.path, requestResourceData: {isPremium: true, tokens: increment(100)}});
+          errorEmitter.emit('permission-error', contextualError);
+      } finally {
+          setIsUpgrading(false);
+      }
+  }
+
+  const handleSelectBadge = async (badgeId: string) => {
+      if (!user || !firestore || !userData?.isPremium) return;
+      setSelectedBadge(badgeId);
+      const userDocRef = doc(firestore, 'users', user.uid);
+      try {
+          await updateDoc(userDocRef, { premiumBadge: badgeId });
+          toast({ title: 'Badge Updated!', description: `You are now rocking the ${badgeId} badge.`});
+      } catch(error) {
+          const contextualError = new FirestorePermissionError({operation: 'update', path: userDocRef.path, requestResourceData: {premiumBadge: badgeId}});
+          errorEmitter.emit('permission-error', contextualError);
+          setSelectedBadge(userData.premiumBadge); // Revert on error
+      }
+  }
+
+  if (isLoading) {
+      return (
+          <div className="px-4 py-8 sm:px-6 lg:px-8">
+              <Skeleton className="h-96 w-full" />
+          </div>
+      )
+  }
+
+  return (
+    <div className="px-4 py-8 sm:px-6 lg:px-8">
+      <header className="text-center mb-10">
+        <h1 className="text-4xl font-extrabold tracking-tighter bg-gradient-to-r from-yellow-400 via-yellow-500 to-orange-500 text-transparent bg-clip-text">
+            FessUp! Premium
+        </h1>
+        <p className="text-muted-foreground mt-2 max-w-xl mx-auto">Unlock exclusive features, get more tokens, and stand out from the crowd.</p>
+      </header>
+
+      {userData?.isPremium ? (
+        <Card className="max-w-3xl mx-auto">
+            <CardHeader className="text-center">
+                <CardTitle className="text-2xl flex items-center justify-center gap-2">
+                    <CheckCircle className="text-green-500"/>
+                    You are a Premium Member!
+                </CardTitle>
+                <CardDescription>Thank you for supporting FessUp! Customize your premium badge below.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <h3 className="text-lg font-semibold mb-4 text-center">Choose Your Badge</h3>
+                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    {badges.map(badge => (
+                        <Card 
+                            key={badge.id}
+                            onClick={() => handleSelectBadge(badge.id)}
+                            className={cn(
+                                'p-4 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all',
+                                selectedBadge === badge.id ? 'border-primary ring-2 ring-primary' : 'hover:border-primary/50'
+                            )}
+                        >
+                            <div className="text-yellow-400">{badge.icon}</div>
+                            <p className="font-medium">{badge.label}</p>
+                        </Card>
+                    ))}
+                </div>
+            </CardContent>
+        </Card>
+      ) : (
+        <Card className="max-w-3xl mx-auto overflow-hidden shadow-2xl">
+            <div className="p-8 bg-gradient-to-br from-gray-900 to-black text-white">
+                <h2 className="text-3xl font-bold mb-2">Upgrade to Premium</h2>
+                <p className="text-5xl font-extrabold mb-4">$1.99 <span className="text-lg font-normal text-muted-foreground">/ one-time</span></p>
+                <p className="text-muted-foreground mb-6">Get a lifetime of premium benefits with a single purchase.</p>
+                <ul className="space-y-4">
+                    <li className="flex items-center gap-3">
+                        <Gem className="text-yellow-400 w-5 h-5"/>
+                        <span><span className="font-bold">100 Bonus Tokens</span> Instantly</span>
+                    </li>
+                    <li className="flex items-center gap-3">
+                        <CheckCircle className="text-yellow-400 w-5 h-5"/>
+                        <span>Exclusive <span className="font-bold">Premium Badge</span> next to your name</span>
+                    </li>
+                    <li className="flex items-center gap-3">
+                        <Sparkles className="text-yellow-400 w-5 h-5"/>
+                        <span>More features coming soon!</span>
+                    </li>
+                </ul>
+            </div>
+            <div className="p-8 bg-card">
+                <Button 
+                    size="lg" 
+                    className="w-full font-bold text-lg bg-yellow-500 text-black hover:bg-yellow-600"
+                    onClick={handleUpgrade}
+                    disabled={isUpgrading}
+                >
+                    {isUpgrading ? 'Upgrading...' : 'Upgrade Now & Get 100 Tokens'}
+                </Button>
+                 <p className="text-xs text-muted-foreground text-center mt-4">This is a mock-up. No real payment will be processed.</p>
+            </div>
+        </Card>
+      )}
+    </div>
+  );
+}
