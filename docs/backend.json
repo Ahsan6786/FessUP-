@@ -17,9 +17,10 @@
         "referredBy": { "type": "string" },
         "hasClaimedInitialReward": { "type": "boolean" },
         "photoURL": { "type": "string", "format": "uri" },
-        "role": { "type": "string", "enum": ["user", "admin"] }
+        "role": { "type": "string", "enum": ["user", "admin", "ambassador"] },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"]}
       },
-      "required": ["uid", "email", "tokens", "referralCode"]
+      "required": ["uid", "email", "tokens", "referralCode", "role"]
     },
     "College": {
       "$schema": "http://json-schema.org/draft-07/schema#",

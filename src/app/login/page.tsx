@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { useCollegeSelection } from '@/app/layout';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 const ADMIN_EMAIL = "ahsan.khan@mitwpu.edu.in";
 
@@ -27,7 +28,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isAdminLogin, setIsAdminLogin] = useState(false);
+  const [activeTab, setActiveTab] = useState('user');
+  
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
@@ -35,8 +37,14 @@ export default function LoginPage() {
   const { toast } = useToast();
   const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
 
-  useEffect(() => {
-    setIsAdminLogin(searchParams.get('admin') === 'true');
+   useEffect(() => {
+    const tab = searchParams.get('type') || 'user';
+    setActiveTab(tab);
+    if (tab === 'admin') {
+        setEmail(ADMIN_EMAIL);
+    } else {
+        setEmail('');
+    }
   }, [searchParams]);
 
 
@@ -44,6 +52,9 @@ export default function LoginPage() {
     e.preventDefault();
     if (!auth || !firestore) return;
     setIsLoading(true);
+    
+    const isAmbassadorLogin = activeTab === 'ambassador';
+    const isAdminLogin = activeTab === 'admin';
 
     if (isAdminLogin && email !== ADMIN_EMAIL) {
         toast({
@@ -62,41 +73,44 @@ export default function LoginPage() {
       const userDocRef = doc(firestore, 'users', user.uid);
       const userDocSnap = await getDoc(userDocRef);
 
-      if (userDocSnap.exists()) {
-        const userData = userDocSnap.data();
+      if (!userDocSnap.exists()) {
+          throw new Error('User data not found.');
+      }
 
-        if (isAdminLogin) {
-            if (userData.role === 'admin') {
-                toast({ title: 'Admin login successful!' });
-                router.push('/admin');
-            } else {
-                toast({ title: 'Login failed', description: 'You are not an admin.', variant: 'destructive'});
-                await auth.signOut();
-                setIsLoading(false);
-            }
-        } else {
-            if(userData.collegeId) {
-                toast({ title: 'Login successful!' });
-                new Audio('/m.mp3').play();
-                router.push(`/college/${userData.collegeId}`);
-            } else {
-                toast({
-                    title: 'Login failed',
-                    description: 'Could not find your registered college.',
-                    variant: 'destructive',
-                });
-                await auth.signOut();
-                setIsLoading(false);
-            }
-        }
-      } else {
-          toast({
-                title: 'Login failed',
-                description: 'User data not found.',
-                variant: 'destructive',
-            });
-            await auth.signOut();
-            setIsLoading(false);
+      const userData = userDocSnap.data();
+
+      if (isAdminLogin) {
+          if (userData.role === 'admin') {
+              toast({ title: 'Admin login successful!' });
+              router.push('/admin');
+          } else {
+              throw new Error('You are not an admin.');
+          }
+      } else if (isAmbassadorLogin) {
+          if (userData.role !== 'ambassador') {
+              throw new Error('You are not registered as an ambassador.');
+          }
+          if (userData.status === 'approved') {
+              toast({ title: 'Ambassador login successful!' });
+              router.push('/ambassador');
+          } else if (userData.status === 'pending') {
+              toast({ title: 'Application Pending', description: 'Your ambassador application is still under review.' });
+              await auth.signOut();
+          } else {
+              toast({ title: 'Application Rejected', description: 'Your ambassador application was not approved.', variant: 'destructive'});
+              await auth.signOut();
+          }
+      } else { // Regular user login
+          if (userData.role !== 'user') {
+               throw new Error('Please use the correct login tab (Ambassador or Admin).');
+          }
+          if (userData.collegeId) {
+              toast({ title: 'Login successful!' });
+              new Audio('/m.mp3').play();
+              router.push(`/college/${userData.collegeId}`);
+          } else {
+              throw new Error('Could not find your registered college.');
+          }
       }
 
     } catch (error: any) {
@@ -124,7 +138,7 @@ export default function LoginPage() {
       await sendPasswordResetEmail(auth, email);
       toast({
         title: 'Password Reset Email Sent',
-        description: 'Please check your email (and spam section) for password reset instructions.',
+        description: 'Please check your email (and spam folder) for password reset instructions.',
       });
     } catch (error: any) {
       toast({
@@ -139,64 +153,75 @@ export default function LoginPage() {
 
   const handleSignUpClick = (e: React.MouseEvent) => {
     e.preventDefault();
-    if(isAdminLogin) {
-        router.push('/signup?admin=true');
-    } else {
+    if(activeTab === 'user') {
         setCollegeSelectionOpen(true);
+    } else {
+        router.push(`/signup?type=${activeTab}`);
     }
+  }
+
+  const handleTabChange = (value: string) => {
+      router.push(`/login?type=${value}`);
   }
 
   return (
     <div className="container flex flex-col items-center justify-center py-12">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl">{isAdminLogin ? 'Admin Login' : 'Login'}</CardTitle>
+          <CardTitle className="text-2xl">Welcome Back!</CardTitle>
           <CardDescription>
-            {isAdminLogin ? 'Enter your admin credentials.' : "Enter your credentials to access your college's confession board."}
+            Select your role and enter your credentials to log in.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder={isAdminLogin ? ADMIN_EMAIL : "m@example.com"}
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                    <Label htmlFor="password">Password</Label>
-                    {!isAdminLogin && (
-                        <Button
-                            type="button"
-                            variant="link"
-                            className="px-0 h-auto text-xs text-primary"
-                            onClick={handleForgotPassword}
-                            disabled={isLoading}
-                        >
-                            Forgot Password?
-                        </Button>
-                    )}
-                </div>
-              <Input
-                id="password"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? 'Logging in...' : 'Login'}
-            </Button>
-          </form>
+            <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+                <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="user">User</TabsTrigger>
+                    <TabsTrigger value="ambassador">Ambassador</TabsTrigger>
+                    <TabsTrigger value="admin">Admin</TabsTrigger>
+                </TabsList>
+                <form onSubmit={handleLogin} className="space-y-4 pt-6">
+                    <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                        id="email"
+                        type="email"
+                        placeholder="m@example.com"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        disabled={isLoading || activeTab === 'admin'}
+                    />
+                    </div>
+                    <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                            <Label htmlFor="password">Password</Label>
+                            <Button
+                                type="button"
+                                variant="link"
+                                className="px-0 h-auto text-xs text-primary"
+                                onClick={handleForgotPassword}
+                                disabled={isLoading}
+                            >
+                                Forgot Password?
+                            </Button>
+                        </div>
+                    <Input
+                        id="password"
+                        type="password"
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                         disabled={isLoading}
+                    />
+                    </div>
+                    <Button type="submit" className="w-full" disabled={isLoading}>
+                    {isLoading ? 'Logging in...' : `Login as ${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}`}
+                    </Button>
+                </form>
+            </Tabs>
         </CardContent>
-        <CardFooter className="flex flex-col gap-2 justify-center text-sm">
+        <CardFooter className="flex flex-col gap-4 justify-center text-sm">
             <p>
                 Don't have an account?{' '}
                 <Button
@@ -208,12 +233,6 @@ export default function LoginPage() {
                     Sign Up
                 </Button>
             </p>
-             <p>
-                {isAdminLogin ? 'Not an admin? ' : 'Are you an admin? '}
-                <Link href={isAdminLogin ? "/login" : "/login?admin=true"} className="underline text-primary">
-                    {isAdminLogin ? 'Sign in as User' : 'Sign in as Admin'}
-                </Link>
-             </p>
         </CardFooter>
       </Card>
     </div>

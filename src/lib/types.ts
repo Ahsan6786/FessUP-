@@ -12,5 +12,7 @@ export interface User {
     uid: string;
     email: string;
     tokens: number;
-    role?: 'user' | 'admin';
+    role?: 'user' | 'admin' | 'ambassador';
+    status?: 'pending' | 'approved' | 'rejected';
+    collegeId?: string;
 }

@@ -4,7 +4,7 @@
 import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { doc, getDoc, collection, query, updateDoc, increment } from 'firebase/firestore';
+import { doc, getDoc, collection, query, updateDoc, increment, where } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { User as AppUser } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 
 export default function AdminPage() {
@@ -28,10 +29,16 @@ export default function AdminPage() {
 
     const usersQuery = useMemoFirebase(() => {
         if (!firestore) return null;
-        return query(collection(firestore, 'users'));
+        return query(collection(firestore, 'users'), where('role', '==', 'user'));
+    }, [firestore]);
+
+    const ambassadorsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'users'), where('role', '==', 'ambassador'), where('status', '==', 'pending'));
     }, [firestore]);
 
     const { data: users, isLoading: areUsersLoading } = useCollection<AppUser>(usersQuery);
+    const { data: ambassadors, isLoading: areAmbassadorsLoading } = useCollection<AppUser>(ambassadorsQuery);
 
     useEffect(() => {
         const checkAdmin = async () => {
@@ -72,21 +79,22 @@ export default function AdminPage() {
             totalTokensEarned: increment(amount),
         };
 
-        try {
-            await updateDoc(userDocRef, updatePayload);
-            toast({
-                title: "Tokens Added",
-                description: `Successfully added ${amount} tokens to the user.`,
-            });
-            setTokenAmounts(prev => ({ ...prev, [userId]: 0 }));
-        } catch (error) {
-            const permissionError = new FirestorePermissionError({
-                path: userDocRef.path,
-                operation: 'update',
-                requestResourceData: updatePayload,
-            });
-            errorEmitter.emit('permission-error', permissionError);
-        }
+        updateDoc(userDocRef, updatePayload)
+            .then(() => {
+                 toast({
+                    title: "Tokens Added",
+                    description: `Successfully added ${amount} tokens to the user.`,
+                });
+                setTokenAmounts(prev => ({ ...prev, [userId]: 0 }));
+            })
+            .catch(error => {
+                const permissionError = new FirestorePermissionError({
+                    path: userDocRef.path,
+                    operation: 'update',
+                    requestResourceData: updatePayload,
+                });
+                errorEmitter.emit('permission-error', permissionError);
+            })
     };
 
     const handleTokenAmountChange = (userId: string, value: string) => {
@@ -97,10 +105,33 @@ export default function AdminPage() {
         }));
     };
 
+    const handleAmbassadorRequest = async (ambassadorId: string, newStatus: 'approved' | 'rejected') => {
+        if (!firestore) return;
+
+        const ambassadorDocRef = doc(firestore, 'users', ambassadorId);
+        const updatePayload = { status: newStatus };
+
+        updateDoc(ambassadorDocRef, updatePayload)
+            .then(() => {
+                toast({
+                    title: "Request Updated",
+                    description: `Ambassador has been ${newStatus}.`,
+                });
+            })
+            .catch(error => {
+                const permissionError = new FirestorePermissionError({
+                    path: ambassadorDocRef.path,
+                    operation: 'update',
+                    requestResourceData: updatePayload,
+                });
+                errorEmitter.emit('permission-error', permissionError);
+            });
+    };
+
     if (isCheckingAuth) {
         return (
             <div className="container mx-auto max-w-4xl px-4 py-12">
-                <Skeleton className="h-48 w-full" />
+                <Skeleton className="h-96 w-full" />
             </div>
         )
     }
@@ -114,44 +145,83 @@ export default function AdminPage() {
             <Card>
                 <CardHeader>
                     <CardTitle>Admin Dashboard</CardTitle>
-                    <CardDescription>Manage users and their token balances.</CardDescription>
+                    <CardDescription>Manage users, ambassadors, and token balances.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    {areUsersLoading ? (
-                         <div className="space-y-2">
-                            <Skeleton className="h-10 w-full" />
-                            <Skeleton className="h-10 w-full" />
-                            <Skeleton className="h-10 w-full" />
-                        </div>
-                    ) : (
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Email</TableHead>
-                                    <TableHead className="text-center">Current Tokens</TableHead>
-                                    <TableHead className="text-right">Add Tokens</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {users?.filter(u => u.role !== 'admin').map((appUser) => (
-                                    <TableRow key={appUser.id}>
-                                        <TableCell className="font-medium">{appUser.email}</TableCell>
-                                        <TableCell className="text-center">{appUser.tokens}</TableCell>
-                                        <TableCell className="flex items-center justify-end gap-2">
-                                            <Input 
-                                                type="number" 
-                                                className="w-24 h-9" 
-                                                placeholder="Amount"
-                                                value={tokenAmounts[appUser.id] || ''}
-                                                onChange={(e) => handleTokenAmountChange(appUser.id, e.target.value)}
-                                            />
-                                            <Button size="sm" onClick={() => handleAddTokens(appUser.id)}>Add</Button>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    )}
+                    <Tabs defaultValue="users">
+                        <TabsList className="grid w-full grid-cols-2">
+                            <TabsTrigger value="users">Manage Users</TabsTrigger>
+                            <TabsTrigger value="ambassadors">Ambassador Requests ({ambassadors?.length ?? 0})</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="users" className="mt-4">
+                            {areUsersLoading ? (
+                                <div className="space-y-2 mt-4">
+                                    <Skeleton className="h-10 w-full" />
+                                    <Skeleton className="h-10 w-full" />
+                                    <Skeleton className="h-10 w-full" />
+                                </div>
+                            ) : (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Email</TableHead>
+                                            <TableHead className="text-center">Current Tokens</TableHead>
+                                            <TableHead className="text-right">Add Tokens</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {users?.map((appUser) => (
+                                            <TableRow key={appUser.id}>
+                                                <TableCell className="font-medium">{appUser.email}</TableCell>
+                                                <TableCell className="text-center">{appUser.tokens}</TableCell>
+                                                <TableCell className="flex items-center justify-end gap-2">
+                                                    <Input 
+                                                        type="number" 
+                                                        className="w-24 h-9" 
+                                                        placeholder="Amount"
+                                                        value={tokenAmounts[appUser.id] || ''}
+                                                        onChange={(e) => handleTokenAmountChange(appUser.id, e.target.value)}
+                                                    />
+                                                    <Button size="sm" onClick={() => handleAddTokens(appUser.id)}>Add</Button>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            )}
+                        </TabsContent>
+                        <TabsContent value="ambassadors" className="mt-4">
+                             {areAmbassadorsLoading ? (
+                                <div className="space-y-2 mt-4">
+                                    <Skeleton className="h-10 w-full" />
+                                </div>
+                            ) : ambassadors && ambassadors.length > 0 ? (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Email</TableHead>
+                                            <TableHead>College</TableHead>
+                                            <TableHead className="text-right">Actions</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {ambassadors.map((ambassador) => (
+                                            <TableRow key={ambassador.id}>
+                                                <TableCell className="font-medium">{ambassador.email}</TableCell>
+                                                <TableCell>{ambassador.collegeId}</TableCell>
+                                                <TableCell className="flex items-center justify-end gap-2">
+                                                    <Button size="sm" variant="outline" className="text-green-600 border-green-600 hover:bg-green-100 hover:text-green-700" onClick={() => handleAmbassadorRequest(ambassador.id, 'approved')}>Approve</Button>
+                                                    <Button size="sm" variant="destructive" onClick={() => handleAmbassadorRequest(ambassador.id, 'rejected')}>Reject</Button>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            ) : (
+                                <p className="text-muted-foreground text-center py-8">No pending ambassador requests.</p>
+                            )}
+                        </TabsContent>
+                    </Tabs>
                 </CardContent>
             </Card>
         </div>
