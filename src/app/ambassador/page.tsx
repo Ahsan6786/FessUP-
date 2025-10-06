@@ -337,52 +337,60 @@ export default function AmbassadorPage() {
                                             <TabsTrigger value="monthly" className="data-[state=active]:text-blue-500 font-medium">Monthly</TabsTrigger>
                                         </TabsList>
                                         <TabsContent value="weekly" className="pt-4">
-                                            <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
-                                                <AreaChart data={weeklyChartData} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
-                                                    <defs>
-                                                        <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
-                                                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-                                                        </linearGradient>
-                                                        <linearGradient id="colorTokens" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="5%" stopColor="hsl(var(--secondary))" stopOpacity={0.8}/>
-                                                        <stop offset="95%" stopColor="hsl(var(--secondary))" stopOpacity={0}/>
-                                                        </linearGradient>
-                                                    </defs>
-                                                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                                                    <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
-                                                    <YAxis yAxisId="left" orientation="left" stroke="hsl(var(--primary))" />
-                                                    <YAxis yAxisId="right" orientation="right" stroke="hsl(var(--secondary))" />
-                                                    <Tooltip content={<ChartTooltipContent />} />
-                                                    <Legend content={<ChartLegendContent />} />
-                                                    <Area yAxisId="left" type="monotone" dataKey="users" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorUsers)" />
-                                                    <Area yAxisId="right" type="monotone" dataKey="tokens" stroke="hsl(var(--secondary))" fillOpacity={1} fill="url(#colorTokens)" />
-                                                </AreaChart>
-                                            </ChartContainer>
+                                            {weeklyChartData.length > 0 ? (
+                                                <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
+                                                    <AreaChart data={weeklyChartData} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
+                                                        <defs>
+                                                            <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
+                                                            <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
+                                                            <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                                                            </linearGradient>
+                                                            <linearGradient id="colorTokens" x1="0" y1="0" x2="0" y2="1">
+                                                            <stop offset="5%" stopColor="hsl(var(--secondary))" stopOpacity={0.8}/>
+                                                            <stop offset="95%" stopColor="hsl(var(--secondary))" stopOpacity={0}/>
+                                                            </linearGradient>
+                                                        </defs>
+                                                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                                        <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
+                                                        <YAxis yAxisId="left" orientation="left" stroke="hsl(var(--primary))" />
+                                                        <YAxis yAxisId="right" orientation="right" stroke="hsl(var(--secondary))" />
+                                                        <Tooltip content={<ChartTooltipContent />} />
+                                                        <Legend content={<ChartLegendContent />} />
+                                                        <Area yAxisId="left" type="monotone" dataKey="users" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorUsers)" />
+                                                        <Area yAxisId="right" type="monotone" dataKey="tokens" stroke="hsl(var(--secondary))" fillOpacity={1} fill="url(#colorTokens)" />
+                                                    </AreaChart>
+                                                </ChartContainer>
+                                            ) : (
+                                                <div className="text-center text-muted-foreground py-10">No referral data yet to display.</div>
+                                            )}
                                         </TabsContent>
                                         <TabsContent value="monthly" className="pt-4">
-                                            <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
-                                                <AreaChart data={monthlyChartData} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
-                                                    <defs>
-                                                        <linearGradient id="colorUsersMonth" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
-                                                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-                                                        </linearGradient>
-                                                        <linearGradient id="colorTokensMonth" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="5%" stopColor="hsl(var(--secondary))" stopOpacity={0.8}/>
-                                                        <stop offset="95%" stopColor="hsl(var(--secondary))" stopOpacity={0}/>
-                                                        </linearGradient>
-                                                    </defs>
-                                                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                                                    <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
-                                                    <YAxis yAxisId="left" orientation="left" stroke="hsl(var(--primary))" />
-                                                    <YAxis yAxisId="right" orientation="right" stroke="hsl(var(--secondary))" />
-                                                    <Tooltip content={<ChartTooltipContent />} />
-                                                    <Legend content={<ChartLegendContent />} />
-                                                    <Area yAxisId="left" type="monotone" dataKey="users" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorUsersMonth)" />
-                                                    <Area yAxisId="right" type="monotone" dataKey="tokens" stroke="hsl(var(--secondary))" fillOpacity={1} fill="url(#colorTokensMonth)" />
-                                                </AreaChart>
-                                            </ChartContainer>
+                                             {monthlyChartData.length > 0 ? (
+                                                <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
+                                                    <AreaChart data={monthlyChartData} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
+                                                        <defs>
+                                                            <linearGradient id="colorUsersMonth" x1="0" y1="0" x2="0" y2="1">
+                                                            <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
+                                                            <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                                                            </linearGradient>
+                                                            <linearGradient id="colorTokensMonth" x1="0" y1="0" x2="0" y2="1">
+                                                            <stop offset="5%" stopColor="hsl(var(--secondary))" stopOpacity={0.8}/>
+                                                            <stop offset="95%" stopColor="hsl(var(--secondary))" stopOpacity={0}/>
+                                                            </linearGradient>
+                                                        </defs>
+                                                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                                        <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
+                                                        <YAxis yAxisId="left" orientation="left" stroke="hsl(var(--primary))" />
+                                                        <YAxis yAxisId="right" orientation="right" stroke="hsl(var(--secondary))" />
+                                                        <Tooltip content={<ChartTooltipContent />} />
+                                                        <Legend content={<ChartLegendContent />} />
+                                                        <Area yAxisId="left" type="monotone" dataKey="users" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorUsersMonth)" />
+                                                        <Area yAxisId="right" type="monotone" dataKey="tokens" stroke="hsl(var(--secondary))" fillOpacity={1} fill="url(#colorTokensMonth)" />
+                                                    </AreaChart>
+                                                </ChartContainer>
+                                             ) : (
+                                                <div className="text-center text-muted-foreground py-10">No referral data yet to display.</div>
+                                             )}
                                         </TabsContent>
                                     </Tabs>
                                 </CardContent>
@@ -465,5 +473,7 @@ export default function AmbassadorPage() {
         </>
     );
 }
+
+    
 
     
