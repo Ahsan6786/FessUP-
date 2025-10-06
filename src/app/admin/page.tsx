@@ -141,7 +141,7 @@ export default function AdminPage() {
 
     if (isCheckingAuth) {
         return (
-            <div className="container mx-auto max-w-4xl px-4 py-12">
+            <div className="px-4 py-12 sm:px-6 lg:px-8">
                 <Skeleton className="h-96 w-full" />
             </div>
         )
@@ -152,7 +152,7 @@ export default function AdminPage() {
     }
 
     return (
-        <div className="container mx-auto max-w-7xl px-4 py-12">
+        <div className="px-4 py-12 sm:px-6 lg:px-8">
             <Card>
                 <CardHeader>
                     <CardTitle>Admin Dashboard</CardTitle>

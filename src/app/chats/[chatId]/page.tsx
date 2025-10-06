@@ -184,7 +184,7 @@ export default function ChatRoomPage() {
   }
 
   return (
-    <div className="container mx-auto max-w-2xl px-4 py-8 h-[calc(100vh-65px)] flex flex-col">
+    <div className="px-4 py-8 sm:px-6 lg:px-8 h-[calc(100vh-65px)] flex flex-col">
         <div className="flex items-center gap-2 mb-4">
             <Button variant="ghost" size="icon" onClick={() => router.push('/chats')}>
                 <ArrowLeft />

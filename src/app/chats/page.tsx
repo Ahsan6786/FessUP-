@@ -100,7 +100,7 @@ export default function ChatsPage() {
 
 
   return (
-    <div className="container mx-auto max-w-2xl px-4 py-8">
+    <div className="px-4 py-8 sm:px-6 lg:px-8">
       <h1 className="text-3xl font-bold mb-8">My Chats</h1>
       <div className="space-y-4">
         {isLoading ? (

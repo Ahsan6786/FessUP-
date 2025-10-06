@@ -94,7 +94,7 @@ export default function Header() {
   return (
     <>
       <header className="bg-card border-b sticky top-0 z-40">
-        <div className="container mx-auto flex justify-between items-center p-4">
+        <div className="flex justify-between items-center p-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2">
             {hasMounted && user && isMobile && <SidebarTrigger />}
             <Link href={user && collegeId ? `/college/${collegeId}` : "/"} className="flex items-center gap-2 text-lg sm:text-xl font-bold text-foreground">
@@ -167,5 +167,3 @@ export default function Header() {
     </>
   );
 }
-
-    

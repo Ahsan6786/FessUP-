@@ -215,7 +215,7 @@ export default function TokensPage() {
 
 
   return (
-    <div className="container mx-auto max-w-4xl px-4 py-8">
+    <div className="px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-8 text-center">
         <h1 className="text-4xl font-bold tracking-tighter bg-gradient-to-r from-primary to-blue-400 text-transparent bg-clip-text">Tokens & Referrals</h1>
         <p className="text-muted-foreground mt-2">Manage your tokens and referral earnings.</p>

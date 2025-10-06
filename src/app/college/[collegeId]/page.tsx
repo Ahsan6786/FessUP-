@@ -419,7 +419,7 @@ export default function CollegeConfessionsPage() {
   const noCategoriesExist = !areCategoriesLoading && categories.length === 0;
 
   return (
-    <div className="container mx-auto max-w-2xl px-4 py-8">
+    <div className="px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-8 flex flex-col sm:flex-row justify-end items-center gap-4">
         {isUserLoading ? (
             <Skeleton className="h-10 w-40 rounded-lg" />
