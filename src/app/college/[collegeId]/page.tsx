@@ -425,7 +425,7 @@ export default function CollegeConfessionsPage() {
                  <Skeleton className="h-10 w-full" />
             ) : (
                 <Select value={activeCategory} onValueChange={setActiveCategory}>
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger className="w-full rounded-full">
                          <div className="flex items-center gap-2">
                             <Filter className="h-4 w-4 text-muted-foreground"/>
                             <SelectValue placeholder="Filter by category" />
