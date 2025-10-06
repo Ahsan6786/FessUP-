@@ -242,6 +242,46 @@ export default function CollegeConfessionsPage() {
     };
   }, [firestore, collegeId, user, selectedCategory]);
 
+  const handleStartChat = async (authorId: string) => {
+    if (!user || !firestore) {
+      toast({ title: 'Please log in', description: 'You need to be logged in to start a chat.', variant: 'destructive' });
+      return;
+    }
+    if (user.uid === authorId) {
+      toast({ title: 'Cannot chat with yourself', variant: 'destructive' });
+      return;
+    }
+    
+    // Check if a chat already exists
+    const chatsRef = collection(firestore, 'chats');
+    const q = query(chatsRef, where('participantIds', 'array-contains', user.uid));
+    
+    try {
+        const querySnapshot = await getDocs(q);
+        let existingChatId: string | null = null;
+        querySnapshot.forEach(doc => {
+            const participants = doc.data().participantIds;
+            if (participants.includes(authorId)) {
+                existingChatId = doc.id;
+            }
+        });
+
+        if (existingChatId) {
+            router.push(`/chats/${existingChatId}`);
+        } else {
+            // Create a new chat
+            const newChatRef = await addDoc(chatsRef, {
+                participantIds: [user.uid, authorId],
+                lastMessage: 'Chat started!',
+                lastMessageAt: serverTimestamp(),
+            });
+            router.push(`/chats/${newChatRef.id}`);
+        }
+    } catch(e) {
+         errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'write', path: 'chats' }));
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !firestore || !collegeId) {
@@ -553,6 +593,10 @@ export default function CollegeConfessionsPage() {
                         <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleLike(confession.id)}>
                             <Heart className={`w-4 h-4 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
                             <span>{confession.likeCount || 0}</span>
+                        </Button>
+                         <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleStartChat(confession.authorId)}>
+                            <Mail className="w-4 h-4" />
+                            <span>Chat</span>
                         </Button>
                         <div className="flex-grow"></div>
                         <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleBookmark(confession)}>

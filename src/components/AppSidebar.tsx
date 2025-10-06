@@ -17,7 +17,7 @@ import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Bookmark, LogOut, Building2, User as UserIcon, MessageSquare, Coins, Home, Sparkles, Trophy, Users } from 'lucide-react';
+import { Bookmark, LogOut, Building2, User as UserIcon, MessageSquare, Coins, Home, Sparkles, Trophy, Users, MessageCircle } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from './ui/button';
 import Image from 'next/image';
@@ -145,6 +145,14 @@ export default function AppSidebar() {
               <Link href="/community">
                 <Users />
                 <span>Community</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+           <SidebarMenuItem>
+            <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
+              <Link href="/chats">
+                <MessageCircle />
+                <span>My Chats</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
