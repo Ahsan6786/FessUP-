@@ -17,6 +17,18 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { colleges } from '@/lib/colleges';
+import { Gem } from 'lucide-react';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+  } from "@/components/ui/alert-dialog"
 
 
 export default function AdminPage() {
@@ -32,7 +44,7 @@ export default function AdminPage() {
 
     const usersQuery = useMemoFirebase(() => {
         if (!firestore) return null;
-        return query(collection(firestore, 'users'), where('role', '==', 'user'));
+        return query(collection(firestore, 'users')); // Fetch all users for admin
     }, [firestore]);
 
     const ambassadorsQuery = useMemoFirebase(() => {
@@ -142,6 +154,36 @@ export default function AdminPage() {
             });
     };
 
+    const handlePremiumToggle = async (targetUser: AppUser) => {
+        if (!firestore) return;
+
+        const userDocRef = doc(firestore, 'users', targetUser.id);
+        const newPremiumStatus = !targetUser.isPremium;
+        
+        let updatePayload: any = { isPremium: newPremiumStatus };
+
+        if (newPremiumStatus) { // If granting premium
+            updatePayload.tokens = increment(150);
+            updatePayload.totalTokensEarned = increment(150);
+        }
+
+        updateDoc(userDocRef, updatePayload)
+        .then(() => {
+            toast({
+                title: "Premium Status Updated",
+                description: `${targetUser.email} is ${newPremiumStatus ? 'now a premium member' : 'no longer a premium member'}.`,
+            });
+        })
+        .catch(error => {
+            const permissionError = new FirestorePermissionError({
+                path: userDocRef.path,
+                operation: 'update',
+                requestResourceData: updatePayload,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
+    }
+
     if (isCheckingAuth) {
         return (
             <div className="px-4 py-12 sm:px-6 lg:px-8">
@@ -163,9 +205,10 @@ export default function AdminPage() {
                 </CardHeader>
                 <CardContent>
                     <Tabs defaultValue="users">
-                        <TabsList className="grid w-full grid-cols-2">
+                        <TabsList className="grid w-full grid-cols-3">
                             <TabsTrigger value="users">Manage Users</TabsTrigger>
                             <TabsTrigger value="ambassadors">Ambassador Requests ({ambassadors?.length ?? 0})</TabsTrigger>
+                            <TabsTrigger value="premium">Premium Management</TabsTrigger>
                         </TabsList>
                         <TabsContent value="users" className="mt-4">
                             {areUsersLoading ? (
@@ -179,8 +222,8 @@ export default function AdminPage() {
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead>Email</TableHead>
+                                            <TableHead>Role</TableHead>
                                             <TableHead className="text-center">Current Tokens</TableHead>
-                                            <TableHead className="text-center">Referred Users</TableHead>
                                             <TableHead className="text-right">Add Tokens</TableHead>
                                         </TableRow>
                                     </TableHeader>
@@ -188,8 +231,8 @@ export default function AdminPage() {
                                         {users?.map((appUser) => (
                                             <TableRow key={appUser.id}>
                                                 <TableCell className="font-medium">{appUser.email}</TableCell>
+                                                <TableCell className="capitalize">{appUser.role}</TableCell>
                                                 <TableCell className="text-center">{appUser.tokens}</TableCell>
-                                                <TableCell className="text-center">{appUser.referredUsersCount ?? 0}</TableCell>
                                                 <TableCell className="flex items-center justify-end gap-2">
                                                     <Input 
                                                         type="number" 
@@ -237,6 +280,57 @@ export default function AdminPage() {
                                 </Table>
                             ) : (
                                 <p className="text-muted-foreground text-center py-8">No pending ambassador requests.</p>
+                            )}
+                        </TabsContent>
+                        <TabsContent value="premium" className="mt-4">
+                            {areUsersLoading ? (
+                                <div className="space-y-2 mt-4">
+                                    <Skeleton className="h-10 w-full" />
+                                </div>
+                            ) : (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Email</TableHead>
+                                            <TableHead>Role</TableHead>
+                                            <TableHead className="text-center">Premium Status</TableHead>
+                                            <TableHead className="text-right">Actions</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {users?.filter(u => u.role === 'user').map((appUser) => (
+                                            <TableRow key={appUser.id}>
+                                                <TableCell className="font-medium">{appUser.email}</TableCell>
+                                                <TableCell className="capitalize">{appUser.role}</TableCell>
+                                                <TableCell className="text-center">
+                                                    {appUser.isPremium ? <Gem className="h-5 w-5 text-yellow-500 inline" /> : 'Standard'}
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    <AlertDialog>
+                                                        <AlertDialogTrigger asChild>
+                                                            <Button size="sm" variant={appUser.isPremium ? 'destructive' : 'default'}>
+                                                                {appUser.isPremium ? 'Revoke Premium' : 'Grant Premium'}
+                                                            </Button>
+                                                        </AlertDialogTrigger>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                            <AlertDialogDescription>
+                                                                You are about to {appUser.isPremium ? 'revoke' : 'grant'} premium status for {appUser.email}.
+                                                                {appUser.isPremium ? '' : ' This will also grant them 150 tokens.'}
+                                                            </AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                            <AlertDialogAction onClick={() => handlePremiumToggle(appUser)}>Confirm</AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
                             )}
                         </TabsContent>
                     </Tabs>

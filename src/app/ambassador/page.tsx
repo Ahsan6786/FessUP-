@@ -8,7 +8,7 @@ import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc, u
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Copy, Check, Users, BarChart, Trash2, LineChart, UsersRound, Wallet, Share2, Ticket } from 'lucide-react';
+import { Copy, Check, Users, BarChart, Trash2, LineChart, UsersRound, Wallet, Share2, Ticket, Gem } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { User as AppUser } from '@/lib/types';
@@ -67,7 +67,6 @@ export default function AmbassadorPage() {
         // Fetch users from the same college as the ambassador
         return query(
             collection(firestore, 'users'), 
-            where('role', '==', 'user'),
             where('collegeId', '==', ambassadorData.collegeId)
         );
     }, [firestore, ambassadorData?.collegeId]);
@@ -246,6 +245,33 @@ export default function AmbassadorPage() {
         }));
     };
 
+    const handlePremiumToggle = async (targetUser: AppUser) => {
+        if (!firestore || targetUser.isPremium) return;
+
+        const userDocRef = doc(firestore, 'users', targetUser.id);
+        const updatePayload = {
+            isPremium: true,
+            tokens: increment(150),
+            totalTokensEarned: increment(150),
+        };
+
+        updateDoc(userDocRef, updatePayload)
+        .then(() => {
+            toast({
+                title: "Premium Granted!",
+                description: `${targetUser.email} is now a premium member and has received 150 tokens.`,
+            });
+        })
+        .catch(error => {
+            const permissionError = new FirestorePermissionError({
+                path: userDocRef.path,
+                operation: 'update',
+                requestResourceData: updatePayload,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
+    }
+
     const chartConfig = {
       users: {
         label: "Users",
@@ -276,10 +302,11 @@ export default function AmbassadorPage() {
                     </header>
                     
                     <Tabs defaultValue="dashboard" className="w-full">
-                        <TabsList className="grid w-full grid-cols-3 max-w-2xl mx-auto rounded-xl">
+                        <TabsList className="grid w-full grid-cols-4 max-w-3xl mx-auto rounded-xl">
                             <TabsTrigger value="dashboard" className="data-[state=active]:text-pink-500 font-semibold">Dashboard</TabsTrigger>
                             <TabsTrigger value="analytics" className="data-[state=active]:text-blue-500 font-semibold">Analytics</TabsTrigger>
                             <TabsTrigger value="users" className="data-[state=active]:text-pink-500 font-semibold">User Management</TabsTrigger>
+                            <TabsTrigger value="premium" className="data-[state=active]:text-blue-500 font-semibold">Premium</TabsTrigger>
                         </TabsList>
                         <TabsContent value="dashboard" className="mt-8">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -421,7 +448,7 @@ export default function AmbassadorPage() {
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
-                                                {allUsers?.map((appUser) => (
+                                                {allUsers?.filter(u => u.role === 'user').map((appUser) => (
                                                     <TableRow key={appUser.id}>
                                                         <TableCell className="font-medium truncate max-w-xs">{appUser.email}</TableCell>
                                                         <TableCell className="text-center">{appUser.tokens}</TableCell>
@@ -465,6 +492,62 @@ export default function AmbassadorPage() {
                                 </CardContent>
                             </Card>
                         </TabsContent>
+                         <TabsContent value="premium" className="mt-8">
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle className="text-pink-500">Premium Management</CardTitle>
+                                    <CardDescription className="text-blue-400">Grant premium status to users in your college.</CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                     {areUsersLoading ? (
+                                        <div className="space-y-2 mt-4">
+                                            <Skeleton className="h-10 w-full" />
+                                        </div>
+                                    ) : (
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Email</TableHead>
+                                                    <TableHead className="text-center">Premium Status</TableHead>
+                                                    <TableHead className="text-right">Action</TableHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {allUsers?.filter(u => u.role === 'user').map((appUser) => (
+                                                    <TableRow key={appUser.id}>
+                                                        <TableCell className="font-medium">{appUser.email}</TableCell>
+                                                        <TableCell className="text-center">
+                                                            {appUser.isPremium ? <Gem className="h-5 w-5 text-yellow-500 inline" /> : 'Standard'}
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            <AlertDialog>
+                                                                <AlertDialogTrigger asChild>
+                                                                    <Button size="sm" disabled={appUser.isPremium}>
+                                                                        {appUser.isPremium ? 'Already Premium' : 'Make Premium'}
+                                                                    </Button>
+                                                                </AlertDialogTrigger>
+                                                                <AlertDialogContent>
+                                                                    <AlertDialogHeader>
+                                                                    <AlertDialogTitle>Grant Premium?</AlertDialogTitle>
+                                                                    <AlertDialogDescription>
+                                                                        Are you sure you want to grant premium status to {appUser.email}? This will give them 150 bonus tokens.
+                                                                    </AlertDialogDescription>
+                                                                    </AlertDialogHeader>
+                                                                    <AlertDialogFooter>
+                                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                    <AlertDialogAction onClick={() => handlePremiumToggle(appUser)}>Confirm</AlertDialogAction>
+                                                                    </AlertDialogFooter>
+                                                                </AlertDialogContent>
+                                                            </AlertDialog>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        </TabsContent>
                     </Tabs>
                     </>
                     )}
@@ -473,7 +556,3 @@ export default function AmbassadorPage() {
         </>
     );
 }
-
-    
-
-    

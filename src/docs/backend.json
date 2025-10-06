@@ -106,7 +106,7 @@
         "required": ["confessionId", "collegeId", "createdAt"]
     },
     "CollegeLeaderboard": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
+        "$schema": "http://json-schema.org/draft_07/schema#",
         "title": "CollegeLeaderboard",
         "type": "object",
         "description": "Aggregated statistics for a college to be used in a leaderboard.",
@@ -121,7 +121,7 @@
         "required": ["collegeName", "totalPosts", "totalLikes", "totalActiveUsers", "totalTokensSpent", "leaderboardScore"]
     },
     "ChatMessage": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "http://json-schema.org/draft_07/schema#",
       "title": "ChatMessage",
       "type": "object",
       "description": "Represents a message in a chat room.",
@@ -137,7 +137,7 @@
       "required": ["id", "text", "createdAt", "senderId"]
     },
     "Chat": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "http://json-schema.org/draft_07/schema#",
       "title": "Chat",
       "type": "object",
       "description": "Represents a private chat room between two users.",
@@ -150,7 +150,7 @@
       "required": ["id", "participantIds"]
     },
     "FriendRequest": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
+        "$schema": "http://json-schema.org/draft_07/schema#",
         "title": "FriendRequest",
         "type": "object",
         "description": "Represents a friend request from one user to another.",
@@ -162,7 +162,7 @@
         "required": ["senderId", "status", "createdAt"]
     },
     "Friend": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
+        "$schema": "http://json-schema.org/draft_07/schema#",
         "title": "Friend",
         "type": "object",
         "description": "Represents a friendship link between two users.",
