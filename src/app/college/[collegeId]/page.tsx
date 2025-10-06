@@ -47,8 +47,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Heart, Bookmark, Mail, Coins } from 'lucide-react';
+import { Plus, Heart, Bookmark, Mail, Coins, Filter } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -91,7 +90,7 @@ export default function CollegeConfessionsPage() {
   const [areCategoriesLoading, setAreCategoriesLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('all');
+  const [activeCategory, setActiveCategory] = useState('all');
   const [userBookmarks, setUserBookmarks] = useState<string[]>([]);
   const [userLikes, setUserLikes] = useState<string[]>([]);
   const [userData, setUserData] = useState<UserData | null>(null);
@@ -115,7 +114,7 @@ export default function CollegeConfessionsPage() {
   }, [categories]);
 
   useEffect(() => {
-    const themeClass = categoryThemes[activeTab];
+    const themeClass = categoryThemes[activeCategory];
     
     // Remove all possible theme classes first
     Object.values(categoryThemes).forEach(className => {
@@ -133,7 +132,7 @@ export default function CollegeConfessionsPage() {
         document.documentElement.classList.remove(themeClass);
       }
     }
-  }, [activeTab, categoryThemes]);
+  }, [activeCategory, categoryThemes]);
 
   useEffect(() => {
     if (isUserLoading || !firestore) return;
@@ -410,23 +409,45 @@ export default function CollegeConfessionsPage() {
   }
 
   const filteredConfessions = useMemo(() => {
-    if (activeTab === 'all') {
+    if (activeCategory === 'all') {
       return confessions;
     }
-    return confessions.filter(c => c.categoryId === activeTab);
-  }, [activeTab, confessions]);
+    return confessions.filter(c => c.categoryId === activeCategory);
+  }, [activeCategory, confessions]);
 
   const noCategoriesExist = !areCategoriesLoading && categories.length === 0;
 
   return (
     <div className="w-full px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-8 flex flex-col sm:flex-row justify-end items-center gap-4">
+      <div className="mb-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+        <div className='w-full sm:w-auto sm:max-w-xs'>
+            {areCategoriesLoading ? (
+                 <Skeleton className="h-10 w-full" />
+            ) : (
+                <Select value={activeCategory} onValueChange={setActiveCategory}>
+                    <SelectTrigger className="w-full">
+                         <div className="flex items-center gap-2">
+                            <Filter className="h-4 w-4 text-muted-foreground"/>
+                            <SelectValue placeholder="Filter by category" />
+                        </div>
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Categories</SelectItem>
+                        {categories.map((category) => (
+                          <SelectItem key={category.id} value={category.id}>
+                            {category.name === 'Relationship' ? 'Love birds' : category.name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            )}
+        </div>
         {isUserLoading ? (
-            <Skeleton className="h-10 w-40 rounded-lg" />
+            <Skeleton className="h-10 w-40 rounded-full" />
         ) : user ? (
           <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
             <DialogTrigger asChild>
-                <Button className="rounded-full">
+                <Button className="rounded-full w-full sm:w-auto">
                     <Plus className="mr-2 h-4 w-4" /> New Confession
                 </Button>
             </DialogTrigger>
@@ -492,7 +513,7 @@ export default function CollegeConfessionsPage() {
         )}
       </div>
 
-      {!user && (
+      {!user && !isUserLoading && (
          <Card className="mb-8 text-center">
             <CardHeader>
                 <CardTitle>Want to post a confession?</CardTitle>
@@ -506,74 +527,51 @@ export default function CollegeConfessionsPage() {
           </Card>
       )}
       
-      <div className="space-y-6">
-        {areCategoriesLoading ? (
-           <div className="flex gap-2">
-            <Skeleton className="h-10 w-24" />
-            <Skeleton className="h-10 w-24" />
-            <Skeleton className="h-10 w-24" />
-            <Skeleton className="h-10 w-24" />
-          </div>
-        ) : (
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="p-0 bg-transparent gap-2 flex flex-wrap h-auto justify-start">
-                <TabsTrigger value="all">All</TabsTrigger>
-                {categories.map((category) => (
-                  <TabsTrigger key={category.id} value={category.id}>
-                    {category.name === 'Relationship' ? 'Love birds' : category.name}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-
-             <TabsContent value={activeTab} className="mt-6 space-y-6">
-                 {isLoading ? (
-                    <div className="space-y-4">
-                      <Skeleton className="h-32 w-full rounded-lg" />
-                      <Skeleton className="h-32 w-full rounded-lg" />
-                      <Skeleton className="h-32 w-full rounded-lg" />
+      <div className="space-y-6 mt-6">
+         {isLoading ? (
+            <div className="space-y-4">
+              <Skeleton className="h-32 w-full rounded-lg" />
+              <Skeleton className="h-32 w-full rounded-lg" />
+              <Skeleton className="h-32 w-full rounded-lg" />
+            </div>
+          ) : filteredConfessions.length > 0 ? (
+            filteredConfessions.map((confession) => (
+              <Card key={confession.id} className="break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl">
+                <CardContent className="p-6">
+                  <p className="text-card-foreground/90 whitespace-pre-wrap">
+                    {confession.text}
+                  </p>
+                  <div className="flex justify-between items-center mt-4">
+                    <p className="text-xs text-muted-foreground">
+                      {confession.createdAt
+                        ? formatDistanceToNow(confession.createdAt.toDate(), { addSuffix: true })
+                        : 'just now'}
+                    </p>
+                    <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
+                  </div>
+                    <div className="border-t mt-4 pt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-muted-foreground">
+                        <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleLike(confession.id)}>
+                            <Heart className={`w-4 h-4 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
+                            <span>{confession.likeCount || 0}</span>
+                        </Button>
+                        <div className="flex-grow"></div>
+                        <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleBookmark(confession)}>
+                            <Bookmark className={`w-4 h-4 ${userBookmarks.includes(confession.id) ? 'fill-current text-primary' : ''}`} />
+                        </Button>
                     </div>
-                  ) : filteredConfessions.length > 0 ? (
-                    filteredConfessions.map((confession) => (
-                      <Card key={confession.id} className="break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl">
-                        <CardContent className="p-6">
-                          <p className="text-card-foreground/90 whitespace-pre-wrap">
-                            {confession.text}
-                          </p>
-                          <div className="flex justify-between items-center mt-4">
-                            <p className="text-xs text-muted-foreground">
-                              {confession.createdAt
-                                ? formatDistanceToNow(confession.createdAt.toDate(), { addSuffix: true })
-                                : 'just now'}
-                            </p>
-                            <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
-                          </div>
-                            <div className="border-t mt-4 pt-4 flex items-center flex-wrap gap-x-6 gap-y-2 text-muted-foreground">
-                                <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleLike(confession.id)}>
-                                    <Heart className={`w-4 h-4 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
-                                    <span>{confession.likeCount || 0}</span>
-                                </Button>
-                                <div className="flex-grow"></div>
-                                <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleBookmark(confession)}>
-                                    <Bookmark className={`w-4 h-4 ${userBookmarks.includes(confession.id) ? 'fill-current text-primary' : ''}`} />
-                                </Button>
-                            </div>
-                        </CardContent>
-                      </Card>
-                    ))
-                  ) : (
-                    <div className="text-center py-10">
-                      <p className="text-muted-foreground">
-                        No confessions in this category yet.
-                      </p>
-                    </div>
-                  )}
-             </TabsContent>
-          </Tabs>
-        )}
+                </CardContent>
+              </Card>
+            ))
+          ) : (
+            <div className="text-center py-16 border-2 border-dashed rounded-lg">
+              <h2 className="mt-4 text-xl font-semibold">No Confessions Yet</h2>
+              <p className="mt-2 text-muted-foreground">
+                Be the first to share a secret in this category!
+              </p>
+            </div>
+          )}
       </div>
 
     </div>
   );
 }
-
-    
