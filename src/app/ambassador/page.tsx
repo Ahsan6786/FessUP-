@@ -1,14 +1,14 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Copy, Check, Users, BarChart, Trash2 } from 'lucide-react';
+import { Copy, Check, Users, BarChart, Trash2, LineChart, UsersRound, Wallet } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { User as AppUser } from '@/lib/types';
@@ -25,12 +25,21 @@ import {
   } from "@/components/ui/alert-dialog"
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
+import { Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart as RechartsLineChart } from 'recharts';
+import { startOfWeek, startOfMonth, format, subDays, subMonths, eachDayOfInterval, eachMonthOfInterval } from 'date-fns';
 
 interface AmbassadorData {
     referralCode: string;
     referredUsersCount: number;
     totalTokensEarned: number;
+}
+
+interface ChartData {
+    name: string;
+    users: number;
+    tokens: number;
 }
 
 export default function AmbassadorPage() {
@@ -42,17 +51,21 @@ export default function AmbassadorPage() {
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
     const [ambassadorData, setAmbassadorData] = useState<AmbassadorData | null>(null);
     const [isCopied, setIsCopied] = useState(false);
-    const [referredThisMonth, setReferredThisMonth] = useState(0);
+    const [referredUsers, setReferredUsers] = useState<AppUser[]>([]);
+    const [weeklyChartData, setWeeklyChartData] = useState<ChartData[]>([]);
+    const [monthlyChartData, setMonthlyChartData] = useState<ChartData[]>([]);
 
     const usersQuery = useMemoFirebase(() => {
         if (!firestore || !isAuthorized) return null;
+        // This query fetches ALL users, which is needed for the user overview table.
+        // For analytics, we'll use a separate, more specific query.
         return query(collection(firestore, 'users'), where('role', '==', 'user'));
     }, [firestore, isAuthorized]);
 
-    const { data: users, isLoading: areUsersLoading } = useCollection<AppUser>(usersQuery);
+    const { data: allUsers, isLoading: areUsersLoading } = useCollection<AppUser>(usersQuery);
 
     useEffect(() => {
-        const checkAmbassador = async () => {
+        const checkAmbassadorAndFetchData = async () => {
             if (isUserLoading || !firestore) return;
             if (!user) {
                 router.push('/login?type=ambassador');
@@ -72,37 +85,17 @@ export default function AmbassadorPage() {
                         totalTokensEarned: userData.totalTokensEarned || 0,
                     });
 
-                    // Calculate referrals this month
+                    // Fetch users referred by this ambassador
                     const referredUsersQuery = query(collection(firestore, 'users'), where('referredBy', '==', user.uid));
                     const referredUsersSnapshot = await getDocs(referredUsersQuery);
-                    const now = new Date();
-                    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-                    
-                    let count = 0;
-                    referredUsersSnapshot.forEach(doc => {
-                        const referredUser = doc.data();
-                        // Assuming new users don't have a specific signup date field,
-                        // we can't reliably filter by date. For now, we show total.
-                        // To implement monthly, a `createdAt` field on the user is needed.
-                    });
-                     // For now, we'll just set it to 0 as we can't calculate it yet.
-                    setReferredThisMonth(0);
-
+                    const fetchedReferredUsers = referredUsersSnapshot.docs.map(d => ({id: d.id, ...d.data()} as AppUser));
+                    setReferredUsers(fetchedReferredUsers);
 
                 } else if (userData.role !== 'ambassador') {
-                    toast({
-                        title: 'Access Denied',
-                        description: 'You are not registered as an ambassador.',
-                        variant: 'destructive'
-                    });
+                    toast({ title: 'Access Denied', description: 'You are not registered as an ambassador.', variant: 'destructive'});
                     router.push('/');
-                }
-                 else {
-                    toast({
-                        title: 'Application Not Approved',
-                        description: `Your ambassador account status is ${userData.status}.`,
-                        variant: 'destructive'
-                    });
+                } else {
+                    toast({ title: `Application ${userData.status}`, description: `Your ambassador account status is ${userData.status}.`, variant: 'destructive'});
                     router.push('/');
                 }
             } else {
@@ -110,8 +103,40 @@ export default function AmbassadorPage() {
             }
             setIsCheckingAuth(false);
         };
-        checkAmbassador();
+        checkAmbassadorAndFetchData();
     }, [user, isUserLoading, firestore, router, toast]);
+
+    useEffect(() => {
+        if (referredUsers.length === 0) return;
+
+        // Process Weekly Data
+        const today = new Date();
+        const last7Days = eachDayOfInterval({ start: subDays(today, 6), end: today });
+        const weeklyData = last7Days.map(day => {
+            const dayStr = format(day, 'MMM d');
+            const usersOnDay = referredUsers.filter(u => u.createdAt && format(u.createdAt.toDate(), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd'));
+            return {
+                name: dayStr,
+                users: usersOnDay.length,
+                tokens: usersOnDay.length * 30, // 30 tokens per referral
+            };
+        });
+        setWeeklyChartData(weeklyData);
+
+        // Process Monthly Data
+        const last6Months = eachMonthOfInterval({ start: subMonths(today, 5), end: today });
+         const monthlyData = last6Months.map(month => {
+            const monthStr = format(month, 'MMM');
+            const usersInMonth = referredUsers.filter(u => u.createdAt && format(u.createdAt.toDate(), 'yyyy-MM') === format(month, 'yyyy-MM'));
+            return {
+                name: monthStr,
+                users: usersInMonth.length,
+                tokens: usersInMonth.length * 30,
+            };
+        });
+        setMonthlyChartData(monthlyData);
+
+    }, [referredUsers]);
 
     const handleCopyReferralCode = () => {
         if (!ambassadorData?.referralCode) return;
@@ -131,7 +156,6 @@ export default function AmbassadorPage() {
                 title: 'User Deleted',
                 description: 'The user has been successfully deleted.',
             });
-            // The useCollection hook will automatically update the UI
         } catch (error) {
             const permissionError = new FirestorePermissionError({
                 path: userDocRef.path,
@@ -144,7 +168,7 @@ export default function AmbassadorPage() {
 
     if (isCheckingAuth) {
         return (
-            <div className="flex items-center justify-center min-h-[calc(100vh-80px)]">
+            <div className="w-full min-h-[calc(100vh-80px)] flex items-center justify-center">
                 <Skeleton className="h-[500px] w-full max-w-7xl" />
             </div>
         )
@@ -154,20 +178,34 @@ export default function AmbassadorPage() {
         return null;
     }
 
+    const chartConfig = {
+      users: {
+        label: "Users",
+        color: "hsl(var(--primary))",
+      },
+      tokens: {
+        label: "Tokens",
+        color: "hsl(var(--secondary))",
+      },
+    } satisfies import('recharts').LegendPayload[];
+
+
     return (
         <div className="w-full px-4 sm:px-6 lg:px-8 py-12">
-             <CardHeader className="text-center mb-8 px-0">
-                <CardTitle className="text-3xl font-bold">Ambassador Dashboard</CardTitle>
-                <CardDescription>Welcome! Here are your tools to spread the word.</CardDescription>
-            </CardHeader>
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full">
-                <div className="lg:col-span-1 space-y-6">
+             <header className="text-center mb-10">
+                <h1 className="text-4xl font-extrabold tracking-tighter">Ambassador Dashboard</h1>
+                <p className="text-muted-foreground mt-2">Your hub for growth and earnings.</p>
+            </header>
+            
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full mb-6">
+                {/* Left Column */}
+                <div className="lg:col-span-1 flex flex-col gap-6">
                     <Card className="bg-muted/50">
                         <CardHeader>
                             <CardTitle className="text-xl">Your Referral Code</CardTitle>
                         </CardHeader>
                         <CardContent>
-                             <div className="flex items-center gap-4 mt-2 p-3 rounded-lg bg-background border">
+                             <div className="flex items-center gap-2 mt-2 p-3 rounded-lg bg-background border">
                                 <p className="text-2xl font-mono tracking-widest flex-1 break-all">{ambassadorData.referralCode}</p>
                                 <Button size="icon" variant="ghost" onClick={handleCopyReferralCode}>
                                     {isCopied ? <Check className="text-green-500" /> : <Copy />}
@@ -175,92 +213,132 @@ export default function AmbassadorPage() {
                             </div>
                         </CardContent>
                     </Card>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-6">
-                        <Card>
-                             <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                <CardTitle className="text-sm font-medium">Referred Users</CardTitle>
-                                <Users className="h-4 w-4 text-muted-foreground" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-bold">{ambassadorData.referredUsersCount}</div>
-                                <p className="text-xs text-muted-foreground">
-                                    +{referredThisMonth} this month
-                                </p>
-                            </CardContent>
-                        </Card>
-                         <Card>
-                             <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                <CardTitle className="text-sm font-medium">Total Earnings</CardTitle>
-                                <BarChart className="h-4 w-4 text-muted-foreground" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-bold">{ambassadorData.totalTokensEarned} Tokens</div>
-                                 <p className="text-xs text-muted-foreground">
-                                    Includes signup bonus and referral rewards.
-                                </p>
-                            </CardContent>
-                        </Card>
-                    </div>
-                </div>
-                 <div className="lg:col-span-2">
+
                     <Card>
-                        <CardHeader>
-                            <CardTitle>User Overview</CardTitle>
-                            <CardDescription>List of all registered users in the app.</CardDescription>
+                         <CardHeader className="flex flex-row items-center justify-between pb-2">
+                            <CardTitle className="text-sm font-medium">Total Referred Users</CardTitle>
+                            <UsersRound className="h-4 w-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
-                             {areUsersLoading ? (
-                                <div className="space-y-2 mt-4">
-                                    <Skeleton className="h-10 w-full" />
-                                    <Skeleton className="h-10 w-full" />
-                                    <Skeleton className="h-10 w-full" />
-                                </div>
-                            ) : (
-                                <div className="w-full overflow-x-auto">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Email</TableHead>
-                                            <TableHead className="text-center">Tokens</TableHead>
-                                            <TableHead className="text-right">Actions</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {users?.map((appUser) => (
-                                            <TableRow key={appUser.id}>
-                                                <TableCell className="font-medium truncate max-w-xs">{appUser.email}</TableCell>
-                                                <TableCell className="text-center">{appUser.tokens}</TableCell>
-                                                <TableCell className="text-right">
-                                                    <AlertDialog>
-                                                        <AlertDialogTrigger asChild>
-                                                             <Button variant="destructive" size="icon" className="h-8 w-8">
-                                                                <Trash2 className="h-4 w-4" />
-                                                            </Button>
-                                                        </AlertDialogTrigger>
-                                                        <AlertDialogContent>
-                                                            <AlertDialogHeader>
-                                                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                                            <AlertDialogDescription>
-                                                                This action will permanently delete the user and all their data. This cannot be undone.
-                                                            </AlertDialogDescription>
-                                                            </AlertDialogHeader>
-                                                            <AlertDialogFooter>
-                                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                            <AlertDialogAction onClick={() => handleDeleteUser(appUser.id)}>Delete User</AlertDialogAction>
-                                                            </AlertDialogFooter>
-                                                        </AlertDialogContent>
-                                                    </AlertDialog>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                                </div>
-                            )}
+                            <div className="text-3xl font-bold">{ambassadorData.referredUsersCount}</div>
+                        </CardContent>
+                    </Card>
+
+                     <Card>
+                         <CardHeader className="flex flex-row items-center justify-between pb-2">
+                            <CardTitle className="text-sm font-medium">Total Tokens Earned</CardTitle>
+                            <Wallet className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-3xl font-bold">{ambassadorData.totalTokensEarned}</div>
+                        </CardContent>
+                    </Card>
+                </div>
+                
+                {/* Right Column */}
+                <div className="lg:col-span-2">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Growth & Earnings</CardTitle>
+                            <CardDescription>Track your referral performance over time.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <Tabs defaultValue="weekly">
+                                <TabsList>
+                                    <TabsTrigger value="weekly">Weekly</TabsTrigger>
+                                    <TabsTrigger value="monthly">Monthly</TabsTrigger>
+                                </TabsList>
+                                <TabsContent value="weekly" className="pt-4">
+                                     <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
+                                        <RechartsLineChart data={weeklyChartData} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+                                            <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                            <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
+                                            <YAxis yAxisId="left" orientation="left" stroke="hsl(var(--primary))" />
+                                            <YAxis yAxisId="right" orientation="right" stroke="hsl(var(--secondary))" />
+                                            <Tooltip content={<ChartTooltipContent />} />
+                                            <Legend content={<ChartLegendContent />} />
+                                            <Line yAxisId="left" type="monotone" dataKey="users" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
+                                            <Line yAxisId="right" type="monotone" dataKey="tokens" stroke="hsl(var(--secondary))" strokeWidth={2} dot={false} />
+                                        </RechartsLineChart>
+                                    </ChartContainer>
+                                </TabsContent>
+                                <TabsContent value="monthly" className="pt-4">
+                                     <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
+                                        <RechartsLineChart data={monthlyChartData} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+                                            <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                            <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
+                                            <YAxis yAxisId="left" orientation="left" stroke="hsl(var(--primary))" />
+                                            <YAxis yAxisId="right" orientation="right" stroke="hsl(var(--secondary))" />
+                                            <Tooltip content={<ChartTooltipContent />} />
+                                            <Legend content={<ChartLegendContent />} />
+                                            <Line yAxisId="left" type="monotone" dataKey="users" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
+                                            <Line yAxisId="right" type="monotone" dataKey="tokens" stroke="hsl(var(--secondary))" strokeWidth={2} dot={false} />
+                                        </RechartsLineChart>
+                                    </ChartContainer>
+                                </TabsContent>
+                            </Tabs>
                         </CardContent>
                     </Card>
                 </div>
             </div>
+
+             <Card>
+                <CardHeader>
+                    <CardTitle>User Overview</CardTitle>
+                    <CardDescription>List of all registered users in the app.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                     {areUsersLoading ? (
+                        <div className="space-y-2 mt-4">
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                    ) : (
+                        <div className="w-full overflow-x-auto">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Email</TableHead>
+                                    <TableHead className="text-center">Tokens</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {allUsers?.map((appUser) => (
+                                    <TableRow key={appUser.id}>
+                                        <TableCell className="font-medium truncate max-w-xs">{appUser.email}</TableCell>
+                                        <TableCell className="text-center">{appUser.tokens}</TableCell>
+                                        <TableCell className="text-right">
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                     <Button variant="destructive" size="icon" className="h-8 w-8">
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        This action will permanently delete the user and all their data. This cannot be undone.
+                                                    </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => handleDeleteUser(appUser.id)}>Delete User</AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+
         </div>
     );
 }

@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { useAuth, useFirestore } from '@/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -22,8 +22,6 @@ import Link from 'next/link';
 import { useCollegeSelection } from '@/app/layout';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-
-const ADMIN_EMAIL = "ahsan.khan@mitwpu.edu.in";
 
 // Helper to generate a random referral code
 const generateReferralCode = () => {
@@ -44,6 +42,7 @@ interface UserData {
     role: 'user' | 'admin' | 'ambassador';
     collegeId: string | null;
     status?: 'pending' | 'approved' | 'rejected';
+    createdAt: any;
 }
 
 
@@ -97,10 +96,10 @@ export default function SignupPage() {
         return;
     }
     
-    if(activeTab === 'admin' && email !== ADMIN_EMAIL) {
+    if(activeTab === 'admin' && email !== 'ahsan.khan@mitwpu.edu.in') {
         toast({
             title: 'Admin Signup Failed',
-            description: `Only ${ADMIN_EMAIL} can sign up as an admin.`,
+            description: `This email is not authorized for admin signup.`,
             variant: 'destructive',
         });
         return;
@@ -127,6 +126,7 @@ export default function SignupPage() {
           photoURL: photoURL,
           role: activeTab as 'user' | 'admin' | 'ambassador',
           collegeId: activeTab === 'admin' ? null : collegeId,
+          createdAt: serverTimestamp(),
           ...(activeTab === 'ambassador' && { status: 'pending' }),
       };
 

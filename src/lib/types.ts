@@ -17,4 +17,5 @@ export interface User {
     status?: 'pending' | 'approved' | 'rejected';
     collegeId?: string;
     referredUsersCount?: number;
+    createdAt?: Timestamp;
 }

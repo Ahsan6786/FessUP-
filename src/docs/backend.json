@@ -20,9 +20,10 @@
         "photoURL": { "type": "string", "format": "uri" },
         "role": { "type": "string", "enum": ["user", "admin", "ambassador"] },
         "status": { "type": "string", "enum": ["pending", "approved", "rejected"]},
-        "referredUsersCount": { "type": "number" }
+        "referredUsersCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["uid", "email", "tokens", "referralCode", "role"]
+      "required": ["uid", "email", "tokens", "referralCode", "role", "createdAt"]
     },
     "College": {
       "$schema": "http://json-schema.org/draft-07/schema#",
