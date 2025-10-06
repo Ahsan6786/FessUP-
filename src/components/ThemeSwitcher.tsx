@@ -13,12 +13,13 @@ import { Paintbrush, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const themes = [
-  { name: 'Default', theme: 'dark' },
-  { name: 'Blue', theme: 'theme-blue-black' },
-  { name: 'Gold', theme: 'theme-gold-black' },
-  { name: 'Pink', theme: 'theme-pink-black' },
-  { name: 'Green', theme: 'theme-green-black' },
-  { name: 'Red', theme: 'theme-red-black' },
+  { name: 'Default (Dark)', theme: 'dark' },
+  { name: 'Default (Light)', theme: 'light' },
+  { name: 'Blue', theme: 'theme-blue' },
+  { name: 'Gold', theme: 'theme-gold' },
+  { name: 'Pink', theme: 'theme-pink' },
+  { name: 'Green', theme: 'theme-green' },
+  { name: 'Red', theme: 'theme-red' },
 ];
 
 export function ThemeSwitcher() {

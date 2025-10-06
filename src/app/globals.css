@@ -95,35 +95,13 @@
     --input: 140 20% 20%;
   }
 
-  /* Light Themes */
-  .theme-blue-black {
+  /* Premium Themes */
+  .theme-blue {
     --primary: 217 91% 60%;
     --primary-foreground: 224 71% 4%;
     --ring: 217 91% 60%;
   }
-  .theme-gold-black {
-    --primary: 45 93% 47%;
-    --primary-foreground: 0 0% 98%;
-    --ring: 45 93% 47%;
-  }
-  .theme-pink-black {
-    --primary: 340 92% 70%;
-    --primary-foreground: 240 10% 3.9%;
-    --ring: 340 92% 70%;
-  }
-  .theme-green-black {
-    --primary: 142.1 70.2% 45.3%;
-    --primary-foreground: 0 0% 98%;
-    --ring: 142.1 70.2% 45.3%;
-  }
-  .theme-red-black {
-    --primary: 0 84.2% 60.2%;
-    --primary-foreground: 0 0% 98%;
-    --ring: 0 84.2% 60.2%;
-  }
-
-  /* Dark Themes */
-  .dark.theme-blue-black {
+  .dark.theme-blue {
     --background: 224 71% 4%;
     --foreground: 210 40% 98%;
     --primary: 217 91% 60%;
@@ -134,8 +112,13 @@
     --input: 215 28% 12%;
     --ring: 217 91% 60%;
   }
-
-  .dark.theme-gold-black {
+  
+  .theme-gold {
+    --primary: 45 93% 47%;
+    --primary-foreground: 0 0% 98%;
+    --ring: 45 93% 47%;
+  }
+  .dark.theme-gold {
     --background: 39 100% 4%;
     --foreground: 39 20% 90%;
     --primary: 45 93% 47%;
@@ -147,7 +130,12 @@
     --ring: 45 93% 47%;
   }
 
-  .dark.theme-pink-black {
+  .theme-pink {
+    --primary: 340 92% 70%;
+    --primary-foreground: 240 10% 3.9%;
+    --ring: 340 92% 70%;
+  }
+  .dark.theme-pink {
     --background: 340 20% 4%;
     --foreground: 340 10% 90%;
     --primary: 340 92% 70%;
@@ -159,7 +147,12 @@
     --ring: 340 92% 70%;
   }
 
-  .dark.theme-green-black {
+  .theme-green {
+    --primary: 142.1 70.2% 45.3%;
+    --primary-foreground: 0 0% 98%;
+    --ring: 142.1 70.2% 45.3%;
+  }
+  .dark.theme-green {
     --background: 142 100% 4%;
     --foreground: 142 20% 90%;
     --primary: 142.1 70.2% 45.3%;
@@ -171,7 +164,12 @@
     --ring: 142.1 70.2% 45.3%;
   }
   
-  .dark.theme-red-black {
+  .theme-red {
+    --primary: 0 84.2% 60.2%;
+    --primary-foreground: 0 0% 98%;
+    --ring: 0 84.2% 60.2%;
+  }
+  .dark.theme-red {
     --background: 0 100% 4%;
     --foreground: 0 20% 90%;
     --primary: 0 84.2% 60.2%;
