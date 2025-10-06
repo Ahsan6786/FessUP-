@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -35,10 +35,15 @@ const getRankColor = (rank: number) => {
 
 export default function LeaderboardPage() {
     const firestore = useFirestore();
-    const leaderboardQuery = query(
-        collection(firestore, 'leaderboard'),
-        orderBy('leaderboardScore', 'desc')
-    );
+    
+    const leaderboardQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(
+            collection(firestore, 'leaderboard'),
+            orderBy('leaderboardScore', 'desc')
+        );
+    }, [firestore]);
+
     const { data: leaderboardData, isLoading } = useCollection<CollegeLeaderboard>(leaderboardQuery);
 
     const topFiveColleges = leaderboardData?.slice(0, 5) ?? [];
@@ -105,5 +110,3 @@ export default function LeaderboardPage() {
         </div>
     );
 }
-
-  
