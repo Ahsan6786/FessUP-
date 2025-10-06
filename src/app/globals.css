@@ -24,6 +24,7 @@
     --border: 240 6% 90%;
     --input: 240 6% 90%;
     --ring: 326 100% 65%;
+    --radius: 1rem;
   }
  
   .dark {
@@ -46,6 +47,7 @@
     --border: 240 4% 15.9%;
     --input: 240 4% 15.9%;
     --ring: 326 100% 65%;
+    --radius: 1rem;
   }
 
   .love-birds-theme {
