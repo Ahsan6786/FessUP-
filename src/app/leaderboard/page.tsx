@@ -101,8 +101,8 @@ export default function LeaderboardPage() {
                                                 height={40}
                                                 className="rounded-md"
                                             />
-                                            <div className="flex-1">
-                                                <p className="font-bold text-lg text-card-foreground">{college.collegeName}</p>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="font-bold text-lg text-card-foreground truncate">{college.collegeName}</p>
                                             </div>
                                             <div className="text-right">
                                                 <p className="text-xl font-bold text-primary">{college.totalPosts}</p>
@@ -123,3 +123,4 @@ export default function LeaderboardPage() {
         </div>
     );
 }
+
