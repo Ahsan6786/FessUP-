@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -256,9 +255,9 @@ export default function LandingPage() {
             <div className="container mx-auto px-4 text-center text-foreground/60">
                 <p>Made with 🔥 by college kids who had too many secrets.</p>
                 <div className="flex justify-center gap-4 mt-4">
-                    <Link href="/" className="hover:text-primary">About</Link>
                     <Link href="/privacy" className="hover:text-primary">Privacy</Link>
                     <Link href="/terms" className="hover:text-primary">Terms</Link>
+                    <Link href="/become-ambassador" className="hover:text-primary">Become an Ambassador</Link>
                 </div>
             </div>
         </footer>
@@ -276,4 +275,3 @@ export default function LandingPage() {
     </div>
   );
 }
-

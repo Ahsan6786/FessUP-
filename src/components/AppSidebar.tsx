@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -17,7 +16,7 @@ import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Bookmark, LogOut, Building2, User as UserIcon, Coins, Home, Sparkles, Trophy, Users, MessageCircle, Gem } from 'lucide-react';
+import { Bookmark, LogOut, Building2, User as UserIcon, Coins, Home, Sparkles, Trophy, Users, MessageCircle, Gem, Shield } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from './ui/button';
 import Image from 'next/image';
@@ -87,13 +86,8 @@ export default function AppSidebar() {
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-2">
                 <span className="font-semibold text-lg truncate">{userData?.email || 'User'}</span>
+                {userData?.isPremium && <PremiumBadge badge={userData.premiumBadge} />}
             </div>
-            {userData?.isPremium && (
-                 <div className="flex items-center gap-1.5 text-sm font-medium text-yellow-400">
-                    <PremiumBadge badge={userData.premiumBadge} />
-                    <span>Premium Member</span>
-                </div>
-            )}
             {userData?.collegeName && (
                 <div className="text-sm text-muted-foreground flex items-center gap-2 truncate">
                     {userData.collegeLogo && <Image src={userData.collegeLogo} alt={`${userData.collegeName} logo`} width={16} height={16} className="rounded-sm" />}
@@ -112,14 +106,6 @@ export default function AppSidebar() {
 
       <SidebarContent className="p-4">
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
-              <Link href="/">
-                <Sparkles />
-                <span>Welcome Page</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
               <Link href={userData?.collegeId ? `/college/${userData.collegeId}` : '/'}>
@@ -181,6 +167,14 @@ export default function AppSidebar() {
               <Link href="/premium">
                 <Gem className="text-yellow-400" />
                 <span>Premium</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+           <SidebarMenuItem>
+            <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
+              <Link href="/become-ambassador">
+                <Shield className="text-blue-400" />
+                <span>Become an Ambassador</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
