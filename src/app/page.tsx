@@ -175,7 +175,7 @@ export default function LandingPage() {
         </section>
 
         {/* How It Works Section */}
-        <section id="how_it_works" className="py-16 sm:py-20 bg-muted/50 dark:bg-white/10">
+        <section id="how_it_works" className="py-16 sm:py-20">
             <div className="container mx-auto px-4 text-center">
                 <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">How to FessUp 💬</h2>
                 <div className="relative flex flex-col md:flex-row justify-center items-center gap-8 md:gap-16">
