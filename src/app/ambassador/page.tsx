@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -29,6 +30,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLe
 import { Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, AreaChart } from 'recharts';
 import { startOfWeek, startOfMonth, format, subDays, subMonths, eachDayOfInterval, eachMonthOfInterval } from 'date-fns';
 import { Input } from '@/components/ui/input';
+import { AmbassadorWelcomeScreen } from '@/components/AmbassadorWelcomeScreen';
 
 
 interface AmbassadorData {
@@ -56,6 +58,8 @@ export default function AmbassadorPage() {
     const [referredUsers, setReferredUsers] = useState<AppUser[]>([]);
     const [weeklyChartData, setWeeklyChartData] = useState<ChartData[]>([]);
     const [monthlyChartData, setMonthlyChartData] = useState<ChartData[]>([]);
+    const [showWelcome, setShowWelcome] = useState(false);
+    const [ambassadorName, setAmbassadorName] = useState('');
 
     const usersQuery = useMemoFirebase(() => {
         if (!firestore || !ambassadorData?.collegeId) return null;
@@ -68,6 +72,17 @@ export default function AmbassadorPage() {
     }, [firestore, ambassadorData?.collegeId]);
 
     const { data: allUsers, isLoading: areUsersLoading } = useCollection<AppUser>(usersQuery);
+
+    useEffect(() => {
+        const showWelcomeFlag = sessionStorage.getItem('showAmbassadorWelcome');
+        if (showWelcomeFlag === 'true') {
+            const name = sessionStorage.getItem('ambassadorName');
+            setAmbassadorName(name || '');
+            setShowWelcome(true);
+            sessionStorage.removeItem('showAmbassadorWelcome');
+            sessionStorage.removeItem('ambassadorName');
+        }
+    }, []);
 
     useEffect(() => {
         const checkAmbassadorAndFetchData = async () => {
@@ -221,6 +236,7 @@ export default function AmbassadorPage() {
 
     return (
         <div className="w-full px-4 sm:px-6 lg:px-8 py-12">
+            <AmbassadorWelcomeScreen show={showWelcome} name={ambassadorName} onFinished={() => setShowWelcome(false)} />
              <header className="text-center mb-10">
                 <h1 className="text-4xl font-extrabold tracking-tighter text-pink-500">Ambassador Dashboard</h1>
                 <p className="text-blue-400 mt-2">Your hub for growth and earnings.</p>
