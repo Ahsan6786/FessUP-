@@ -122,7 +122,7 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
             senderId: user.uid,
             senderPhotoURL: userData.photoURL || `https://avatar.vercel.sh/${user.uid}.png`,
             senderEmail: userData.email,
-            senderName: userData.name,
+            senderName: userData.name || null,
             senderCollegeId: userData.collegeId,
             createdAt: serverTimestamp(),
         };
@@ -267,3 +267,5 @@ export default function CommunityPage() {
         </div>
     );
 }
+
+    

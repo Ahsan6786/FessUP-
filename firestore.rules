@@ -68,8 +68,8 @@ service cloud.firestore {
       match /friendRequests/{requestId} {
         allow get, list: if isOwner(userId) || isRecipient(userId, requestId);
         allow create: if isSignedIn() && request.resource.data.from == request.auth.uid;
-        allow update: if isSignedIn() && isRecipient(userId, requestId)
-          && request.resource.data.status in ["accepted", "rejected"];
+        allow update: if isSignedIn() && isRecipient(userId, requestId) &&
+                       request.resource.data.status in ["accepted", "rejected"];
         allow delete: if isSignedIn() && isOwner(userId);
       }
     }
@@ -132,8 +132,8 @@ service cloud.firestore {
 
     function isLikingOrUnliking(userId, confessionId, requestData, resourceData, collegeId) {
       let isLiking = existsAfter(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId));
-      let isUnliking = !existsAfter(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId))
-        && exists(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId));
+      let isUnliking = !existsAfter(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId)) &&
+                       exists(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId));
       let likeCountDiff = requestData.likeCount - resourceData.likeCount;
       return (isLiking && likeCountDiff == 1) || (isUnliking && likeCountDiff == -1);
     }
