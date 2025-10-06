@@ -63,7 +63,7 @@ export default function AmbassadorHeader() {
       <div className="container mx-auto flex justify-between items-center p-4">
         <div className="flex items-center gap-2">
           <Link href="/ambassador" className="flex items-center gap-2 text-lg sm:text-xl font-bold text-foreground">
-              <Image src="/ambassador_logo.png" alt="Ambassador Logo" width={28} height={28} />
+              <Shield className="h-7 w-7 text-primary" />
               <span className="hidden sm:inline">Ambassador Hub</span>
               <span className="sm:hidden">Ambassador</span>
           </Link>

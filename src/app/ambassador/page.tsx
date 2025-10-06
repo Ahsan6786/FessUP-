@@ -227,7 +227,7 @@ export default function AmbassadorPage() {
             </header>
             
             <Tabs defaultValue="dashboard" className="w-full">
-                <TabsList className="grid w-full grid-cols-3 max-w-2xl mx-auto">
+                <TabsList className="grid w-full grid-cols-3 max-w-2xl mx-auto rounded-xl">
                     <TabsTrigger value="dashboard" className="data-[state=active]:text-pink-500 font-semibold">Dashboard</TabsTrigger>
                     <TabsTrigger value="analytics" className="data-[state=active]:text-blue-500 font-semibold">Analytics</TabsTrigger>
                     <TabsTrigger value="users" className="data-[state=active]:text-pink-500 font-semibold">User Management</TabsTrigger>
