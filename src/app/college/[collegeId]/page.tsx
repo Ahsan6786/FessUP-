@@ -48,7 +48,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Heart, Bookmark, UserPlus, Coins, Filter } from 'lucide-react';
+import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -80,6 +80,10 @@ interface UserData {
     collegeId: string;
 }
 
+interface Friend {
+  id: string;
+}
+
 export default function CollegeConfessionsPage() {
   const params = useParams();
   const collegeId = params.collegeId as string;
@@ -95,6 +99,8 @@ export default function CollegeConfessionsPage() {
   const [userBookmarks, setUserBookmarks] = useState<string[]>([]);
   const [userLikes, setUserLikes] = useState<string[]>([]);
   const [userData, setUserData] = useState<UserData | null>(null);
+  const [friends, setFriends] = useState<Friend[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<string[]>([]);
 
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -211,6 +217,7 @@ export default function CollegeConfessionsPage() {
 
     let unsubscribeBookmarks: () => void = () => {};
     let unsubscribeLikes: () => void = () => {};
+    let unsubscribeFriends: () => void = () => {};
 
     if (user) {
         const bookmarksQuery = collection(firestore, 'users', user.uid, 'bookmarks');
@@ -232,6 +239,14 @@ export default function CollegeConfessionsPage() {
             const contextualError = new FirestorePermissionError({ operation: 'list', path: `users/${user.uid}/likes` });
             errorEmitter.emit('permission-error', contextualError);
         });
+        
+        const friendsQuery = collection(firestore, 'users', user.uid, 'friends');
+        unsubscribeFriends = onSnapshot(friendsQuery, (snapshot) => {
+            const friendsData = snapshot.docs.map(doc => ({ id: doc.id }));
+            setFriends(friendsData);
+        }, (error) => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'list', path: `users/${user.uid}/friends`}));
+        });
     }
 
 
@@ -240,6 +255,7 @@ export default function CollegeConfessionsPage() {
       unsubscribeConfessions();
       unsubscribeBookmarks();
       unsubscribeLikes();
+      unsubscribeFriends();
     };
   }, [firestore, collegeId, user, selectedCategory]);
 
@@ -248,27 +264,13 @@ export default function CollegeConfessionsPage() {
       toast({ title: 'Please log in', description: 'You need to be logged in to add friends.', variant: 'destructive' });
       return;
     }
-    if (user.uid === receiverId) {
-      toast({ title: 'Cannot add yourself', variant: 'destructive' });
-      return;
-    }
     
+    // Optimistic UI update
+    setPendingRequests(prev => [...prev, receiverId]);
+
     const requestRef = doc(firestore, 'users', receiverId, 'friendRequests', user.uid);
-    const friendRef = doc(firestore, 'users', user.uid, 'friends', receiverId);
     
     try {
-        const [requestSnap, friendSnap] = await Promise.all([getDoc(requestRef), getDoc(friendRef)]);
-
-        if (friendSnap.exists()) {
-            toast({ title: 'Already Friends', description: 'You are already friends with this user.' });
-            return;
-        }
-
-        if (requestSnap.exists()) {
-            toast({ title: 'Request Already Sent', description: 'You have already sent a friend request to this user.' });
-            return;
-        }
-
         const requestData = {
             senderId: user.uid,
             status: 'pending',
@@ -278,9 +280,38 @@ export default function CollegeConfessionsPage() {
         await setDoc(requestRef, requestData);
         toast({ title: 'Friend Request Sent!', description: 'Your request has been sent to the user.' });
     } catch(e) {
-         errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'create', path: `users/${receiverId}/friendRequests/${user.uid}`, requestResourceData: { status: 'pending' } }));
+        // Revert optimistic update on error
+        setPendingRequests(prev => prev.filter(id => id !== receiverId));
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'create', path: `users/${receiverId}/friendRequests/${user.uid}`, requestResourceData: { status: 'pending' } }));
     }
   };
+
+  const handleStartChat = async (friendId: string) => {
+    if (!user || !firestore) return;
+    const chatQuery = query(
+      collection(firestore, 'chats'),
+      where('participantIds', 'in', [[user.uid, friendId], [friendId, user.uid]])
+    );
+
+    try {
+        const querySnapshot = await getDocs(chatQuery);
+        if (!querySnapshot.empty) {
+            const chatId = querySnapshot.docs[0].id;
+            router.push(`/chats/${chatId}`);
+        } else {
+            const newChatRef = doc(collection(firestore, 'chats'));
+            const chatData = {
+                participantIds: [user.uid, friendId],
+                lastMessageAt: serverTimestamp(),
+            };
+            await setDoc(newChatRef, chatData);
+            router.push(`/chats/${newChatRef.id}`);
+        }
+    } catch (e) {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'write', path: 'chats' }));
+    }
+  };
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -575,7 +606,12 @@ export default function CollegeConfessionsPage() {
               <Skeleton className="h-32 w-full rounded-lg" />
             </div>
           ) : filteredConfessions.length > 0 ? (
-            filteredConfessions.map((confession) => (
+            filteredConfessions.map((confession) => {
+              const isOwnPost = user?.uid === confession.authorId;
+              const isFriend = friends.some(f => f.id === confession.authorId);
+              const isPending = pendingRequests.includes(confession.authorId);
+
+              return (
               <Card key={confession.id} className="break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl">
                 <CardContent className="p-6">
                   <p className="text-card-foreground/90 whitespace-pre-wrap">
@@ -594,10 +630,19 @@ export default function CollegeConfessionsPage() {
                             <Heart className={`w-4 h-4 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
                             <span>{confession.likeCount || 0}</span>
                         </Button>
-                         <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleSendFriendRequest(confession.authorId)}>
-                            <UserPlus className="w-4 h-4" />
-                            <span>Add Friend</span>
-                        </Button>
+                        {!isOwnPost && (
+                           isFriend ? (
+                             <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleStartChat(confession.authorId)}>
+                                <Mail className="w-4 h-4" />
+                                <span>Start Chat</span>
+                            </Button>
+                           ) : (
+                            <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleSendFriendRequest(confession.authorId)} disabled={isPending}>
+                                <UserPlus className="w-4 h-4" />
+                                <span>{isPending ? 'Request Sent' : 'Add Friend'}</span>
+                            </Button>
+                           )
+                        )}
                         <div className="flex-grow"></div>
                         <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleBookmark(confession)}>
                             <Bookmark className={`w-4 h-4 ${userBookmarks.includes(confession.id) ? 'fill-current text-primary' : ''}`} />
@@ -605,7 +650,7 @@ export default function CollegeConfessionsPage() {
                     </div>
                 </CardContent>
               </Card>
-            ))
+            )})
           ) : (
             <div className="text-center py-16 border-2 border-dashed rounded-lg">
               <h2 className="mt-4 text-xl font-semibold">No Confessions Yet</h2>
