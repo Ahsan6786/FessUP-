@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -25,15 +26,9 @@ import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-import type { User as AppUser } from '@/lib/types';
+import type { User as AppUser, ChatMessage as ChatMessageType } from '@/lib/types';
+import { PremiumBadge } from '@/components/PremiumBadge';
 
-
-interface ChatMessage {
-  id: string;
-  text: string;
-  createdAt: Timestamp;
-  senderId: string;
-}
 
 interface ChatDetails {
     id: string;
@@ -42,7 +37,7 @@ interface ChatDetails {
 }
 
 export default function ChatRoomPage() {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessageType[]>([]);
   const [chatDetails, setChatDetails] = useState<ChatDetails | null>(null);
   const [newMessage, setNewMessage] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -54,6 +49,18 @@ export default function ChatRoomPage() {
   const chatId = params.chatId as string;
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const [currentUserData, setCurrentUserData] = useState<AppUser | null>(null);
+
+  useEffect(() => {
+    if (user && firestore) {
+      const unsub = onSnapshot(doc(firestore, 'users', user.uid), (snap) => {
+        if (snap.exists()) {
+          setCurrentUserData({ id: snap.id, ...snap.data() } as AppUser);
+        }
+      });
+      return () => unsub();
+    }
+  }, [user, firestore]);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -111,7 +118,7 @@ export default function ChatRoomPage() {
     const unsubscribeMessages = onSnapshot(
       messagesQuery,
       (snapshot) => {
-        const messagesData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ChatMessage));
+        const messagesData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ChatMessageType));
         setMessages(messagesData);
         setIsLoading(false);
       },
@@ -133,15 +140,19 @@ export default function ChatRoomPage() {
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !firestore || !chatId || newMessage.trim() === '') return;
+    if (!user || !firestore || !chatId || newMessage.trim() === '' || !currentUserData) return;
 
     setIsSending(true);
     
     const messagesColRef = collection(firestore, 'chats', chatId, 'messages');
-    const messageData = {
+    const isPremium = currentUserData.premiumEndDate && currentUserData.premiumEndDate.toDate() > new Date();
+    
+    const messageData: Partial<ChatMessageType> = {
         text: newMessage,
         senderId: user.uid,
-        createdAt: serverTimestamp(),
+        createdAt: serverTimestamp() as Timestamp,
+        isPremium: isPremium,
+        ...(isPremium && { premiumBadge: currentUserData.premiumBadge })
     };
     addDoc(messagesColRef, messageData)
         .catch(error => {
@@ -189,6 +200,9 @@ export default function ChatRoomPage() {
     const numericId = parseInt(participant.id.substring(0, 5), 36);
     return participant.name || `Mystry${numericId}`;
   }
+  
+  const otherParticipant = getOtherParticipant();
+  const otherParticipantIsPremium = otherParticipant?.premiumEndDate && otherParticipant.premiumEndDate.toDate() > new Date();
 
   return (
     <div className="px-4 py-8 sm:px-6 lg:px-8 h-[calc(100vh-65px)] flex flex-col">
@@ -197,8 +211,11 @@ export default function ChatRoomPage() {
                 <ArrowLeft />
             </Button>
             <div className='flex-1'>
-                 {chatDetails && getOtherParticipant() ? (
-                    <h1 className="text-lg font-bold">{getParticipantDisplayName(getOtherParticipant())}</h1>
+                 {chatDetails && otherParticipant ? (
+                    <div className="flex items-center gap-2">
+                      <h1 className="text-lg font-bold">{getParticipantDisplayName(otherParticipant)}</h1>
+                      {otherParticipantIsPremium && <PremiumBadge badge={otherParticipant.premiumBadge} />}
+                    </div>
                 ) : <Skeleton className="h-5 w-48" />}
             </div>
             <Button variant="ghost" size="icon" onClick={startVideoCall} disabled={!chatDetails}>

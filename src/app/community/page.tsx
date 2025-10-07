@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -26,22 +27,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-import type { User as AppUser } from '@/lib/types';
+import type { User as AppUser, ChatMessage as ChatMessageType } from '@/lib/types';
+import { PremiumBadge } from '@/components/PremiumBadge';
 
-
-interface ChatMessage {
-  id: string;
-  text: string;
-  createdAt: Timestamp;
-  senderId: string;
-  senderPhotoURL?: string;
-  senderEmail?: string;
-  senderCollegeId?: string;
-  senderName?: string;
-}
 
 const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', collegeId: string | null }) => {
-    const [messages, setMessages] = useState<ChatMessage[]>([]);
+    const [messages, setMessages] = useState<ChatMessageType[]>([]);
     const [newMessage, setNewMessage] = useState('');
     const [isLoading, setIsLoading] = useState(true);
     const [isSending, setIsSending] = useState(false);
@@ -90,7 +81,7 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
 
         const unsubscribe = onSnapshot(messagesQuery, (snapshot) => {
             const messagesData = snapshot.docs
-                .map(doc => ({ id: doc.id, ...doc.data() } as ChatMessage))
+                .map(doc => ({ id: doc.id, ...doc.data() } as ChatMessageType))
                 .reverse(); // Reverse to show latest messages at the bottom
             setMessages(messagesData);
             setIsLoading(false);
@@ -116,14 +107,18 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
         const chatCollectionPath = chatType === 'global' ? 'global_chat' : `college_chats/${collegeId}/messages`;
         const messagesColRef = collection(firestore, chatCollectionPath);
 
-        const messageData = {
+        const isPremium = userData.premiumEndDate && userData.premiumEndDate.toDate() > new Date();
+
+        const messageData: Partial<ChatMessageType> = {
             text: newMessage,
             senderId: user.uid,
             senderPhotoURL: userData.photoURL || `https://avatar.vercel.sh/${user.uid}.png`,
             senderEmail: userData.email,
             senderName: userData.name || null,
             senderCollegeId: userData.collegeId,
-            createdAt: serverTimestamp(),
+            createdAt: serverTimestamp() as Timestamp,
+            isPremium: isPremium,
+            ...(isPremium && { premiumBadge: userData.premiumBadge })
         };
 
         addDoc(messagesColRef, messageData).catch(error => {
@@ -139,13 +134,13 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
         setIsSending(false);
     }
 
-    const getUserDisplayName = (message: ChatMessage) => {
+    const getUserDisplayName = (message: ChatMessageType) => {
         if(message.senderId === user?.uid) return "You";
         const numericId = parseInt(message.senderId.substring(0, 5), 36);
         return message.senderName || `Mystry${numericId}`;
     }
 
-    const getSenderInitial = (message: ChatMessage) => {
+    const getSenderInitial = (message: ChatMessageType) => {
         const displayName = getUserDisplayName(message);
         return displayName.charAt(0).toUpperCase();
     }
@@ -180,8 +175,9 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
                             </Avatar>
                             <div className={cn('flex flex-col gap-1 w-fit max-w-xs sm:max-w-md', isOwnMessage ? 'items-end' : '')}>
                                 {showAvatarAndName && (
-                                     <p className={cn("text-xs text-muted-foreground px-1", isOwnMessage ? "text-right" : "text-left")}>
+                                     <p className={cn("text-xs text-muted-foreground px-1 flex items-center gap-1.5", isOwnMessage ? "text-right" : "text-left")}>
                                         {getUserDisplayName(message)}
+                                        {message.isPremium && <PremiumBadge badge={message.premiumBadge} />}
                                     </p>
                                 )}
                                 <div

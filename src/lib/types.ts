@@ -40,4 +40,16 @@ export interface Comment {
     createdAt: Timestamp;
 }
 
+export interface ChatMessage {
+  id: string;
+  text: string;
+  createdAt: Timestamp;
+  senderId: string;
+  senderPhotoURL?: string;
+  senderEmail?: string;
+  senderCollegeId?: string;
+  senderName?: string | null;
+  isPremium?: boolean;
+  premiumBadge?: string;
+}
     
