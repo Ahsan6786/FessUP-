@@ -121,8 +121,10 @@ export const colleges = [
   { id: 'rb-college', name: 'R. B. College of Commerce & Science', logo: '/logo.png' },
   { id: 'sd-college', name: 'S. D. College of Arts & Commerce', logo: '/logo.png' },
   { id: 'dnyanprassarak-mandals-college', name: 'Dnyanprassarak Mandal’s College', logo: '/logo.png' },
+  { id: 'nmit-bangalore', name: 'Nitte Meenakshi Institute of Technology', logo: 'https://upload.wikimedia.org/wikipedia/en/3/33/Nitte_Meenakshi_Institute_of_Technology_logo.png' },
 ];
 
     
 
     
+
