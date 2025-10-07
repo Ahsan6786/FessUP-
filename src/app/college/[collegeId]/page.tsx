@@ -1,8 +1,9 @@
 
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
+import Image from 'next/image';
 import {
   collection,
   serverTimestamp,
@@ -48,7 +49,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail, MessageCircle, Shield } from 'lucide-react';
+import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail, MessageCircle, Shield, Camera, XCircle } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -68,6 +69,7 @@ interface Confession {
   likeCount?: number;
   commentCount?: number;
   reportCount?: number;
+  photoURL?: string;
 }
 
 interface Category {
@@ -124,6 +126,9 @@ export default function CollegeConfessionsPage() {
   const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
 
   const { toast } = useToast();
@@ -304,6 +309,34 @@ export default function CollegeConfessionsPage() {
     };
   }, [firestore, collegeId, user, selectedCategory, selectedConfession]);
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+        if (file.size > 1 * 1024 * 1024) { // 1MB limit
+            toast({
+                title: "Image Too Large",
+                description: "Please select an image smaller than 1MB.",
+                variant: "destructive",
+            });
+            return;
+        }
+        setPhotoFile(file);
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            setPhotoPreview(reader.result as string);
+        };
+        reader.readAsDataURL(file);
+    }
+  };
+
+  const removePhoto = () => {
+      setPhotoFile(null);
+      setPhotoPreview(null);
+      if(fileInputRef.current) {
+          fileInputRef.current.value = '';
+      }
+  }
+
   const handleSendFriendRequest = async (receiverId: string) => {
     if (!user || !firestore) {
       toast({ title: 'Please log in', description: 'You need to be logged in to add friends.', variant: 'destructive' });
@@ -368,8 +401,8 @@ export default function CollegeConfessionsPage() {
         toast({ title: 'Insufficient Tokens', description: 'You need at least 5 tokens to post a confession.', variant: 'destructive' });
         return;
     }
-    if (newConfession.trim().length < 10) {
-      toast({ title: 'Too short!', description: 'Confession must be at least 10 characters long.', variant: 'destructive' });
+    if (newConfession.trim().length < 10 && !photoFile) {
+      toast({ title: 'Too short!', description: 'Confession must be at least 10 characters long, or include a photo.', variant: 'destructive' });
       return;
     }
     if (!selectedCategory) {
@@ -389,7 +422,7 @@ export default function CollegeConfessionsPage() {
             }
 
             const confessionRef = doc(collection(firestore, 'colleges', collegeId, 'confessions'));
-            transaction.set(confessionRef, {
+            const confessionData: any = {
                 text: newConfession,
                 createdAt: serverTimestamp(),
                 authorId: user.uid,
@@ -398,7 +431,12 @@ export default function CollegeConfessionsPage() {
                 likeCount: 0,
                 commentCount: 0,
                 reportCount: 0,
-            });
+            };
+            if(photoPreview) {
+                confessionData.photoURL = photoPreview;
+            }
+
+            transaction.set(confessionRef, confessionData);
 
             transaction.update(userDocRef, { 
                 tokens: increment(-5),
@@ -408,6 +446,7 @@ export default function CollegeConfessionsPage() {
 
       setNewConfession('');
       setSelectedCategory('');
+      removePhoto();
       setIsFormOpen(false);
       toast({ title: 'Published!', description: 'Your confession is now live! 5 tokens were used.' });
       new Audio('/duck.mp3').play();
@@ -709,9 +748,37 @@ export default function CollegeConfessionsPage() {
                             onChange={(e) => setNewConfession(e.target.value)}
                             placeholder="I need to confess that..."
                             rows={6}
-                            required
                             className="rounded-xl"
                           />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="photo" className="text-left">
+                                Photo (Optional)
+                            </Label>
+                            {photoPreview ? (
+                                <div className="relative">
+                                    <Image src={photoPreview} alt="Preview" width={100} height={100} className="rounded-md object-cover h-24 w-24" />
+                                    <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={removePhoto}>
+                                        <XCircle className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            ) : (
+                                <>
+                                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2">
+                                    <Camera />
+                                    Add Photo
+                                </Button>
+                                <Input 
+                                    id="photo"
+                                    type="file"
+                                    accept="image/png, image/jpeg, image/gif"
+                                    ref={fileInputRef}
+                                    onChange={handleFileChange}
+                                    className="hidden"
+                                />
+                                </>
+                            )}
+                            <p className="text-xs text-muted-foreground">Max 1MB. PNG, JPG, GIF.</p>
                         </div>
                     </div>
                     <DialogFooter>
@@ -760,11 +827,18 @@ export default function CollegeConfessionsPage() {
               const isPending = pendingRequests.includes(confession.authorId);
 
               return (
-              <Card key={confession.id} className="break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl">
+              <Card key={confession.id} className="break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl overflow-hidden">
+                {confession.photoURL && (
+                    <div className="aspect-video w-full relative">
+                        <Image src={confession.photoURL} alt="Confession photo" layout="fill" className="object-cover" />
+                    </div>
+                )}
                 <CardContent className="p-6">
-                  <p className="text-card-foreground/90 whitespace-pre-wrap">
-                    {confession.text}
-                  </p>
+                  {confession.text && (
+                    <p className="text-card-foreground/90 whitespace-pre-wrap">
+                      {confession.text}
+                    </p>
+                  )}
                   <div className="flex justify-between items-center mt-4">
                     <p className="text-xs text-muted-foreground">
                       {confession.createdAt
@@ -896,5 +970,4 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
-
     

@@ -54,7 +54,8 @@
         "authorId": { "type": "string" },
         "likeCount": { "type": "number" },
         "commentCount": { "type": "number" },
-        "reportCount": { "type": "number" }
+        "reportCount": { "type": "number" },
+        "photoURL": { "type": "string", "format": "uri", "description": "URL of the photo attached to the confession." }
       },
       "required": ["id", "categoryId", "content", "submissionDate", "authorId"]
     },
@@ -315,5 +316,4 @@
     ]
   }
 }
-
     
