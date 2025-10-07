@@ -403,8 +403,11 @@ export default function CollegeConfessionsPage() {
       toast({ title: 'Not logged in', description: 'You must be logged in to post a confession.', variant: 'destructive' });
       return;
     }
-    if ((userData?.tokens ?? 0) < 5) {
-        toast({ title: 'Insufficient Tokens', description: 'You need at least 5 tokens to post a confession.', variant: 'destructive' });
+
+    const confessionCost = photoFile ? 10 : 5;
+
+    if ((userData?.tokens ?? 0) < confessionCost) {
+        toast({ title: 'Insufficient Tokens', description: `You need at least ${confessionCost} tokens to post this confession.`, variant: 'destructive' });
         return;
     }
     if (newConfession.trim().length < 10 && !photoFile) {
@@ -423,7 +426,7 @@ export default function CollegeConfessionsPage() {
     try {
         await runTransaction(firestore, async (transaction) => {
             const userDoc = await transaction.get(userDocRef);
-            if (!userDoc.exists() || userDoc.data().tokens < 5) {
+            if (!userDoc.exists() || userDoc.data().tokens < confessionCost) {
                 throw new Error("Insufficient tokens.");
             }
 
@@ -445,8 +448,8 @@ export default function CollegeConfessionsPage() {
             transaction.set(confessionRef, confessionData);
 
             transaction.update(userDocRef, { 
-                tokens: increment(-5),
-                totalTokensSpent: increment(5),
+                tokens: increment(-confessionCost),
+                totalTokensSpent: increment(confessionCost),
             });
         });
 
@@ -454,7 +457,7 @@ export default function CollegeConfessionsPage() {
       setSelectedCategory('');
       removePhoto();
       setIsFormOpen(false);
-      toast({ title: 'Published!', description: 'Your confession is now live! 5 tokens were used.' });
+      toast({ title: 'Published!', description: `Your confession is now live! ${confessionCost} tokens were used.` });
       new Audio('/duck.mp3').play();
       
     } catch(error) {
@@ -735,7 +738,7 @@ export default function CollegeConfessionsPage() {
                         <X />
                     </Button>
                 </div>
-                <p className="text-muted-foreground mb-6">Your confession will be posted anonymously. This will cost 5 tokens.</p>
+                <p className="text-muted-foreground mb-6">Your confession will be posted anonymously. A text confession costs 5 tokens, and a photo confession costs 10 tokens.</p>
                 <div className="grid gap-6">
                     <div className="space-y-2 animate-fade-in-up" style={{animationDelay: '100ms'}}>
                       <Label htmlFor="category">Category</Label>
@@ -768,7 +771,7 @@ export default function CollegeConfessionsPage() {
                     </div>
                     {isPremium && (
                         <div className="space-y-2 animate-fade-in-up" style={{animationDelay: '300ms'}}>
-                            <Label htmlFor="photo">Photo (Premium Feature)</Label>
+                            <Label htmlFor="photo">Photo (Premium Feature - 10 Tokens)</Label>
                             {photoPreview ? (
                                 <div className="relative w-fit">
                                     <Image src={photoPreview} alt="Preview" width={100} height={100} className="rounded-md object-cover h-24 w-24" />
@@ -798,7 +801,7 @@ export default function CollegeConfessionsPage() {
                 </div>
                 <div className="mt-8 flex justify-end gap-2 animate-fade-in-up" style={{animationDelay: '400ms'}}>
                     <Button type="button" variant="secondary" className="rounded-full" onClick={() => setIsFormOpen(false)}>Cancel</Button>
-                    <Button type="submit" disabled={isSubmitting || noCategoriesExist || (userData?.tokens ?? 0) < 5} className="rounded-full">
+                    <Button type="submit" disabled={isSubmitting || noCategoriesExist || (userData?.tokens ?? 0) < (photoFile ? 10 : 5)} className="rounded-full">
                       {isSubmitting ? 'Submitting...' : 'Confess Anonymously'}
                     </Button>
                 </div>
@@ -981,6 +984,8 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
+    
+
     
 
     
