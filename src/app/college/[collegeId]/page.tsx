@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Image from 'next/image';
 import {
@@ -48,7 +48,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail, MessageCircle, Shield, Camera, XCircle, X, Gem, Mic, Trash, Play, Pause } from 'lucide-react';
+import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail, MessageCircle, Shield, Camera, XCircle, X, Gem, Mic, Trash, Play, Pause, Eye } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -68,6 +68,7 @@ interface Confession {
   likeCount?: number;
   commentCount?: number;
   reportCount?: number;
+  viewCount?: number;
   photoURL?: string;
   audioURL?: string;
   isPremium?: boolean;
@@ -139,7 +140,10 @@ export default function CollegeConfessionsPage() {
   const [recordingTime, setRecordingTime] = useState(0);
   const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const [activePlayingAudio, setActivePlayingAudio] = useState<string | null>(null);
+  const [activePlayingAudio, setActivePlayingAudio] useState<string | null>(null);
+  const confessionRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const viewedConfessions = useRef(new Set<string>());
+
 
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -164,6 +168,55 @@ export default function CollegeConfessionsPage() {
     
     return themes;
   }, [categories]);
+
+  const handleView = useCallback(async (confessionId: string) => {
+    if (!user || !firestore || viewedConfessions.current.has(confessionId)) {
+        return;
+    }
+
+    viewedConfessions.current.add(confessionId);
+
+    const confessionRef = doc(firestore, 'colleges', collegeId, 'confessions', confessionId);
+    const viewRef = doc(confessionRef, 'views', user.uid);
+
+    try {
+        await runTransaction(firestore, async (transaction) => {
+            const viewDoc = await transaction.get(viewRef);
+            if (viewDoc.exists()) {
+                return; // User has already viewed this.
+            }
+            transaction.set(viewRef, { viewedAt: serverTimestamp() });
+            transaction.update(confessionRef, { viewCount: increment(1) });
+        });
+    } catch (error) {
+        // This can fail silently if rules deny, which is okay.
+        // It's a non-critical feature.
+        console.error("View count increment failed:", error);
+    }
+  }, [user, firestore, collegeId]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    const confessionId = entry.target.getAttribute('data-confession-id');
+                    if (confessionId) {
+                        handleView(confessionId);
+                    }
+                }
+            });
+        },
+        { threshold: 0.75 } // Trigger when 75% of the item is visible
+    );
+
+    const currentRefs = confessionRefs.current;
+    currentRefs.forEach((ref) => observer.observe(ref));
+
+    return () => {
+        currentRefs.forEach((ref) => observer.unobserve(ref));
+    };
+  }, [confessions, handleView]);
 
   useEffect(() => {
     const themeClass = categoryThemes[activeCategory];
@@ -507,6 +560,7 @@ export default function CollegeConfessionsPage() {
                 likeCount: 0,
                 commentCount: 0,
                 reportCount: 0,
+                viewCount: 0,
                 isPremium: isPremium,
             };
             if(photoPreview) {
@@ -942,7 +996,11 @@ export default function CollegeConfessionsPage() {
               const isPending = pendingRequests.includes(confession.authorId);
 
               return (
-              <Card key={confession.id} className={cn("break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl overflow-hidden", confession.isPremium && 'border-yellow-400/50 shadow-yellow-400/10')}>
+              <Card 
+                key={confession.id} 
+                ref={el => el ? confessionRefs.current.set(confession.id, el) : confessionRefs.current.delete(confession.id)}
+                data-confession-id={confession.id}
+                className={cn("break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl overflow-hidden", confession.isPremium && 'border-yellow-400/50 shadow-yellow-400/10')}>
                  {confession.isPremium && (
                     <div className="absolute top-2 right-2 text-yellow-400 z-10 p-1">
                         <Gem className="w-5 h-5 neon-glow-primary" />
@@ -981,33 +1039,37 @@ export default function CollegeConfessionsPage() {
                     </p>
                     <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
                   </div>
-                    <div className="border-t mt-4 pt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-muted-foreground">
-                        <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleLike(confession.id)}>
+                    <div className="border-t mt-4 pt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-muted-foreground">
+                        <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleLike(confession.id)}>
                             <Heart className={`w-4 h-4 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
                             <span>{confession.likeCount || 0}</span>
                         </Button>
-                         <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleOpenComments(confession)}>
+                         <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleOpenComments(confession)}>
                             <MessageCircle className="w-4 h-4" />
                             <span>{confession.commentCount || 0}</span>
                         </Button>
+                        <div className="flex items-center gap-1.5 text-sm">
+                            <Eye className="w-4 h-4" />
+                            <span>{confession.viewCount || 0}</span>
+                        </div>
                         {!isOwnPost && (
                            isFriend ? (
-                             <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleStartChat(confession.authorId)}>
+                             <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleStartChat(confession.authorId)}>
                                 <Mail className="w-4 h-4" />
                                 <span>Start Chat</span>
                             </Button>
                            ) : (
-                            <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleSendFriendRequest(confession.authorId)} disabled={isPending}>
+                            <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleSendFriendRequest(confession.authorId)} disabled={isPending}>
                                 <UserPlus className="w-4 h-4" />
                                 <span>{isPending ? 'Request Sent' : 'Add Friend'}</span>
                             </Button>
                            )
                         )}
                         <div className="flex-grow"></div>
-                        <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleBookmark(confession)}>
+                        <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleBookmark(confession)}>
                             <Bookmark className={`w-4 h-4 ${userBookmarks.includes(confession.id) ? 'fill-current text-primary' : ''}`} />
                         </Button>
-                        <Button variant="ghost" size="sm" className="flex items-center gap-2 text-destructive hover:text-destructive/80" onClick={() => handleOpenReportDialog(confession)}>
+                        <Button variant="ghost" size="sm" className="flex items-center gap-1.5 text-destructive hover:text-destructive/80" onClick={() => handleOpenReportDialog(confession)}>
                             <Shield className="w-4 h-4" />
                         </Button>
                     </div>
