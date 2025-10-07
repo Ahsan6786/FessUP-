@@ -17,7 +17,7 @@ import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Bookmark, LogOut, Building2, User as UserIcon, Coins, Home, Sparkles, Trophy, Users, MessageCircle, Gem, Shield } from 'lucide-react';
+import { Bookmark, LogOut, Building2, User as UserIcon, Coins, Home, Sparkles, Trophy, Users, MessageCircle, Gem, Shield, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from './ui/button';
 import Image from 'next/image';
@@ -182,6 +182,14 @@ export default function AppSidebar() {
               <Link href="/become-ambassador">
                 <Shield className="text-blue-400" />
                 <span>Become an Ambassador</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+           <SidebarMenuItem>
+            <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
+              <Link href="/settings">
+                <Settings />
+                <span>Settings</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
