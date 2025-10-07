@@ -3,7 +3,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Shirt, Wallet, Zap, Star, BarChart3, Rocket, Users, Target, ClipboardList, Send, UserCheck } from 'lucide-react';
+import { Earbuds, Wallet, Zap, Star, BarChart3, Rocket, Users, Target, ClipboardList, Send, UserCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useCollegeSelection } from '@/app/layout';
 
@@ -16,7 +16,7 @@ export default function BecomeAmbassadorPage() {
     };
   
     const milestones = [
-        { members: 250, reward: "FessUp! T-Shirt", icon: <Shirt className="w-8 h-8 text-pink-400" />, description: "Exclusive ambassador T-shirt to showcase your campus pride." },
+        { members: 250, reward: "Samsung Galaxy Buds FE", icon: <Earbuds className="w-8 h-8 text-pink-400" />, description: "Get a brand new pair of Samsung Galaxy Buds FE." },
         { members: 500, reward: "₹1,000 Instant Cash", icon: <Wallet className="w-8 h-8 text-green-400" />, description: "Direct cash reward credited to your account." },
         { members: 1000, reward: "₹3,000 Instant Cash", icon: <Wallet className="w-8 h-8 text-blue-400" />, description: "Big cash reward to celebrate your amazing community growth." }
     ];
@@ -181,5 +181,3 @@ export default function BecomeAmbassadorPage() {
     </div>
   );
 }
-
-    
