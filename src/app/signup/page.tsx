@@ -23,6 +23,7 @@ import { useCollegeSelection } from '@/app/layout';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowLeft } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { GoogleIcon } from '@/components/icons/GoogleIcon';
 
 // Helper to generate a random referral code
 const generateReferralCode = () => {
@@ -242,7 +243,7 @@ export default function SignupPage() {
                 {activeTab === 'user' && (
                      <div className="pt-6">
                         <Button variant="outline" className="w-full" onClick={handleGoogleSignUp} disabled={isLoading || isGoogleLoading || !collegeId}>
-                           {isGoogleLoading ? 'Signing up...' : 'Sign up with Google'}
+                           {isGoogleLoading ? 'Signing up...' : <GoogleIcon className="h-5 w-5" />}
                         </Button>
                     </div>
                 )}
