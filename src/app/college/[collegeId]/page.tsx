@@ -985,9 +985,9 @@ export default function CollegeConfessionsPage() {
       <div className="space-y-6 mt-6">
          {isLoading ? (
             <div className="space-y-4">
-              <Skeleton className="h-32 w-full rounded-lg" />
-              <Skeleton className="h-32 w-full rounded-lg" />
-              <Skeleton className="h-32 w-full rounded-lg" />
+              <Skeleton className="h-40 w-full rounded-xl" />
+              <Skeleton className="h-40 w-full rounded-xl" />
+              <Skeleton className="h-40 w-full rounded-xl" />
             </div>
           ) : filteredConfessions.length > 0 ? (
             filteredConfessions.map((confession) => {
@@ -1000,9 +1000,12 @@ export default function CollegeConfessionsPage() {
                 key={confession.id} 
                 ref={el => el ? confessionRefs.current.set(confession.id, el) : confessionRefs.current.delete(confession.id)}
                 data-confession-id={confession.id}
-                className={cn("break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl overflow-hidden", confession.isPremium && 'border-yellow-400/50 shadow-yellow-400/10')}>
+                className={cn(
+                    "break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-2xl overflow-hidden",
+                    confession.isPremium && 'border-yellow-400/50 shadow-yellow-400/10'
+                )}>
                  {confession.isPremium && (
-                    <div className="absolute top-2 right-2 text-yellow-400 z-10 p-1">
+                    <div className="absolute top-3 right-3 text-yellow-400 z-10 p-1">
                         <Gem className="w-5 h-5 neon-glow-primary" />
                     </div>
                 )}
@@ -1025,9 +1028,9 @@ export default function CollegeConfessionsPage() {
                          />
                     </div>
                 )}
-                <CardContent className={cn("p-6", (confession.photoURL || confession.audioURL) && "pt-4")}>
+                <div className={cn("p-6", (confession.photoURL || confession.audioURL) && "pt-4")}>
                   {confession.text && (
-                    <p className="text-card-foreground/90 whitespace-pre-wrap">
+                    <p className="text-card-foreground/90 whitespace-pre-wrap text-lg">
                       {confession.text}
                     </p>
                   )}
@@ -1039,41 +1042,41 @@ export default function CollegeConfessionsPage() {
                     </p>
                     <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
                   </div>
-                    <div className="border-t mt-4 pt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-muted-foreground">
+                    <div className="border-t mt-4 pt-4 flex flex-wrap items-center gap-x-1 gap-y-2 text-muted-foreground">
                         <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleLike(confession.id)}>
-                            <Heart className={`w-4 h-4 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
-                            <span>{confession.likeCount || 0}</span>
+                            <Heart className={`w-5 h-5 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
+                            <span className="text-sm">{confession.likeCount || 0}</span>
                         </Button>
                          <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleOpenComments(confession)}>
-                            <MessageCircle className="w-4 h-4" />
-                            <span>{confession.commentCount || 0}</span>
+                            <MessageCircle className="w-5 h-5" />
+                            <span className="text-sm">{confession.commentCount || 0}</span>
                         </Button>
-                        <div className="flex items-center gap-1.5 text-sm">
-                            <Eye className="w-4 h-4" />
+                        <div className="flex items-center gap-1.5 px-2 text-sm">
+                            <Eye className="w-5 h-5" />
                             <span>{confession.viewCount || 0}</span>
                         </div>
                         {!isOwnPost && (
                            isFriend ? (
                              <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleStartChat(confession.authorId)}>
-                                <Mail className="w-4 h-4" />
-                                <span>Start Chat</span>
+                                <Mail className="w-5 h-5" />
+                                <span>Chat</span>
                             </Button>
                            ) : (
                             <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleSendFriendRequest(confession.authorId)} disabled={isPending}>
-                                <UserPlus className="w-4 h-4" />
+                                <UserPlus className="w-5 h-5" />
                                 <span>{isPending ? 'Request Sent' : 'Add Friend'}</span>
                             </Button>
                            )
                         )}
                         <div className="flex-grow"></div>
-                        <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleBookmark(confession)}>
-                            <Bookmark className={`w-4 h-4 ${userBookmarks.includes(confession.id) ? 'fill-current text-primary' : ''}`} />
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleBookmark(confession)}>
+                            <Bookmark className={`w-5 h-5 ${userBookmarks.includes(confession.id) ? 'fill-current text-primary' : ''}`} />
                         </Button>
-                        <Button variant="ghost" size="sm" className="flex items-center gap-1.5 text-destructive hover:text-destructive/80" onClick={() => handleOpenReportDialog(confession)}>
-                            <Shield className="w-4 h-4" />
+                        <Button variant="ghost" size="icon" className="text-destructive/70 hover:text-destructive h-8 w-8" onClick={() => handleOpenReportDialog(confession)}>
+                            <Shield className="w-5 h-5" />
                         </Button>
                     </div>
-                </CardContent>
+                </div>
               </Card>
             )})
           ) : (
@@ -1175,3 +1178,4 @@ export default function CollegeConfessionsPage() {
     
 
     
+
