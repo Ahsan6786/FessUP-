@@ -171,22 +171,32 @@ export default function PremiumPage() {
 
             <Card className="max-w-3xl mx-auto">
                 <CardHeader className="text-center">
-                    <h3 className="text-lg font-semibold">Choose Your Badge</h3>
+                    <h3 className="text-2xl font-bold">Choose Your Badge</h3>
+                    <p className="text-muted-foreground">Select a badge to show off your premium status.</p>
                 </CardHeader>
                 <CardContent>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                         {badges.map(badge => (
-                            <Card 
+                            <div 
                                 key={badge.id}
                                 onClick={() => handleSelectBadge(badge.id)}
                                 className={cn(
-                                    'p-4 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all',
-                                    selectedBadge === badge.id ? 'border-primary ring-2 ring-primary' : 'hover:border-primary/50'
+                                    'relative p-4 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all duration-300 rounded-xl bg-card border-2',
+                                    selectedBadge === badge.id 
+                                        ? 'border-primary ring-4 ring-primary/30' 
+                                        : 'border-transparent hover:border-primary/50 bg-muted/50'
                                 )}
                             >
-                                <div className="text-yellow-400">{badge.icon}</div>
-                                <p className="font-medium">{badge.label}</p>
-                            </Card>
+                                <div className="text-yellow-400 p-4 bg-gradient-to-br from-yellow-400/20 to-transparent rounded-full">
+                                    {badge.icon}
+                                </div>
+                                <p className="font-semibold text-lg">{badge.label}</p>
+                                {selectedBadge === badge.id && (
+                                    <div className="absolute top-2 right-2 p-1 bg-primary rounded-full text-primary-foreground">
+                                        <CheckCircle className="w-4 h-4"/>
+                                    </div>
+                                )}
+                            </div>
                         ))}
                     </div>
                 </CardContent>
