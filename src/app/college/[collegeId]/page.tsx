@@ -829,11 +829,13 @@ export default function CollegeConfessionsPage() {
               return (
               <Card key={confession.id} className="break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl overflow-hidden">
                 {confession.photoURL && (
-                    <div className="aspect-video w-full relative">
-                        <Image src={confession.photoURL} alt="Confession photo" layout="fill" className="object-cover" />
+                    <div className="p-4 flex justify-center">
+                        <div className="relative max-h-96 w-auto">
+                            <Image src={confession.photoURL} alt="Confession photo" width={400} height={400} className="rounded-lg object-contain max-h-96 w-auto" />
+                        </div>
                     </div>
                 )}
-                <CardContent className="p-6">
+                <CardContent className="p-6 pt-0">
                   {confession.text && (
                     <p className="text-card-foreground/90 whitespace-pre-wrap">
                       {confession.text}
