@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -18,7 +17,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { formatDistanceToNow } from 'date-fns';
+import { format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -161,7 +160,7 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
 
     return (
         <div className="h-full flex flex-col rounded-2xl">
-            <div ref={scrollAreaRef} className="flex-1 overflow-y-auto space-y-4 pr-2 -mr-2 mb-4 p-4">
+            <div ref={scrollAreaRef} className="flex-1 overflow-y-auto space-y-2 pr-2 -mr-2 mb-4 p-4">
                 {isLoading ? (
                 <div className="space-y-4">
                     <Skeleton className="h-16 w-3/4" />
@@ -174,30 +173,35 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
                     const showAvatarAndName = index === 0 || messages[index - 1].senderId !== message.senderId;
 
                     return (
-                        <div key={message.id} className={cn('flex items-start gap-3', isOwnMessage ? 'flex-row-reverse' : '')}>
+                        <div key={message.id} className={cn('flex items-end gap-3', isOwnMessage ? 'flex-row-reverse' : '')}>
                              <Avatar className={cn('h-8 w-8', !showAvatarAndName && 'invisible')}>
                                 <AvatarImage src={message.senderPhotoURL} />
                                 <AvatarFallback>{getSenderInitial(message)}</AvatarFallback>
                             </Avatar>
                             <div className={cn('flex flex-col gap-1 w-fit max-w-xs sm:max-w-md', isOwnMessage ? 'items-end' : '')}>
                                 {showAvatarAndName && (
-                                     <p className={cn("text-xs text-muted-foreground", isOwnMessage ? "text-right" : "text-left")}>
+                                     <p className={cn("text-xs text-muted-foreground px-1", isOwnMessage ? "text-right" : "text-left")}>
                                         {getUserDisplayName(message)}
                                     </p>
                                 )}
-                                <div className={cn(
-                                    'text-sm',
+                                <div
+                                    className={cn(
+                                    'rounded-xl p-3',
                                     isOwnMessage
-                                        ? ''
-                                        : ''
-                                )}>
-                                    <p className="whitespace-pre-wrap">{message.text}</p>
+                                        ? 'bg-primary text-primary-foreground rounded-br-none'
+                                        : 'bg-muted rounded-bl-none'
+                                    )}
+                                >
+                                    <p className="whitespace-pre-wrap text-sm">{message.text}</p>
+                                     {message.createdAt && (
+                                        <p className={cn(
+                                            "text-xs mt-1",
+                                            isOwnMessage ? "text-primary-foreground/70" : "text-muted-foreground/70"
+                                            )}>
+                                            {format(message.createdAt.toDate(), 'p')}
+                                        </p>
+                                    )}
                                 </div>
-                                {message.createdAt && (
-                                    <p className="text-xs text-muted-foreground px-1">
-                                        {formatDistanceToNow(message.createdAt.toDate(), { addSuffix: true })}
-                                    </p>
-                                )}
                             </div>
                         </div>
                     );

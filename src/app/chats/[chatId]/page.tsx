@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -227,15 +226,17 @@ export default function ChatRoomPage() {
                 className={cn(
                   'rounded-xl p-3',
                   message.senderId === user?.uid
-                    ? 'bg-muted rounded-br-none'
+                    ? 'bg-primary text-primary-foreground rounded-br-none'
                     : 'bg-muted rounded-bl-none'
                 )}
               >
                 <p className="whitespace-pre-wrap text-sm">{message.text}</p>
+                {message.createdAt && (
+                    <p className={cn("text-xs mt-1", message.senderId === user?.uid ? "text-primary-foreground/70" : "text-muted-foreground/70")}>
+                        {format(message.createdAt.toDate(), 'p')}
+                    </p>
+                )}
               </div>
-               <p className="text-xs text-muted-foreground px-1">
-                {message.createdAt ? format(message.createdAt.toDate(), 'p') : ''}
-              </p>
             </div>
           ))
         ) : (
