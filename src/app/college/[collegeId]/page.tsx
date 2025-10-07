@@ -609,6 +609,14 @@ export default function CollegeConfessionsPage() {
       setIsReportDialogOpen(true);
   }
 
+  const handleAddPhotoClick = () => {
+    if (isPremium) {
+      fileInputRef.current?.click();
+    } else {
+      router.push('/premium');
+    }
+  };
+
   const handleSubmitReport = async () => {
     if (!user || !firestore || !selectedConfession || !reportReason) {
         toast({ title: 'Please select a reason for reporting.', variant: 'destructive' });
@@ -769,35 +777,33 @@ export default function CollegeConfessionsPage() {
                         className="rounded-xl"
                       />
                     </div>
-                    {isPremium && (
-                        <div className="space-y-2 animate-fade-in-up" style={{animationDelay: '300ms'}}>
-                            <Label htmlFor="photo">Photo (Premium Feature - 10 Tokens)</Label>
-                            {photoPreview ? (
-                                <div className="relative w-fit">
-                                    <Image src={photoPreview} alt="Preview" width={100} height={100} className="rounded-md object-cover h-24 w-24" />
-                                    <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={removePhoto}>
-                                        <XCircle className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                            ) : (
-                                <>
-                                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2">
-                                    <Camera />
-                                    Add Photo
+                    <div className="space-y-2 animate-fade-in-up" style={{animationDelay: '300ms'}}>
+                        <Label htmlFor="photo">Photo {isPremium ? '(10 Tokens)' : '(Premium Feature)'}</Label>
+                        {photoPreview && isPremium ? (
+                            <div className="relative w-fit">
+                                <Image src={photoPreview} alt="Preview" width={100} height={100} className="rounded-md object-cover h-24 w-24" />
+                                <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={removePhoto}>
+                                    <XCircle className="h-4 w-4" />
                                 </Button>
-                                <Input 
-                                    id="photo"
-                                    type="file"
-                                    accept="image/png, image/jpeg, image/gif"
-                                    ref={fileInputRef}
-                                    onChange={handleFileChange}
-                                    className="hidden"
-                                />
-                                </>
-                            )}
-                            <p className="text-xs text-muted-foreground">Max 1MB. PNG, JPG, GIF.</p>
-                        </div>
-                    )}
+                            </div>
+                        ) : (
+                            <>
+                            <Button type="button" variant="outline" onClick={handleAddPhotoClick} className="flex items-center gap-2">
+                                <Camera />
+                                {isPremium ? 'Add Photo' : 'Unlock with Premium'}
+                            </Button>
+                            <Input 
+                                id="photo"
+                                type="file"
+                                accept="image/png, image/jpeg, image/gif"
+                                ref={fileInputRef}
+                                onChange={handleFileChange}
+                                className="hidden"
+                            />
+                            </>
+                        )}
+                        <p className="text-xs text-muted-foreground">Max 1MB. PNG, JPG, GIF.</p>
+                    </div>
                 </div>
                 <div className="mt-8 flex justify-end gap-2 animate-fade-in-up" style={{animationDelay: '400ms'}}>
                     <Button type="button" variant="secondary" className="rounded-full" onClick={() => setIsFormOpen(false)}>Cancel</Button>
@@ -905,7 +911,7 @@ export default function CollegeConfessionsPage() {
       </div>
 
        <Dialog open={isCommentDialogOpen} onOpenChange={setIsCommentDialogOpen}>
-            <DialogContent className="sm:max-w-lg max-h-[85vh] flex flex-col p-0">
+            <DialogContent className="sm:max-w-lg flex flex-col p-0 max-h-[85vh]">
                 {selectedConfession && (
                     <>
                         <DialogHeader className="p-6 pb-2">
@@ -984,6 +990,8 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
+    
+
     
 
     
