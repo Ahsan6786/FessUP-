@@ -48,13 +48,14 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail, MessageCircle } from 'lucide-react';
+import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail, MessageCircle, Shield } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import type { Comment as CommentType } from '@/lib/types';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 
 interface Confession {
@@ -66,6 +67,7 @@ interface Confession {
   status?: string;
   likeCount?: number;
   commentCount?: number;
+  reportCount?: number;
 }
 
 interface Category {
@@ -85,6 +87,16 @@ interface UserData {
 interface Friend {
   id: string;
 }
+
+const reportReasons = [
+    { id: 'hate_speech', label: 'Hate Speech' },
+    { id: 'harassment', label: 'Harassment' },
+    { id: 'spam', label: 'Spam or Misleading' },
+    { id: 'impersonation', label: 'Impersonation' },
+    { id: 'doxxing', label: 'Posting Private Information (Doxxing)' },
+    { id: 'targeted_bullying', label: 'Targeted Bullying' },
+    { id: 'other', label: 'Other' },
+];
 
 export default function CollegeConfessionsPage() {
   const params = useParams();
@@ -109,6 +121,9 @@ export default function CollegeConfessionsPage() {
   const [newComment, setNewComment] = useState('');
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   const [likeAudio, setLikeAudio] = useState<HTMLAudioElement | null>(null);
+  const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);
+  const [reportReason, setReportReason] = useState('');
+  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
 
 
   const { toast } = useToast();
@@ -382,6 +397,7 @@ export default function CollegeConfessionsPage() {
                 status: 'approved',
                 likeCount: 0,
                 commentCount: 0,
+                reportCount: 0,
             });
 
             transaction.update(userDocRef, { 
@@ -538,6 +554,69 @@ export default function CollegeConfessionsPage() {
         setIsSubmittingComment(false);
       }
   }
+
+  const handleOpenReportDialog = (confession: Confession) => {
+      setSelectedConfession(confession);
+      setReportReason('');
+      setIsReportDialogOpen(true);
+  }
+
+  const handleSubmitReport = async () => {
+    if (!user || !firestore || !selectedConfession || !reportReason) {
+        toast({ title: 'Please select a reason for reporting.', variant: 'destructive' });
+        return;
+    }
+
+    setIsSubmittingReport(true);
+    const confessionRef = doc(firestore, 'colleges', collegeId, 'confessions', selectedConfession.id);
+    const reportRef = doc(collection(confessionRef, 'reports'), user.uid);
+
+    try {
+        await runTransaction(firestore, async (transaction) => {
+            const confessionDoc = await transaction.get(confessionRef);
+            const reportDoc = await transaction.get(reportRef);
+
+            if (!confessionDoc.exists()) {
+                throw new Error("This confession has been deleted.");
+            }
+            if (reportDoc.exists()) {
+                throw new Error("You have already reported this confession.");
+            }
+
+            transaction.set(reportRef, {
+                reason: reportReason,
+                reporterId: user.uid,
+                createdAt: serverTimestamp(),
+            });
+
+            const newReportCount = (confessionDoc.data()?.reportCount || 0) + 1;
+            if (newReportCount >= 5) {
+                transaction.delete(confessionRef);
+            } else {
+                transaction.update(confessionRef, { reportCount: increment(1) });
+            }
+        });
+
+        toast({ title: 'Confession Reported', description: 'Thank you for helping keep the community safe.' });
+        setIsReportDialogOpen(false);
+
+    } catch (error: any) {
+        if (error.message.includes('already reported')) {
+            toast({ title: 'Already Reported', description: error.message, variant: 'destructive' });
+        } else if (error.message.includes('deleted')) {
+            toast({ title: 'Confession Gone', description: error.message, variant: 'destructive' });
+        } else {
+             const contextualError = new FirestorePermissionError({
+                operation: 'write',
+                path: confessionRef.path,
+            });
+            errorEmitter.emit('permission-error', contextualError);
+        }
+        setIsReportDialogOpen(false);
+    } finally {
+        setIsSubmittingReport(false);
+    }
+  };
 
 
   const getCategoryName = (categoryId: string) => {
@@ -720,6 +799,9 @@ export default function CollegeConfessionsPage() {
                         <Button variant="ghost" size="sm" className="flex items-center gap-2" onClick={() => handleBookmark(confession)}>
                             <Bookmark className={`w-4 h-4 ${userBookmarks.includes(confession.id) ? 'fill-current text-primary' : ''}`} />
                         </Button>
+                        <Button variant="ghost" size="sm" className="flex items-center gap-2 text-destructive hover:text-destructive/80" onClick={() => handleOpenReportDialog(confession)}>
+                            <Shield className="w-4 h-4" />
+                        </Button>
                     </div>
                 </CardContent>
               </Card>
@@ -775,10 +857,44 @@ export default function CollegeConfessionsPage() {
                 )}
             </DialogContent>
         </Dialog>
+        
+        <Dialog open={isReportDialogOpen} onOpenChange={setIsReportDialogOpen}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Report Confession</DialogTitle>
+                    <DialogDescription>
+                        Please select a reason for reporting this confession. Your report is anonymous.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="py-4">
+                    <RadioGroup value={reportReason} onValueChange={setReportReason}>
+                        <div className="space-y-2">
+                            {reportReasons.map(reason => (
+                                <div key={reason.id} className="flex items-center space-x-2">
+                                    <RadioGroupItem value={reason.id} id={reason.id} />
+                                    <Label htmlFor={reason.id}>{reason.label}</Label>
+                                </div>
+                            ))}
+                        </div>
+                    </RadioGroup>
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button variant="outline">Cancel</Button>
+                    </DialogClose>
+                    <Button
+                        variant="destructive"
+                        onClick={handleSubmitReport}
+                        disabled={isSubmittingReport || !reportReason}
+                    >
+                        {isSubmittingReport ? "Submitting..." : "Submit Report"}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
 
     </div>
   );
 }
-    
 
     
