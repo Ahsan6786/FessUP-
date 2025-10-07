@@ -842,8 +842,8 @@ export default function CollegeConfessionsPage() {
               <Card key={confession.id} className="break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl overflow-hidden">
                 {confession.photoURL && (
                     <div className="p-4 flex justify-center bg-muted/20">
-                         <div className="relative h-96 w-full">
-                            <Image src={confession.photoURL} alt="Confession photo" layout="fill" className="rounded-lg object-contain" />
+                         <div className="relative h-96">
+                            <Image src={confession.photoURL} alt="Confession photo" width={400} height={300} className="rounded-lg object-contain h-full w-auto" />
                         </div>
                     </div>
                 )}
@@ -905,7 +905,7 @@ export default function CollegeConfessionsPage() {
       </div>
 
        <Dialog open={isCommentDialogOpen} onOpenChange={setIsCommentDialogOpen}>
-            <DialogContent className="sm:max-w-lg h-[90vh] flex flex-col p-0">
+            <DialogContent className="sm:max-w-lg max-h-[85vh] flex flex-col p-0">
                 {selectedConfession && (
                     <>
                         <DialogHeader className="p-6 pb-2">
@@ -984,6 +984,8 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
+    
+
     
 
     
