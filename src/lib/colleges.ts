@@ -11,8 +11,8 @@ export const colleges = [
   { id: 'iit-madras', name: 'IIT Madras', logo: '/iit-madras.png' },
   { id: 'iit-delhi', name: 'IIT Delhi', logo: '/iit-delhi.png' },
   { id: 'iit-bombay', name: 'IIT Bombay', logo: '/iit-bombay.png' },
-  { id: 'iit-kanpur', name: 'IIT Kanpur', logo: 'https://upload.wikimedia.org/wikipedia/en/7/72/IIT_Kanpur_Logo.svg' },
-  { id: 'iit-kharagpur', name: 'IIT Kharagpur', logo: 'https://upload.wikimedia.org/wikipedia/en/1/11/IIT_Kharagpur_Logo.svg' },
+  { id: 'iit-kanpur', name: 'IIT Kanpur', logo: '/iit-kanpur.png' },
+  { id: 'iit-kharagpur', name: 'IIT Kharagpur', logo: '/iit-kharagpur.png' },
   { id: 'iit-roorkee', name: 'IIT Roorkee', logo: 'https://upload.wikimedia.org/wikipedia/en/8/8d/IIT_Roorkee_Logo.svg' },
   { id: 'iit-guwahati', name: 'IIT Guwahati', logo: 'https://upload.wikimedia.org/wikipedia/en/9/9a/IIT_Guwahati_Logo.svg' },
   { id: 'iit-hyderabad', name: 'IIT Hyderabad', logo: 'https://upload.wikimedia.org/wikipedia/en/2/29/IIT_Hyderabad_Logo.svg' },
@@ -127,6 +127,7 @@ export const colleges = [
     
 
     
+
 
 
 
