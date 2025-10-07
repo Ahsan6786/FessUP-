@@ -67,7 +67,7 @@ const LandingNav = () => {
     }
 
     return (
-        <nav className="fixed top-0 left-0 right-0 z-50 bg-background/70 dark:bg-black/70 backdrop-blur-md">
+        <nav className="fixed top-0 left-0 w-full z-50 bg-background/70 dark:bg-black/70 backdrop-blur-md">
             <div className="flex justify-between items-center w-full px-4 sm:px-6 lg:px-8 py-4">
                 <div className="flex items-center">
                     <Image src="/logo.png" alt="FessUp! Logo" width={40} height={40} />
@@ -222,7 +222,7 @@ export default function LandingPage() {
                 <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Colleges That Can’t Stop Fessing 💅</h2>
                 <div className="flex flex-wrap justify-center items-center gap-8">
                      {featuredCollegeLogos.map((logo, i) => (
-                        <Image key={i} src={logo} alt="College Logo" width={100} height={33} className="transition-all duration-300" />
+                        <Image key={i} src={logo} alt="College Logo" width={80} height={26} className="transition-all duration-300" />
                      ))}
                 </div>
                 <p className="mt-8 text-foreground/60">More campuses joining every week 🚀</p>
