@@ -17,8 +17,8 @@ export default function BecomeAmbassadorPage() {
   
     const milestones = [
         { members: 250, reward: "Samsung Galaxy Buds FE", icon: <Headphones className="w-8 h-8 text-pink-400" />, description: "Get a brand new pair of Samsung Galaxy Buds FE." },
-        { members: 500, reward: "₹1,000 Instant Cash", icon: <Wallet className="w-8 h-8 text-green-400" />, description: "Direct cash reward credited to your account." },
-        { members: 1000, reward: "₹3,000 Instant Cash", icon: <Wallet className="w-8 h-8 text-blue-400" />, description: "Big cash reward to celebrate your amazing community growth." }
+        { members: 500, reward: "₹10,000 Instant Cash", icon: <Wallet className="w-8 h-8 text-green-400" />, description: "Direct cash reward credited to your account." },
+        { members: 1000, reward: "₹30,000 Instant Cash", icon: <Wallet className="w-8 h-8 text-blue-400" />, description: "Big cash reward to celebrate your amazing community growth." }
     ];
 
   return (
@@ -181,5 +181,3 @@ export default function BecomeAmbassadorPage() {
     </div>
   );
 }
-
-    
