@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useState } from 'react';
-import { useAuth, useUser } from '@/firebase';
+import { useState, useEffect } from 'react';
+import { useAuth, useUser, useFirestore } from '@/firebase';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,20 +11,44 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
+import { doc, onSnapshot, updateDoc } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+import type { User as AppUser } from '@/lib/types';
+
 
 export default function SettingsPage() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingPassword, setIsLoadingPassword] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  const [name, setName] = useState('');
+  const [isLoadingProfile, setIsLoadingProfile] = useState(false);
+  const [userData, setUserData] = useState<AppUser | null>(null);
+
   const auth = useAuth();
   const { user } = useUser();
+  const firestore = useFirestore();
   const { toast } = useToast();
   const router = useRouter();
+
+  useEffect(() => {
+    if (user && firestore) {
+      const userDocRef = doc(firestore, 'users', user.uid);
+      const unsubscribe = onSnapshot(userDocRef, (docSnap) => {
+        if (docSnap.exists()) {
+          const data = docSnap.data() as AppUser;
+          setUserData(data);
+          setName(data.name || '');
+        }
+      });
+      return () => unsubscribe();
+    }
+  }, [user, firestore]);
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,16 +79,14 @@ export default function SettingsPage() {
         return;
     }
 
-    setIsLoading(true);
+    setIsLoadingPassword(true);
 
     try {
       if (user.email) {
         const credential = EmailAuthProvider.credential(user.email, currentPassword);
         
-        // Re-authenticate the user
         await reauthenticateWithCredential(user, credential);
         
-        // Update the password
         await updatePassword(user, newPassword);
 
         toast({
@@ -72,7 +94,6 @@ export default function SettingsPage() {
           description: 'Your password has been updated.',
         });
         
-        // Clear fields
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
@@ -92,13 +113,65 @@ export default function SettingsPage() {
         variant: 'destructive',
       });
     } finally {
-      setIsLoading(false);
+      setIsLoadingPassword(false);
     }
   };
 
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !firestore || !name.trim()) {
+        toast({ title: 'Name cannot be empty.', variant: 'destructive'});
+        return;
+    }
+
+    setIsLoadingProfile(true);
+    const userDocRef = doc(firestore, 'users', user.uid);
+    const updatePayload = { name: name.trim() };
+
+    try {
+        await updateDoc(userDocRef, updatePayload);
+        toast({ title: 'Profile Updated!', description: 'Your name has been successfully updated.'});
+    } catch(error) {
+        const permissionError = new FirestorePermissionError({
+            path: userDocRef.path,
+            operation: 'update',
+            requestResourceData: updatePayload,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    } finally {
+        setIsLoadingProfile(false);
+    }
+  }
+
   return (
-    <div className="px-4 py-8 sm:px-6 lg:px-8">
-      <h1 className="text-3xl font-bold mb-8">Settings</h1>
+    <div className="px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+      <h1 className="text-3xl font-bold">Settings</h1>
+      
+      <Card className="max-w-xl mx-auto">
+        <CardHeader>
+          <CardTitle>Profile Information</CardTitle>
+          <CardDescription>Update your display name.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleUpdateProfile} className="space-y-6">
+            <div className="space-y-2">
+                <Label htmlFor="name">Display Name</Label>
+                <Input 
+                    id="name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Your display name"
+                    disabled={isLoadingProfile}
+                />
+            </div>
+             <Button type="submit" className="w-full" disabled={isLoadingProfile}>
+              {isLoadingProfile ? 'Saving...' : 'Save Profile'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
       <Card className="max-w-xl mx-auto">
         <CardHeader>
           <CardTitle>Change Password</CardTitle>
@@ -115,7 +188,7 @@ export default function SettingsPage() {
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   required
-                  disabled={isLoading}
+                  disabled={isLoadingPassword}
                 />
                 <Button 
                     type="button" 
@@ -138,7 +211,7 @@ export default function SettingsPage() {
                   onChange={(e) => setNewPassword(e.target.value)}
                   required
                   minLength={6}
-                  disabled={isLoading}
+                  disabled={isLoadingPassword}
                 />
                 <Button 
                     type="button" 
@@ -160,7 +233,7 @@ export default function SettingsPage() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
-                  disabled={isLoading}
+                  disabled={isLoadingPassword}
                 />
                  <Button 
                     type="button" 
@@ -173,8 +246,8 @@ export default function SettingsPage() {
                 </Button>
               </div>
             </div>
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? 'Updating Password...' : 'Change Password'}
+            <Button type="submit" className="w-full" disabled={isLoadingPassword}>
+              {isLoadingPassword ? 'Updating Password...' : 'Change Password'}
             </Button>
           </form>
         </CardContent>
