@@ -114,6 +114,26 @@ export default function LandingPage() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+          }
+        });
+      },
+      {
+        rootMargin: '0px 0px -100px 0px',
+      }
+    );
+
+    const elements = document.querySelectorAll('.fade-in-scroll');
+    elements.forEach((el) => observer.observe(el));
+
+    return () => elements.forEach((el) => observer.unobserve(el));
+  }, []);
+
   const scrollToTop = () => {
     window.scrollTo({
       top: 0,
@@ -152,7 +172,7 @@ export default function LandingPage() {
         </section>
 
         {/* Features Section */}
-        <section id="features" className="py-16 sm:py-20">
+        <section id="features" className="py-16 sm:py-20 fade-in-scroll">
             <div className="container mx-auto px-4 text-center">
                 <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">What Makes FessUp! Hot 🔥</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
@@ -173,9 +193,9 @@ export default function LandingPage() {
         </section>
 
         {/* How It Works Section */}
-        <section id="how_it_works" className="py-16 sm:py-20">
+        <section id="how_it_works" className="py-16 sm:py-20 fade-in-scroll">
             <div className="container mx-auto px-4 text-center">
-                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">How to FessUp 💬</h2>
+                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">How to FessUp! 💬</h2>
                 <div className="relative flex flex-col md:flex-row justify-center items-center gap-8 md:gap-16">
                     <div className="hidden md:block absolute top-1/2 left-0 w-full h-0.5 bg-gradient-to-r from-transparent via-purple-500 to-transparent -translate-y-1/2"></div>
                     {[
@@ -196,7 +216,7 @@ export default function LandingPage() {
         </section>
 
         {/* Sample Feed Section */}
-        <section id="feed" className="py-16 sm:py-20">
+        <section id="feed" className="py-16 sm:py-20 fade-in-scroll">
             <div className="container mx-auto px-4 text-center">
                 <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">The Campus Is Talking 👀</h2>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -216,7 +236,7 @@ export default function LandingPage() {
         </section>
 
         {/* Colleges Section */}
-        <section className="py-16 sm:py-20">
+        <section className="py-16 sm:py-20 fade-in-scroll">
             <div className="container mx-auto px-4 text-center">
                 <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Colleges That Can’t Stop Fessing 💅</h2>
                 <div className="flex flex-wrap justify-center items-center gap-8">
@@ -229,7 +249,7 @@ export default function LandingPage() {
         </section>
 
         {/* CTA Section */}
-        <section className="py-16 sm:py-20">
+        <section className="py-16 sm:py-20 fade-in-scroll">
             <div className="container mx-auto px-4 text-center">
                  <div className="bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 rounded-2xl p-8 sm:p-12 relative overflow-hidden">
                     <h2 className="text-3xl sm:text-4xl font-bold font-heading text-white mb-4">Got Something to Confess? 👀</h2>
@@ -242,7 +262,7 @@ export default function LandingPage() {
         </section>
 
         {/* Big Logo Section */}
-        <section className="py-16 sm:py-20">
+        <section className="py-16 sm:py-20 fade-in-scroll">
             <div className="container mx-auto px-4 flex flex-col items-center text-center">
                 <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-8">The Icon of Anonymity</h2>
                 <Image src="/logo.png" alt="FessUp! Large Logo" width={200} height={200} className="transition-transform duration-300 hover:scale-110" />
@@ -250,7 +270,7 @@ export default function LandingPage() {
         </section>
 
         {/* Footer */}
-        <footer className="py-8 border-t border-border">
+        <footer className="py-8 border-t border-border fade-in-scroll">
             <div className="container mx-auto px-4 text-center text-foreground/60">
                 <p>Made with 🔥 by college kids who had too many secrets.</p>
                 <div className="flex justify-center gap-4 mt-4">
