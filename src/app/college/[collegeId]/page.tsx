@@ -48,7 +48,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail, MessageCircle, Shield, Camera, XCircle, X, Gem } from 'lucide-react';
+import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail, MessageCircle, Shield, Camera, XCircle, X, Gem, Mic, Trash, Play, Pause } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -69,6 +69,7 @@ interface Confession {
   commentCount?: number;
   reportCount?: number;
   photoURL?: string;
+  audioURL?: string;
   isPremium?: boolean;
 }
 
@@ -131,6 +132,14 @@ export default function CollegeConfessionsPage() {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [isRecording, setIsRecording] = useState(false);
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [audioPreviewUrl, setAudioPreviewUrl] = useState<string | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const [recordingTime, setRecordingTime] = useState(0);
+  const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const [activePlayingAudio, setActivePlayingAudio] = useState<string | null>(null);
 
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -344,6 +353,54 @@ export default function CollegeConfessionsPage() {
       }
   }
 
+  const startRecording = async () => {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const recorder = new MediaRecorder(stream);
+        mediaRecorderRef.current = recorder;
+        const audioChunks: Blob[] = [];
+
+        recorder.ondataavailable = (event) => {
+            audioChunks.push(event.data);
+        };
+
+        recorder.onstop = () => {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            setAudioBlob(audioBlob);
+            const audioUrl = URL.createObjectURL(audioBlob);
+            setAudioPreviewUrl(audioUrl);
+            stream.getTracks().forEach(track => track.stop()); // Stop the mic access
+        };
+
+        recorder.start();
+        setIsRecording(true);
+        setRecordingTime(0);
+        recordingTimerRef.current = setInterval(() => {
+            setRecordingTime(prev => prev + 1);
+        }, 1000);
+
+    } catch (err) {
+        toast({ title: 'Microphone access denied', description: 'Please allow microphone access to record audio.', variant: 'destructive' });
+    }
+  };
+
+  const stopRecording = () => {
+      if (mediaRecorderRef.current && isRecording) {
+          mediaRecorderRef.current.stop();
+          setIsRecording(false);
+          if (recordingTimerRef.current) {
+            clearInterval(recordingTimerRef.current);
+          }
+      }
+  };
+  
+  const removeAudio = () => {
+      setAudioBlob(null);
+      setAudioPreviewUrl(null);
+      setRecordingTime(0);
+  };
+  
+
   const handleSendFriendRequest = async (receiverId: string) => {
     if (!user || !firestore) {
       toast({ title: 'Please log in', description: 'You need to be logged in to add friends.', variant: 'destructive' });
@@ -411,8 +468,8 @@ export default function CollegeConfessionsPage() {
         toast({ title: 'Insufficient Tokens', description: `You need at least ${confessionCost} tokens to post this confession.`, variant: 'destructive' });
         return;
     }
-    if (newConfession.trim().length < 10 && !photoFile) {
-      toast({ title: 'Too short!', description: 'Confession must be at least 10 characters long, or include a photo.', variant: 'destructive' });
+    if (newConfession.trim().length < 10 && !photoFile && !audioBlob) {
+      toast({ title: 'Too short!', description: 'Confession must be at least 10 characters long, or include media.', variant: 'destructive' });
       return;
     }
     if (!selectedCategory) {
@@ -423,6 +480,15 @@ export default function CollegeConfessionsPage() {
     setIsSubmitting(true);
 
     const userDocRef = doc(firestore, 'users', user.uid);
+    
+    let audioDataUrl: string | null = null;
+    if (audioBlob) {
+        const reader = new FileReader();
+        audioDataUrl = await new Promise((resolve) => {
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.readAsDataURL(audioBlob);
+        });
+    }
 
     try {
         await runTransaction(firestore, async (transaction) => {
@@ -441,10 +507,13 @@ export default function CollegeConfessionsPage() {
                 likeCount: 0,
                 commentCount: 0,
                 reportCount: 0,
-                isPremium: isPremium
+                isPremium: isPremium,
             };
             if(photoPreview) {
                 confessionData.photoURL = photoPreview;
+            }
+            if (audioDataUrl) {
+                confessionData.audioURL = audioDataUrl;
             }
 
             transaction.set(confessionRef, confessionData);
@@ -458,11 +527,13 @@ export default function CollegeConfessionsPage() {
       setNewConfession('');
       setSelectedCategory('');
       removePhoto();
+      removeAudio();
       setIsFormOpen(false);
       toast({ title: 'Published!', description: `Your confession is now live! ${confessionCost} tokens were used.` });
       new Audio('/duck.mp3').play();
       
     } catch(error) {
+        console.error(error);
         const contextualError = new FirestorePermissionError({
             operation: 'write',
             path: `colleges/${collegeId}/confessions`,
@@ -779,32 +850,56 @@ export default function CollegeConfessionsPage() {
                         className="rounded-xl"
                       />
                     </div>
-                    <div className="space-y-2 animate-fade-in-up" style={{animationDelay: '300ms'}}>
-                        <Label htmlFor="photo">Photo {isPremium ? '(10 Tokens)' : '(Premium Feature)'}</Label>
-                        {photoPreview && isPremium ? (
-                            <div className="relative w-fit">
-                                <Image src={photoPreview} alt="Preview" width={100} height={100} className="rounded-md object-cover h-24 w-24" />
-                                <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={removePhoto}>
-                                    <XCircle className="h-4 w-4" />
+                     <div className="space-y-4 animate-fade-in-up" style={{animationDelay: '300ms'}}>
+                        <Label>Attachments</Label>
+                        <div className="flex gap-4">
+                            <div className="flex-1 space-y-2">
+                                <Button type="button" variant="outline" onClick={handleAddPhotoClick} className="w-full flex items-center gap-2">
+                                    <Camera />
+                                    {isPremium ? 'Add Photo' : 'Unlock with Premium'}
                                 </Button>
+                                <Input 
+                                    id="photo"
+                                    type="file"
+                                    accept="image/png, image/jpeg, image/gif"
+                                    ref={fileInputRef}
+                                    onChange={handleFileChange}
+                                    className="hidden"
+                                />
+                                {photoPreview && isPremium && (
+                                    <div className="relative w-fit">
+                                        <Image src={photoPreview} alt="Preview" width={100} height={100} className="rounded-md object-cover h-24 w-24" />
+                                        <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={removePhoto}>
+                                            <XCircle className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                )}
                             </div>
-                        ) : (
-                            <>
-                            <Button type="button" variant="outline" onClick={handleAddPhotoClick} className="flex items-center gap-2">
-                                <Camera />
-                                {isPremium ? 'Add Photo' : 'Unlock with Premium'}
-                            </Button>
-                            <Input 
-                                id="photo"
-                                type="file"
-                                accept="image/png, image/jpeg, image/gif"
-                                ref={fileInputRef}
-                                onChange={handleFileChange}
-                                className="hidden"
-                            />
-                            </>
-                        )}
-                        <p className="text-xs text-muted-foreground">Max 1MB. PNG, JPG, GIF.</p>
+                            <div className="flex-1 space-y-2">
+                                {!isRecording && !audioBlob && (
+                                    <Button type="button" variant="outline" onClick={startRecording} className="w-full flex items-center gap-2">
+                                        <Mic /> Record Audio
+                                    </Button>
+                                )}
+                                {isRecording && (
+                                    <div className="flex flex-col items-center gap-2">
+                                        <Button type="button" variant="destructive" onClick={stopRecording} className="w-full">
+                                            Stop ({new Date(recordingTime * 1000).toISOString().substr(14, 5)})
+                                        </Button>
+                                        <p className="text-xs text-muted-foreground animate-pulse">Recording...</p>
+                                    </div>
+                                )}
+                                {audioPreviewUrl && (
+                                    <div className="flex items-center gap-2">
+                                        <audio src={audioPreviewUrl} controls className="w-full h-10" />
+                                        <Button type="button" variant="ghost" size="icon" onClick={removeAudio}>
+                                            <Trash className="w-4 h-4 text-destructive" />
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                        <p className="text-xs text-muted-foreground">Max 1MB for photos. Audio has no time limit.</p>
                     </div>
                 </div>
                 <div className="mt-8 flex justify-end gap-2 animate-fade-in-up" style={{animationDelay: '400ms'}}>
@@ -849,18 +944,30 @@ export default function CollegeConfessionsPage() {
               return (
               <Card key={confession.id} className={cn("break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl overflow-hidden", confession.isPremium && 'border-yellow-400/50 shadow-yellow-400/10')}>
                  {confession.isPremium && (
-                    <div className="absolute top-3 right-3 text-yellow-400 z-10">
+                    <div className="absolute top-2 right-2 text-yellow-400 z-10 p-1 rounded-full">
                         <Gem className="w-5 h-5 neon-glow-primary" />
                     </div>
                 )}
                 {confession.photoURL && (
                     <div className="p-4 flex justify-center bg-muted/20">
-                         <div className="relative h-64 md:h-96">
+                         <div className="relative h-auto md:h-96">
                             <Image src={confession.photoURL} alt="Confession photo" width={400} height={300} className="rounded-lg object-contain h-full w-auto" />
                         </div>
                     </div>
                 )}
-                <CardContent className={cn("p-6", confession.photoURL && "pt-4")}>
+                 {confession.audioURL && (
+                    <div className="p-4">
+                         <audio 
+                            src={confession.audioURL} 
+                            controls 
+                            className="w-full"
+                            onPlay={() => setActivePlayingAudio(confession.id)}
+                            onPause={() => setActivePlayingAudio(null)}
+                            onEnded={() => setActivePlayingAudio(null)}
+                         />
+                    </div>
+                )}
+                <CardContent className={cn("p-6", (confession.photoURL || confession.audioURL) && "pt-4")}>
                   {confession.text && (
                     <p className="text-card-foreground/90 whitespace-pre-wrap">
                       {confession.text}
