@@ -140,7 +140,7 @@ export default function CollegeConfessionsPage() {
   const [recordingTime, setRecordingTime] = useState(0);
   const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const [activePlayingAudio, setActivePlayingAudio] useState<string | null>(null);
+  const [activePlayingAudio, setActivePlayingAudio] = useState<string | null>(null);
   const confessionRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const viewedConfessions = useRef(new Set<string>());
 
