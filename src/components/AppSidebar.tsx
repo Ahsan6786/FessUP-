@@ -76,12 +76,12 @@ export default function AppSidebar() {
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10 flex-shrink-0">
-            <AvatarImage src="/logo.png" alt={enrichedUserData?.email || 'User avatar'} />
-            <AvatarFallback>{enrichedUserData?.email ? enrichedUserData.email.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
+            <AvatarImage src="/logo.png" alt={enrichedUserData?.name || enrichedUserData?.email || 'User avatar'} />
+            <AvatarFallback>{enrichedUserData?.name ? enrichedUserData.name.charAt(0).toUpperCase() : enrichedUserData?.email ? enrichedUserData.email.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
           </Avatar>
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-2">
-                <span className="font-semibold text-lg truncate">{enrichedUserData?.email || 'User'}</span>
+                <span className="font-semibold text-lg truncate">{enrichedUserData?.name || enrichedUserData?.email || 'User'}</span>
                 {isPremium && <PremiumBadge badge={enrichedUserData.premiumBadge} />}
             </div>
             {isPremium && (
