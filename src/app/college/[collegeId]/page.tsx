@@ -944,7 +944,7 @@ export default function CollegeConfessionsPage() {
               return (
               <Card key={confession.id} className={cn("break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl overflow-hidden", confession.isPremium && 'border-yellow-400/50 shadow-yellow-400/10')}>
                  {confession.isPremium && (
-                    <div className="absolute top-2 right-2 text-yellow-400 z-10 p-1 rounded-full">
+                    <div className="absolute top-2 right-2 text-yellow-400 z-10 p-1">
                         <Gem className="w-5 h-5 neon-glow-primary" />
                     </div>
                 )}
