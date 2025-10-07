@@ -317,7 +317,10 @@ export default function FriendsPage() {
                     </div>
                   </div>
                   <div className="flex gap-2 flex-shrink-0">
-                    <Button variant="outline" size="icon" onClick={() => handleStartChat(friend.id)}><MessageSquare className="h-4 w-4" /></Button>
+                    <Button variant="outline" size="sm" onClick={() => handleStartChat(friend.id)}>
+                        <MessageSquare className="h-4 w-4 mr-2" />
+                        Chat
+                    </Button>
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
                             <Button variant="destructive" size="icon"><UserRoundX className="h-4 w-4" /></Button>
@@ -429,4 +432,6 @@ export default function FriendsPage() {
     </div>
   );
 }
+    
+
     
