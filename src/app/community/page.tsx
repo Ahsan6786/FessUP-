@@ -160,7 +160,7 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
     }
 
     return (
-        <div className="h-full flex flex-col">
+        <div className="h-full flex flex-col bg-card border rounded-2xl">
             <div ref={scrollAreaRef} className="flex-1 overflow-y-auto space-y-4 pr-2 -mr-2 mb-4 p-4">
                 {isLoading ? (
                 <div className="space-y-4">
@@ -243,27 +243,24 @@ export default function CommunityPage() {
     }, [user, firestore]);
 
     return (
-        <div className="px-4 py-8 sm:px-6 lg:px-8 h-[calc(100vh-65px)]">
-             <Card className="h-full flex flex-col">
-                <CardHeader>
-                    <CardTitle>Community Chat</CardTitle>
-                    <CardDescription>Connect with students from your college or from around the world.</CardDescription>
-                </CardHeader>
-                <CardContent className="flex-1 p-0">
-                    <Tabs defaultValue="college" className="w-full h-full flex flex-col">
-                        <TabsList className="grid w-full grid-cols-2 mx-auto max-w-sm">
-                            <TabsTrigger value="college">My College</TabsTrigger>
-                            <TabsTrigger value="global">Global</TabsTrigger>
-                        </TabsList>
-                        <TabsContent value="college" className="mt-2 flex-1">
-                            <ChatRoom chatType="college" collegeId={collegeId} />
-                        </TabsContent>
-                        <TabsContent value="global" className="mt-2 flex-1">
-                            <ChatRoom chatType="global" collegeId={null} />
-                        </TabsContent>
-                    </Tabs>
-                </CardContent>
-             </Card>
+        <div className="px-4 py-8 sm:px-6 lg:px-8 h-[calc(100vh-65px)] flex flex-col">
+            <div>
+                <h1 className="text-3xl font-bold">Community Chat</h1>
+                <p className="text-muted-foreground mt-1">Connect with students from your college or from around the world.</p>
+            </div>
+            
+            <Tabs defaultValue="college" className="w-full h-full flex flex-col mt-4">
+                <TabsList className="grid w-full grid-cols-2 mx-auto max-w-sm">
+                    <TabsTrigger value="college">My College</TabsTrigger>
+                    <TabsTrigger value="global">Global</TabsTrigger>
+                </TabsList>
+                <TabsContent value="college" className="mt-4 flex-1">
+                    <ChatRoom chatType="college" collegeId={collegeId} />
+                </TabsContent>
+                <TabsContent value="global" className="mt-4 flex-1">
+                    <ChatRoom chatType="global" collegeId={null} />
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }
