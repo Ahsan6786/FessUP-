@@ -132,7 +132,6 @@ export default function LandingPage() {
         
         {/* Hero Section */}
         <section className="min-h-screen flex flex-col items-center justify-center text-center pt-20 relative overflow-hidden">
-            <div className="absolute inset-0 bg-grid-black/[0.05] dark:bg-grid-white/[0.05] [mask-image:radial-gradient(ellipse_at_center,transparent_20%,black)]"></div>
              <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-transparent via-transparent to-background dark:to-black z-10"></div>
             <div className="container mx-auto px-4 z-20">
                 <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter font-heading mb-4 animate-fade-in-down">
@@ -222,7 +221,7 @@ export default function LandingPage() {
                 <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Colleges That Can’t Stop Fessing 💅</h2>
                 <div className="flex flex-wrap justify-center items-center gap-8">
                      {featuredCollegeLogos.map((logo, i) => (
-                        <Image key={i} src={logo} alt="College Logo" width={80} height={26} className="transition-all duration-300" />
+                        <Image key={i} src={logo} alt="College Logo" width={60} height={20} className="transition-all duration-300" />
                      ))}
                 </div>
                 <p className="mt-8 text-foreground/60">More campuses joining every week 🚀</p>
