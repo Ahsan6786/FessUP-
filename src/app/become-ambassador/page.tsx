@@ -3,9 +3,10 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Headphones, Wallet, Zap, Star, BarChart3, Rocket, Users, Target, ClipboardList, Send, UserCheck } from 'lucide-react';
+import { Wallet, Zap, Star, BarChart3, Rocket, Users, Target, ClipboardList, Send, UserCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useCollegeSelection } from '@/app/layout';
+import Image from 'next/image';
 
 export default function BecomeAmbassadorPage() {
     const { setIsOpen: setCollegeSelectionOpen, setSignupType } = useCollegeSelection();
@@ -16,7 +17,7 @@ export default function BecomeAmbassadorPage() {
     };
   
     const milestones = [
-        { members: 250, reward: "Samsung Galaxy Buds FE", icon: <Headphones className="w-8 h-8 text-pink-400" />, description: "Get a brand new pair of Samsung Galaxy Buds FE." },
+        { members: 250, reward: "Samsung Galaxy Buds FE", icon: <Image src="/earbuds.png" alt="Samsung Galaxy Buds FE" width={32} height={32} />, description: "Get a brand new pair of Samsung Galaxy Buds FE." },
         { members: 500, reward: "₹10,000 Instant Cash", icon: <Wallet className="w-8 h-8 text-green-400" />, description: "Direct cash reward credited to your account." },
         { members: 1000, reward: "₹30,000 Instant Cash", icon: <Wallet className="w-8 h-8 text-blue-400" />, description: "Big cash reward to celebrate your amazing community growth." }
     ];
@@ -84,7 +85,7 @@ export default function BecomeAmbassadorPage() {
                     {milestones.map((milestone, index) => (
                     <div key={index} className="flex flex-col items-center w-1/3">
                         <div className="z-10 bg-background p-2 rounded-full border-2 border-dashed border-primary">
-                            <div className="bg-primary/10 p-4 rounded-full">
+                            <div className="bg-primary/10 p-4 rounded-full flex items-center justify-center h-16 w-16">
                                 {milestone.icon}
                             </div>
                         </div>
@@ -181,3 +182,5 @@ export default function BecomeAmbassadorPage() {
     </div>
   );
 }
+
+    
