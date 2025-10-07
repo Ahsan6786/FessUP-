@@ -160,7 +160,7 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
     }
 
     return (
-        <div className="h-full flex flex-col bg-card border rounded-2xl">
+        <div className="h-full flex flex-col rounded-2xl">
             <div ref={scrollAreaRef} className="flex-1 overflow-y-auto space-y-4 pr-2 -mr-2 mb-4 p-4">
                 {isLoading ? (
                 <div className="space-y-4">
@@ -186,10 +186,10 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
                                     </p>
                                 )}
                                 <div className={cn(
-                                    'rounded-xl p-3 text-sm',
+                                    'text-sm',
                                     isOwnMessage
-                                        ? 'bg-muted rounded-br-none'
-                                        : 'bg-muted rounded-bl-none'
+                                        ? ''
+                                        : ''
                                 )}>
                                     <p className="whitespace-pre-wrap">{message.text}</p>
                                 </div>
