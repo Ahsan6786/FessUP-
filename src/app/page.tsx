@@ -46,7 +46,7 @@ const Typewriter = ({ words }: { words: string[] }) => {
   }, [blink]);
 
   return (
-    <span className="bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 text-gradient dark:from-pink-400 dark:via-purple-400 dark:to-indigo-400">
+    <span className="bg-gradient-to-r from-primary via-purple-500 to-indigo-500 text-gradient dark:from-primary dark:via-purple-400 dark:to-indigo-400">
       {`${words[index].substring(0, subIndex)}${blink ? '|' : ' '}`}
     </span>
   );
@@ -87,7 +87,7 @@ const LandingNav = () => {
                     <Button asChild variant="ghost" className="text-foreground hover:bg-accent hover:text-accent-foreground text-sm sm:text-base">
                         <Link href="/login">Login</Link>
                     </Button>
-                    <Button size="sm" className="bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold transition-all duration-300 hover:shadow-lg hover:shadow-pink-500/50 rounded-full sm:size-auto sm:px-4 sm:py-2 text-sm sm:text-base neon-glow-primary animate-pulse-slow" onClick={() => setCollegeSelectionOpen(true)}>
+                    <Button size="sm" className="bg-gradient-to-r from-primary to-purple-600 text-white font-bold transition-all duration-300 hover:shadow-lg hover:shadow-primary/50 rounded-full sm:size-auto sm:px-4 sm:py-2 text-sm sm:text-base neon-glow-primary animate-pulse-slow" onClick={() => setCollegeSelectionOpen(true)}>
                         Join Now
                     </Button>
                 </div>
@@ -225,7 +225,7 @@ export default function LandingPage() {
                         "He smiled at me in the canteen again. I’m down bad.",
                         "FessUp! made my boring lectures 10x spicier 💅"
                     ].map((item, i) => (
-                        <Card key={i} className="bg-gradient-to-br from-pink-500/10 to-purple-500/10 border p-6 rounded-xl">
+                        <Card key={i} className="bg-gradient-to-br from-primary/10 to-purple-500/10 border p-6 rounded-xl">
                             <CardContent className="p-0">
                                 <p className="text-lg italic">"{item}"</p>
                             </CardContent>
@@ -251,7 +251,7 @@ export default function LandingPage() {
         {/* CTA Section */}
         <section className="py-16 sm:py-20 fade-in-scroll">
             <div className="container mx-auto px-4 text-center">
-                 <div className="bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 rounded-2xl p-8 sm:p-12 relative overflow-hidden">
+                 <div className="bg-gradient-to-r from-primary via-purple-500 to-indigo-500 rounded-2xl p-8 sm:p-12 relative overflow-hidden">
                     <h2 className="text-3xl sm:text-4xl font-bold font-heading text-white mb-4">Got Something to Confess? 👀</h2>
                     <p className="text-base sm:text-lg text-white/80 mb-8">Join FessUp! — the boldest confession space for college students in India.</p>
                     <Button size="lg" className="bg-white text-black font-bold text-lg px-8 py-6 rounded-full transition-all duration-300 hover:scale-105 animate-pulse-slow" onClick={() => setCollegeSelectionOpen(true)}>

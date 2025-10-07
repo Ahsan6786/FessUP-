@@ -288,20 +288,20 @@ export default function AmbassadorPage() {
                     ) : (
                     <>
                     <header className="text-center mb-10">
-                        <h1 className="text-4xl font-extrabold tracking-tighter text-pink-500">Ambassador Dashboard</h1>
+                        <h1 className="text-4xl font-extrabold tracking-tighter text-primary">Ambassador Dashboard</h1>
                         <p className="text-blue-400 mt-2">Your hub for growth and earnings.</p>
                     </header>
                     
                     <Tabs defaultValue="dashboard" className="w-full">
                         <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 max-w-3xl mx-auto rounded-xl">
-                            <TabsTrigger value="dashboard" className="data-[state=active]:text-pink-500 font-semibold">Dashboard</TabsTrigger>
+                            <TabsTrigger value="dashboard" className="data-[state=active]:text-primary font-semibold">Dashboard</TabsTrigger>
                             <TabsTrigger value="analytics" className="data-[state=active]:text-blue-500 font-semibold">Analytics</TabsTrigger>
-                            <TabsTrigger value="users" className="data-[state=active]:text-pink-500 font-semibold">Users</TabsTrigger>
+                            <TabsTrigger value="users" className="data-[state=active]:text-primary font-semibold">Users</TabsTrigger>
                             <TabsTrigger value="premium" className="data-[state=active]:text-blue-500 font-semibold">Premium</TabsTrigger>
                         </TabsList>
                         <TabsContent value="dashboard" className="mt-8">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <Card className="md:col-span-2 bg-gradient-to-br from-pink-500 to-blue-500 text-primary-foreground p-6 relative overflow-hidden flex flex-col justify-between shadow-lg rounded-2xl">
+                                <Card className="md:col-span-2 bg-gradient-to-br from-primary to-blue-500 text-primary-foreground p-6 relative overflow-hidden flex flex-col justify-between shadow-lg rounded-2xl">
                                     <div className="absolute -top-4 -right-4 w-24 h-24 bg-white/10 rounded-full"></div>
                                     <div className="absolute -bottom-8 -left-8 w-32 h-32 border-4 border-dashed border-white/20 rounded-full"></div>
                                     <div>
@@ -345,13 +345,13 @@ export default function AmbassadorPage() {
                         <TabsContent value="analytics" className="mt-8">
                             <Card>
                                 <CardHeader>
-                                    <CardTitle className="text-pink-500">Member Growth</CardTitle>
+                                    <CardTitle className="text-primary">Member Growth</CardTitle>
                                     <CardDescription className="text-blue-400">Track your cumulative referral growth over time.</CardDescription>
                                 </CardHeader>
                                 <CardContent>
                                     <Tabs defaultValue="weekly">
                                         <TabsList>
-                                            <TabsTrigger value="weekly" className="data-[state=active]:text-pink-500 font-medium">Weekly</TabsTrigger>
+                                            <TabsTrigger value="weekly" className="data-[state=active]:text-primary font-medium">Weekly</TabsTrigger>
                                             <TabsTrigger value="monthly" className="data-[state=active]:text-blue-500 font-medium">Monthly</TabsTrigger>
                                         </TabsList>
                                         <TabsContent value="weekly" className="pt-4">
@@ -405,7 +405,7 @@ export default function AmbassadorPage() {
                         <TabsContent value="users" className="mt-8">
                             <Card>
                                 <CardHeader>
-                                    <CardTitle className="text-pink-500">Referred Users</CardTitle>
+                                    <CardTitle className="text-primary">Referred Users</CardTitle>
                                     <CardDescription className="text-blue-400">Manage users you have referred.</CardDescription>
                                 </CardHeader>
                                 <CardContent>
@@ -444,7 +444,7 @@ export default function AmbassadorPage() {
                                                         <TableCell className="text-right">
                                                             <AlertDialog>
                                                                 <AlertDialogTrigger asChild>
-                                                                    <Button variant="destructive" size="icon" className="h-8 w-8 bg-pink-500 hover:bg-pink-600 text-white">
+                                                                    <Button variant="destructive" size="icon" className="h-8 w-8 bg-primary hover:bg-primary/90 text-white">
                                                                         <Trash2 className="h-4 w-4" />
                                                                     </Button>
                                                                 </AlertDialogTrigger>
@@ -474,7 +474,7 @@ export default function AmbassadorPage() {
                          <TabsContent value="premium" className="mt-8">
                             <Card>
                                 <CardHeader>
-                                    <CardTitle className="text-pink-500">Premium Management</CardTitle>
+                                    <CardTitle className="text-primary">Premium Management</CardTitle>
                                     <CardDescription className="text-blue-400">Grant premium status to your referred users.</CardDescription>
                                 </CardHeader>
                                 <CardContent>

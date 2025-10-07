@@ -11,8 +11,8 @@
     --card-foreground: 240 10% 3.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 3.9%;
-    --primary: 326 100% 65%; /* pink from #ff4ecd */
-    --primary-foreground: 326 100% 98%;
+    --primary: 340 70% 66%; /* New pink from #E56D91 */
+    --primary-foreground: 340 70% 98%;
     --secondary: 258 90% 66%; /* purple from #8b5cf6 */
     --secondary-foreground: 258 90% 10%;
     --muted: 240 5% 96.1%;
@@ -23,9 +23,9 @@
     --destructive-foreground: 0 0% 98%;
     --border: 240 6% 90%;
     --input: 240 6% 90%;
-    --ring: 326 100% 65%;
+    --ring: 340 70% 66%;
     --radius: 1rem;
-    --chart-1: 326 100% 65%;
+    --chart-1: 340 70% 66%;
   }
  
   .dark {
@@ -35,7 +35,7 @@
     --card-foreground: 0 0% 98%;
     --popover: 240 10% 3.9%;
     --popover-foreground: 0 0% 98%;
-    --primary: 340 92% 70%; /* Brighter Pink */
+    --primary: 340 70% 66%; /* Brighter Pink */
     --primary-foreground: 240 10% 3.9%;
     --secondary: 220 25% 15%; /* Dark Blue */
     --secondary-foreground: 220 25% 90%;
@@ -47,9 +47,9 @@
     --destructive-foreground: 0 0% 98%;
     --border: 220 25% 25%;
     --input: 220 25% 20%;
-    --ring: 340 92% 70%;
+    --ring: 340 70% 66%;
     --radius: 1rem;
-    --chart-1: 340 92% 70%;
+    --chart-1: 340 70% 66%;
   }
 
   .love-birds-theme {
@@ -133,20 +133,20 @@
   }
 
   .theme-pink {
-    --primary: 340 92% 70%;
+    --primary: 340 70% 66%;
     --primary-foreground: 240 10% 3.9%;
-    --ring: 340 92% 70%;
+    --ring: 340 70% 66%;
   }
   .dark.theme-pink {
     --background: 340 20% 4%;
     --foreground: 340 10% 90%;
-    --primary: 340 92% 70%;
+    --primary: 340 70% 66%;
     --primary-foreground: 240 10% 3.9%;
     --secondary: 340 20% 10%;
     --card: 340 20% 6%;
     --border: 340 20% 12%;
     --input: 340 20% 12%;
-    --ring: 340 92% 70%;
+    --ring: 340 70% 66%;
   }
 
   .theme-green {

@@ -3,7 +3,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Wallet, Zap, Star, BarChart3, Rocket, Users, Target, ClipboardList, Send, UserCheck } from 'lucide-react';
+import { Wallet, Zap, Star, BarChart3, Rocket, Users, Target, ClipboardList, Send, UserCheck, Headphones } from 'lucide-react';
 import Link from 'next/link';
 import { useCollegeSelection } from '@/app/layout';
 import Image from 'next/image';
@@ -18,14 +18,14 @@ export default function BecomeAmbassadorPage() {
   
     const milestones = [
         { members: 250, reward: "Samsung Galaxy Buds FE", icon: <Image src="/earbuds.png" alt="Samsung Galaxy Buds FE" width={32} height={32} />, description: "Get a brand new pair of Samsung Galaxy Buds FE." },
-        { members: 500, reward: "₹10,000 Instant Cash", icon: <Wallet className="w-8 h-8 text-green-400" />, description: "Direct cash reward credited to your account." },
-        { members: 1000, reward: "₹30,000 Instant Cash", icon: <Wallet className="w-8 h-8 text-blue-400" />, description: "Big cash reward to celebrate your amazing community growth." }
+        { members: 500, reward: "₹10000 Instant Cash", icon: <Wallet className="w-8 h-8 text-green-400" />, description: "Direct cash reward credited to your account." },
+        { members: 1000, reward: "₹30000 Instant Cash", icon: <Wallet className="w-8 h-8 text-blue-400" />, description: "Big cash reward to celebrate your amazing community growth." }
     ];
 
   return (
     <div className="px-4 py-8 sm:px-6 lg:px-8">
       <header className="text-center mb-12">
-        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tighter bg-gradient-to-r from-pink-500 to-blue-500 text-transparent bg-clip-text">
+        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tighter bg-gradient-to-r from-primary to-blue-500 text-transparent bg-clip-text">
           FessUp! Ambassador Program
         </h1>
         <p className="max-w-2xl mx-auto mt-4 text-lg text-muted-foreground">
@@ -100,7 +100,7 @@ export default function BecomeAmbassadorPage() {
                 </div>
             </div>
              <div className="text-center mt-8">
-                 <div className="inline-block bg-gradient-to-r from-pink-500 to-blue-500 text-primary-foreground font-bold py-2 px-4 rounded-full">
+                 <div className="inline-block bg-gradient-to-r from-primary to-blue-500 text-primary-foreground font-bold py-2 px-4 rounded-full">
                     Unlimited Tokens - Always Active
                 </div>
                 <p className="text-muted-foreground mt-2">Post, comment, and engage without any token restrictions—forever.</p>
@@ -167,7 +167,7 @@ export default function BecomeAmbassadorPage() {
 
         {/* CTA */}
         <section className="text-center">
-            <Card className="max-w-2xl mx-auto bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 text-primary-foreground p-8">
+            <Card className="max-w-2xl mx-auto bg-gradient-to-r from-primary via-purple-500 to-indigo-500 text-primary-foreground p-8">
                 <CardTitle className="text-3xl">Join the FessUp! Ambassador Program Today!</CardTitle>
                 <CardDescription className="text-primary-foreground/80 my-4">
                     Become a leader, get unlimited tokens, and unlock amazing rewards. Start referring. Earn. Celebrate. Repeat.
