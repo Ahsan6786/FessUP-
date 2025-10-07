@@ -8,9 +8,9 @@ export const colleges = [
   { id: 'coep', name: 'COEP Tech', logo: '/coep.png' },
   { id: 'dypatil', name: 'Dr. D.Y. Patil Institute', logo: '/dypatil.png' },
   { id: 'lnct-university-bhopal', name: 'LNCT University - Bhopal', logo: '/lnct.png' },
-  { id: 'iit-madras', name: 'IIT Madras', logo: 'https://upload.wikimedia.org/wikipedia/en/a/a9/IIT_Madras_Logo.svg' },
-  { id: 'iit-delhi', name: 'IIT Delhi', logo: 'https://upload.wikimedia.org/wikipedia/en/6/6f/IIT_Delhi_Logo.svg' },
-  { id: 'iit-bombay', name: 'IIT Bombay', logo: 'https://upload.wikimedia.org/wikipedia/en/0/0b/IIT_Bombay_Logo.svg' },
+  { id: 'iit-madras', name: 'IIT Madras', logo: '/iit-madras.png' },
+  { id: 'iit-delhi', name: 'IIT Delhi', logo: '/iit-delhi.png' },
+  { id: 'iit-bombay', name: 'IIT Bombay', logo: '/iit-bombay.png' },
   { id: 'iit-kanpur', name: 'IIT Kanpur', logo: 'https://upload.wikimedia.org/wikipedia/en/7/72/IIT_Kanpur_Logo.svg' },
   { id: 'iit-kharagpur', name: 'IIT Kharagpur', logo: 'https://upload.wikimedia.org/wikipedia/en/1/11/IIT_Kharagpur_Logo.svg' },
   { id: 'iit-roorkee', name: 'IIT Roorkee', logo: 'https://upload.wikimedia.org/wikipedia/en/8/8d/IIT_Roorkee_Logo.svg' },
@@ -127,5 +127,6 @@ export const colleges = [
     
 
     
+
 
 
