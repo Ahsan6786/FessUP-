@@ -84,6 +84,7 @@ interface UserLike {
 interface UserData {
     tokens: number;
     collegeId: string;
+    premiumEndDate?: Timestamp;
 }
 
 interface Friend {
@@ -135,6 +136,12 @@ export default function CollegeConfessionsPage() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
+
+  const isPremium = useMemo(() => {
+    if (!userData || !userData.premiumEndDate) return false;
+    return userData.premiumEndDate.toDate() > new Date();
+  }, [userData]);
+
 
   const categoryThemes = useMemo(() => {
     const themes: Record<string, string> = {};
@@ -751,35 +758,37 @@ export default function CollegeConfessionsPage() {
                             className="rounded-xl"
                           />
                         </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="photo" className="text-left">
-                                Photo (Optional)
-                            </Label>
-                            {photoPreview ? (
-                                <div className="relative">
-                                    <Image src={photoPreview} alt="Preview" width={100} height={100} className="rounded-md object-cover h-24 w-24" />
-                                    <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={removePhoto}>
-                                        <XCircle className="h-4 w-4" />
+                        {isPremium && (
+                            <div className="space-y-2">
+                                <Label htmlFor="photo" className="text-left">
+                                    Photo (Premium Feature)
+                                </Label>
+                                {photoPreview ? (
+                                    <div className="relative">
+                                        <Image src={photoPreview} alt="Preview" width={100} height={100} className="rounded-md object-cover h-24 w-24" />
+                                        <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={removePhoto}>
+                                            <XCircle className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                ) : (
+                                    <>
+                                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2">
+                                        <Camera />
+                                        Add Photo
                                     </Button>
-                                </div>
-                            ) : (
-                                <>
-                                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2">
-                                    <Camera />
-                                    Add Photo
-                                </Button>
-                                <Input 
-                                    id="photo"
-                                    type="file"
-                                    accept="image/png, image/jpeg, image/gif"
-                                    ref={fileInputRef}
-                                    onChange={handleFileChange}
-                                    className="hidden"
-                                />
-                                </>
-                            )}
-                            <p className="text-xs text-muted-foreground">Max 1MB. PNG, JPG, GIF.</p>
-                        </div>
+                                    <Input 
+                                        id="photo"
+                                        type="file"
+                                        accept="image/png, image/jpeg, image/gif"
+                                        ref={fileInputRef}
+                                        onChange={handleFileChange}
+                                        className="hidden"
+                                    />
+                                    </>
+                                )}
+                                <p className="text-xs text-muted-foreground">Max 1MB. PNG, JPG, GIF.</p>
+                            </div>
+                        )}
                     </div>
                     <DialogFooter>
                         <DialogClose asChild>
@@ -829,13 +838,13 @@ export default function CollegeConfessionsPage() {
               return (
               <Card key={confession.id} className="break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl overflow-hidden">
                 {confession.photoURL && (
-                    <div className="p-4 flex justify-center">
-                        <div className="relative max-h-96 w-auto">
-                            <Image src={confession.photoURL} alt="Confession photo" width={400} height={400} className="rounded-lg object-contain max-h-96 w-auto" />
+                    <div className="p-4 flex justify-center bg-muted/20">
+                         <div className="relative max-h-96 w-auto">
+                            <Image src={confession.photoURL} alt="Confession photo" width={400} height={400} className="rounded-lg object-contain max-h-96 w-auto h-auto" style={{ height: 'auto' }}/>
                         </div>
                     </div>
                 )}
-                <CardContent className="p-6 pt-0">
+                <CardContent className={cn("p-6", confession.photoURL && "pt-4")}>
                   {confession.text && (
                     <p className="text-card-foreground/90 whitespace-pre-wrap">
                       {confession.text}
