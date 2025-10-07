@@ -48,7 +48,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail, MessageCircle, Shield, Camera, XCircle, X } from 'lucide-react';
+import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail, MessageCircle, Shield, Camera, XCircle, X, Gem } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -69,6 +69,7 @@ interface Confession {
   commentCount?: number;
   reportCount?: number;
   photoURL?: string;
+  isPremium?: boolean;
 }
 
 interface Category {
@@ -440,6 +441,7 @@ export default function CollegeConfessionsPage() {
                 likeCount: 0,
                 commentCount: 0,
                 reportCount: 0,
+                isPremium: isPremium
             };
             if(photoPreview) {
                 confessionData.photoURL = photoPreview;
@@ -845,10 +847,15 @@ export default function CollegeConfessionsPage() {
               const isPending = pendingRequests.includes(confession.authorId);
 
               return (
-              <Card key={confession.id} className="break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl overflow-hidden">
+              <Card key={confession.id} className={cn("break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl overflow-hidden", confession.isPremium && 'border-yellow-400/50 shadow-yellow-400/10')}>
+                 {confession.isPremium && (
+                    <div className="absolute top-3 right-3 text-yellow-400 z-10">
+                        <Gem className="w-5 h-5 neon-glow-primary" />
+                    </div>
+                )}
                 {confession.photoURL && (
                     <div className="p-4 flex justify-center bg-muted/20">
-                         <div className="relative h-96">
+                         <div className="relative h-64 md:h-96">
                             <Image src={confession.photoURL} alt="Confession photo" width={400} height={300} className="rounded-lg object-contain h-full w-auto" />
                         </div>
                     </div>

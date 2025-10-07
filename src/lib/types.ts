@@ -5,6 +5,8 @@ export interface Confession {
   id: string;
   text: string;
   createdAt: Timestamp;
+  photoURL?: string;
+  isPremium?: boolean;
 }
 
 export interface User {

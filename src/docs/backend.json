@@ -55,7 +55,8 @@
         "likeCount": { "type": "number" },
         "commentCount": { "type": "number" },
         "reportCount": { "type": "number" },
-        "photoURL": { "type": "string", "format": "uri", "description": "URL of the photo attached to the confession." }
+        "photoURL": { "type": "string", "format": "uri", "description": "URL of the photo attached to the confession." },
+        "isPremium": { "type": "boolean", "description": "Indicates if the confession was posted by a premium user." }
       },
       "required": ["id", "categoryId", "content", "submissionDate", "authorId"]
     },
@@ -147,7 +148,9 @@
         "senderId": { "type": "string" },
         "senderPhotoURL": { "type": "string", "format": "uri" },
         "senderEmail": { "type": "string", "format": "email" },
-        "senderCollegeId": { "type": "string" }
+        "senderCollegeId": { "type": "string" },
+        "isPremium": { "type": "boolean" },
+        "premiumBadge": { "type": "string" }
       },
       "required": ["id", "text", "createdAt", "senderId"]
     },
