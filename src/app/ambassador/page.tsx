@@ -54,23 +54,19 @@ export default function AmbassadorPage() {
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
     const [ambassadorData, setAmbassadorData] = useState<AmbassadorData | null>(null);
     const [isCopied, setIsCopied] = useState(false);
-    const [referredUsers, setReferredUsers] = useState<AppUser[]>([]);
     const [weeklyChartData, setWeeklyChartData] = useState<ChartData[]>([]);
     const [monthlyChartData, setMonthlyChartData] = useState<ChartData[]>([]);
     const [showWelcome, setShowWelcome] = useState(false);
     const [ambassadorName, setAmbassadorName] = useState('');
     const [tokenAmounts, setTokenAmounts] = useState<Record<string, number>>({});
 
-    const usersQuery = useMemoFirebase(() => {
-        if (!firestore || !ambassadorData?.collegeId) return null;
-        // Fetch users from the same college as the ambassador
-        return query(
-            collection(firestore, 'users'), 
-            where('collegeId', '==', ambassadorData.collegeId)
-        );
-    }, [firestore, ambassadorData?.collegeId]);
+    const referredUsersQuery = useMemoFirebase(() => {
+        if (!firestore || !user?.uid) return null;
+        // Fetch users referred by this ambassador for analytics and management
+        return query(collection(firestore, 'users'), where('referredBy', '==', user.uid));
+    }, [firestore, user?.uid]);
 
-    const { data: allUsers, isLoading: areUsersLoading } = useCollection<AppUser>(usersQuery);
+    const { data: referredUsers, isLoading: areUsersLoading } = useCollection<AppUser>(referredUsersQuery);
 
     useEffect(() => {
         const checkAmbassadorAndFetchData = async () => {
@@ -96,13 +92,6 @@ export default function AmbassadorPage() {
                         // Update the flag in Firestore so it doesn't show again
                         updateDoc(userDocRef, { hasSeenWelcome: true });
                     }
-
-                    // Fetch users referred by this ambassador for analytics
-                    const referredUsersQuery = query(collection(firestore, 'users'), where('referredBy', '==', user.uid));
-                    const referredUsersSnapshot = await getDocs(referredUsersQuery);
-                    const fetchedReferredUsers = referredUsersSnapshot.docs.map(d => ({id: d.id, ...d.data()} as AppUser));
-                    setReferredUsers(fetchedReferredUsers);
-
                 } else if (userData.role !== 'ambassador') {
                     toast({ title: 'Access Denied', description: 'You are not registered as an ambassador.', variant: 'destructive'});
                     router.push('/');
@@ -119,7 +108,7 @@ export default function AmbassadorPage() {
     }, [user, isUserLoading, firestore, router, toast]);
 
     useEffect(() => {
-        if (referredUsers.length === 0) return;
+        if (!referredUsers || referredUsers.length === 0) return;
 
         // Process Weekly Data (Cumulative)
         const today = new Date();
@@ -416,8 +405,8 @@ export default function AmbassadorPage() {
                         <TabsContent value="users" className="mt-8">
                             <Card>
                                 <CardHeader>
-                                    <CardTitle className="text-pink-500">User Overview</CardTitle>
-                                    <CardDescription className="text-blue-400">List of registered users in your college.</CardDescription>
+                                    <CardTitle className="text-pink-500">Referred Users</CardTitle>
+                                    <CardDescription className="text-blue-400">Manage users you have referred.</CardDescription>
                                 </CardHeader>
                                 <CardContent>
                                     {areUsersLoading ? (
@@ -438,7 +427,7 @@ export default function AmbassadorPage() {
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
-                                                {allUsers?.filter(u => u.role === 'user').map((appUser) => (
+                                                {referredUsers?.filter(u => u.role === 'user').map((appUser) => (
                                                     <TableRow key={appUser.id}>
                                                         <TableCell className="font-medium truncate max-w-xs">{appUser.email}</TableCell>
                                                         <TableCell className="text-center">{appUser.tokens}</TableCell>
@@ -486,7 +475,7 @@ export default function AmbassadorPage() {
                             <Card>
                                 <CardHeader>
                                     <CardTitle className="text-pink-500">Premium Management</CardTitle>
-                                    <CardDescription className="text-blue-400">Grant premium status to users in your college.</CardDescription>
+                                    <CardDescription className="text-blue-400">Grant premium status to your referred users.</CardDescription>
                                 </CardHeader>
                                 <CardContent>
                                      {areUsersLoading ? (
@@ -503,7 +492,7 @@ export default function AmbassadorPage() {
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
-                                                {allUsers?.filter(u => u.role === 'user').map((appUser) => {
+                                                {referredUsers?.filter(u => u.role === 'user').map((appUser) => {
                                                     const isPremium = appUser.premiumEndDate && appUser.premiumEndDate.toDate() > new Date();
                                                     return (
                                                     <TableRow key={appUser.id}>
