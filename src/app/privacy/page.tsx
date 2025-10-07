@@ -6,15 +6,15 @@ import { Button } from '@/components/ui/button';
 export default function PrivacyPolicyPage() {
   return (
     <div className="bg-background text-foreground min-h-screen">
-       <header className="py-4 border-b">
-            <div className="container mx-auto px-4 flex justify-between items-center">
+       <header className="py-4 border-b sticky top-0 bg-background/80 backdrop-blur-sm z-10">
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
                 <Link href="/" className="text-2xl font-bold text-foreground tracking-wider">FessUp!</Link>
                 <Button asChild variant="outline">
                     <Link href="/">Back to Home</Link>
                 </Button>
             </div>
         </header>
-      <main className="container mx-auto max-w-4xl px-4 py-12">
+      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <Card>
           <CardHeader>
             <CardTitle className="text-4xl font-extrabold tracking-tight">Privacy Policy</CardTitle>
