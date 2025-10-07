@@ -91,6 +91,10 @@ export default {
           from: { opacity: '0', transform: 'translateY(10px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
         },
+        'slide-in-up': {
+          from: { transform: 'translateY(100%)' },
+          to: { transform: 'translateY(0)' },
+        },
         'pulse-slow': {
           '0%, 100%': { transform: 'scale(1)', opacity: '1' },
           '50%': { transform: 'scale(1.05)', opacity: '0.9' },
@@ -112,9 +116,10 @@ export default {
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
-        'fade-in': 'fade-in 0.5s ease-in-out',
+        'fade-in': 'fade-in 0.3s ease-out',
         'fade-in-down': 'fade-in-down 0.5s ease-in-out',
-        'fade-in-up': 'fade-in-up 0.5s ease-in-out',
+        'fade-in-up': 'fade-in-up 0.5s ease-out',
+        'slide-in-up': 'slide-in-up 0.4s cubic-bezier(0.25, 1, 0.5, 1)',
         'pulse-slow': 'pulse-slow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         'logo-creation': 'logo-creation 1s ease-out',
         'grid': 'grid 15s linear infinite',
@@ -124,3 +129,5 @@ export default {
   },
   plugins: [require('tailwindcss-animate')],
 } satisfies Config;
+
+    

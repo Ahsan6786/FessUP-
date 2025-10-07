@@ -45,11 +45,10 @@ import {
   DialogDescription,
   DialogFooter,
   DialogClose,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail, MessageCircle, Shield, Camera, XCircle } from 'lucide-react';
+import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail, MessageCircle, Shield, Camera, XCircle, X } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -710,103 +709,104 @@ export default function CollegeConfessionsPage() {
         {isUserLoading ? (
             <Skeleton className="h-10 w-40 rounded-full" />
         ) : user ? (
-          <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-            <DialogTrigger asChild>
-                <Button className="rounded-full w-full sm:w-auto">
-                    <Plus className="mr-2 h-4 w-4" /> New Confession
-                </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px] rounded-2xl">
-                 <form onSubmit={handleSubmit}>
-                    <DialogHeader>
-                        <DialogTitle>Share Your Secret</DialogTitle>
-                        <DialogDescription>
-                            Your confession will be posted anonymously. This will cost 5 tokens.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                        <div className="space-y-2">
-                          <Label htmlFor="category" className="text-left">
-                            Category
-                          </Label>
-                          <Select onValueChange={setSelectedCategory} value={selectedCategory} disabled={noCategoriesExist || areCategoriesLoading}>
-                            <SelectTrigger id="category" className="rounded-xl">
-                              <SelectValue placeholder={areCategoriesLoading ? "Loading categories..." : (noCategoriesExist ? "No categories available" : "Select a category")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {categories.map((category) => (
-                                <SelectItem key={category.id} value={category.id}>
-                                  {category.name === 'Relationship' ? 'Love birds' : category.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          {noCategoriesExist && (
-                            <p className="text-xs text-muted-foreground">No categories found. They may need to be created in the database.</p>
-                          )}
-                        </div>
-                        <div className="space-y-2">
-                           <Label htmlFor="confession-text" className="text-left">
-                            Confession
-                          </Label>
-                          <Textarea
-                            id="confession-text"
-                            value={newConfession}
-                            onChange={(e) => setNewConfession(e.target.value)}
-                            placeholder="I need to confess that..."
-                            rows={6}
-                            className="rounded-xl"
-                          />
-                        </div>
-                        {isPremium && (
-                            <div className="space-y-2">
-                                <Label htmlFor="photo" className="text-left">
-                                    Photo (Premium Feature)
-                                </Label>
-                                {photoPreview ? (
-                                    <div className="relative">
-                                        <Image src={photoPreview} alt="Preview" width={100} height={100} className="rounded-md object-cover h-24 w-24" />
-                                        <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={removePhoto}>
-                                            <XCircle className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                ) : (
-                                    <>
-                                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2">
-                                        <Camera />
-                                        Add Photo
-                                    </Button>
-                                    <Input 
-                                        id="photo"
-                                        type="file"
-                                        accept="image/png, image/jpeg, image/gif"
-                                        ref={fileInputRef}
-                                        onChange={handleFileChange}
-                                        className="hidden"
-                                    />
-                                    </>
-                                )}
-                                <p className="text-xs text-muted-foreground">Max 1MB. PNG, JPG, GIF.</p>
-                            </div>
-                        )}
-                    </div>
-                    <DialogFooter>
-                        <DialogClose asChild>
-                            <Button type="button" variant="secondary" className="rounded-full">Cancel</Button>
-                        </DialogClose>
-                        <Button type="submit" disabled={isSubmitting || noCategoriesExist || (userData?.tokens ?? 0) < 5} className="rounded-full mt-2 sm:mt-0">
-                          {isSubmitting ? 'Submitting...' : 'Confess Anonymously'}
-                        </Button>
-                    </DialogFooter>
-                 </form>
-            </DialogContent>
-          </Dialog>
+            <Button className="rounded-full w-full sm:w-auto" onClick={() => setIsFormOpen(true)}>
+                <Plus className="mr-2 h-4 w-4" /> New Confession
+            </Button>
         ) : (
             <Button asChild>
               <Link href="/login">Login to Post</Link>
             </Button>
         )}
       </div>
+
+       {isFormOpen && (
+        <div 
+            className="fixed inset-0 z-50 bg-black/80 animate-fade-in"
+            onClick={() => setIsFormOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="fixed bottom-0 left-0 right-0 bg-card border-t rounded-t-2xl shadow-2xl p-6 animate-slide-in-up max-h-[90vh] overflow-y-auto"
+          >
+             <form onSubmit={handleSubmit}>
+                <div className="flex justify-between items-center mb-4">
+                    <h2 className="text-2xl font-bold">Share Your Secret</h2>
+                    <Button type="button" variant="ghost" size="icon" onClick={() => setIsFormOpen(false)}>
+                        <X />
+                    </Button>
+                </div>
+                <p className="text-muted-foreground mb-6">Your confession will be posted anonymously. This will cost 5 tokens.</p>
+                <div className="grid gap-6">
+                    <div className="space-y-2 animate-fade-in-up" style={{animationDelay: '100ms'}}>
+                      <Label htmlFor="category">Category</Label>
+                      <Select onValueChange={setSelectedCategory} value={selectedCategory} disabled={noCategoriesExist || areCategoriesLoading}>
+                        <SelectTrigger id="category" className="rounded-xl">
+                          <SelectValue placeholder={areCategoriesLoading ? "Loading categories..." : (noCategoriesExist ? "No categories available" : "Select a category")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories.map((category) => (
+                            <SelectItem key={category.id} value={category.id}>
+                              {category.name === 'Relationship' ? 'Love birds' : category.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {noCategoriesExist && (
+                        <p className="text-xs text-muted-foreground">No categories found.</p>
+                      )}
+                    </div>
+                    <div className="space-y-2 animate-fade-in-up" style={{animationDelay: '200ms'}}>
+                       <Label htmlFor="confession-text">Confession</Label>
+                      <Textarea
+                        id="confession-text"
+                        value={newConfession}
+                        onChange={(e) => setNewConfession(e.target.value)}
+                        placeholder="I need to confess that..."
+                        rows={6}
+                        className="rounded-xl"
+                      />
+                    </div>
+                    {isPremium && (
+                        <div className="space-y-2 animate-fade-in-up" style={{animationDelay: '300ms'}}>
+                            <Label htmlFor="photo">Photo (Premium Feature)</Label>
+                            {photoPreview ? (
+                                <div className="relative w-fit">
+                                    <Image src={photoPreview} alt="Preview" width={100} height={100} className="rounded-md object-cover h-24 w-24" />
+                                    <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={removePhoto}>
+                                        <XCircle className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            ) : (
+                                <>
+                                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2">
+                                    <Camera />
+                                    Add Photo
+                                </Button>
+                                <Input 
+                                    id="photo"
+                                    type="file"
+                                    accept="image/png, image/jpeg, image/gif"
+                                    ref={fileInputRef}
+                                    onChange={handleFileChange}
+                                    className="hidden"
+                                />
+                                </>
+                            )}
+                            <p className="text-xs text-muted-foreground">Max 1MB. PNG, JPG, GIF.</p>
+                        </div>
+                    )}
+                </div>
+                <div className="mt-8 flex justify-end gap-2 animate-fade-in-up" style={{animationDelay: '400ms'}}>
+                    <Button type="button" variant="secondary" className="rounded-full" onClick={() => setIsFormOpen(false)}>Cancel</Button>
+                    <Button type="submit" disabled={isSubmitting || noCategoriesExist || (userData?.tokens ?? 0) < 5} className="rounded-full">
+                      {isSubmitting ? 'Submitting...' : 'Confess Anonymously'}
+                    </Button>
+                </div>
+             </form>
+             <p className="text-center text-xs text-muted-foreground mt-4 opacity-50 font-bold tracking-widest uppercase">FessUp!</p>
+          </div>
+        </div>
+      )}
 
       {!user && !isUserLoading && (
          <Card className="mb-8 text-center">
@@ -839,8 +839,8 @@ export default function CollegeConfessionsPage() {
               <Card key={confession.id} className="break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl overflow-hidden">
                 {confession.photoURL && (
                     <div className="p-4 flex justify-center bg-muted/20">
-                         <div className="relative max-h-96 w-auto">
-                            <Image src={confession.photoURL} alt="Confession photo" width={400} height={400} className="rounded-lg object-contain max-h-96 w-auto h-auto" style={{ height: 'auto' }}/>
+                         <div className="relative h-96 w-full">
+                            <Image src={confession.photoURL} alt="Confession photo" layout="fill" className="rounded-lg object-contain" />
                         </div>
                     </div>
                 )}
@@ -981,4 +981,6 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
+    
+
     
