@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Gem, CheckCircle, Crown, Star, Sparkles, Ghost, Shield, LifeBuoy, Paintbrush, Camera } from 'lucide-react';
+import { Gem, CheckCircle, Crown, Star, Sparkles, Ghost, Shield, LifeBuoy, Paintbrush, Camera, Flame, Heart } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import type { User } from '@/lib/types';
@@ -23,6 +23,10 @@ const badges = [
     { id: 'star', icon: <Star className="w-8 h-8" />, label: 'Star' },
     { id: 'sparkles', icon: <Sparkles className="w-8 h-8" />, label: 'Sparkler' },
     { id: 'ghost', icon: <Ghost className="w-8 h-8" />, label: 'Spooky' },
+    { id: 'shield', icon: <Shield className="w-8 h-8" />, label: 'Guardian' },
+    { id: 'gem', icon: <Gem className="w-8 h-8" />, label: 'Gem' },
+    { id: 'flame', icon: <Flame className="w-8 h-8" />, label: 'Fiery' },
+    { id: 'heart', icon: <Heart className="w-8 h-8" />, label: 'Heart' },
 ];
 
 const Countdown = ({ expiryDate }: { expiryDate: Date }) => {
@@ -181,13 +185,14 @@ export default function PremiumPage() {
                                 key={badge.id}
                                 onClick={() => handleSelectBadge(badge.id)}
                                 className={cn(
-                                    'relative p-4 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all duration-300 rounded-xl bg-card border-2',
+                                    'relative p-4 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all duration-300 rounded-xl border-2',
+                                    'bg-card hover:border-primary/50',
                                     selectedBadge === badge.id 
                                         ? 'border-primary ring-4 ring-primary/30' 
-                                        : 'border-transparent hover:border-primary/50 bg-muted/50'
+                                        : 'border-transparent'
                                 )}
                             >
-                                <div className="text-yellow-400 p-4 bg-gradient-to-br from-yellow-400/20 to-transparent rounded-full">
+                                <div className="text-yellow-400 p-4 bg-gradient-to-br from-yellow-400/10 to-transparent rounded-full">
                                     {badge.icon}
                                 </div>
                                 <p className="font-semibold text-lg">{badge.label}</p>
@@ -254,3 +259,5 @@ export default function PremiumPage() {
     </div>
   );
 }
+
+    
