@@ -3,9 +3,9 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { useAuth, useFirestore } from '@/firebase';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -22,14 +22,14 @@ import Link from 'next/link';
 import { useCollegeSelection } from '@/app/layout';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowLeft } from 'lucide-react';
-
+import { Separator } from '@/components/ui/separator';
 
 // Helper to generate a random referral code
 const generateReferralCode = () => {
     return Math.random().toString(36).substring(2, 8).toUpperCase();
 }
 
-interface UserData {
+export interface UserData {
     uid: string;
     email: string | null;
     name?: string;
@@ -52,6 +52,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('user');
 
   const auth = useAuth();
@@ -60,7 +61,7 @@ export default function SignupPage() {
   const searchParams = useSearchParams();
   const { toast } = useToast();
   const [collegeId, setCollegeId] = useState<string | null>(null);
-  const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
+  const { setIsOpen: setCollegeSelectionOpen, setSignupType } = useCollegeSelection();
 
 
   useEffect(() => {
@@ -68,20 +69,17 @@ export default function SignupPage() {
     setActiveTab(tab);
     setEmail('');
 
-    if (tab === 'user' || tab === 'ambassador') {
-        const storedCollegeId = localStorage.getItem('selectedCollege');
-        if (!storedCollegeId) {
-          toast({
-            title: 'No College Selected',
-            description: 'Please select your college before signing up.',
-            variant: 'destructive',
-          });
-          // Redirect to home or open selection modal
-          router.push('/');
-          setCollegeSelectionOpen(true);
-        } else {
-          setCollegeId(storedCollegeId);
-        }
+    const storedCollegeId = localStorage.getItem('selectedCollege');
+    if (storedCollegeId) {
+      setCollegeId(storedCollegeId);
+    } else if (tab === 'user' || tab === 'ambassador') {
+      toast({
+        title: 'No College Selected',
+        description: 'Please select your college before signing up.',
+        variant: 'destructive',
+      });
+      router.push('/');
+      setCollegeSelectionOpen(true);
     }
   }, [router, toast, searchParams, setCollegeSelectionOpen]);
 
@@ -152,7 +150,61 @@ export default function SignupPage() {
         description: error.message,
         variant: 'destructive',
       });
-      setIsLoading(false);
+    } finally {
+        setIsLoading(false);
+    }
+  };
+
+  const handleGoogleSignUp = async () => {
+    if (!auth || !firestore) return;
+    if ((activeTab === 'user' || activeTab === 'ambassador') && !collegeId) {
+        toast({ title: 'Please select a college first', variant: 'destructive' });
+        setCollegeSelectionOpen(true);
+        return;
+    }
+    setIsGoogleLoading(true);
+    try {
+        const provider = new GoogleAuthProvider();
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+
+        const userDocRef = doc(firestore, 'users', user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+
+        if (userDocSnap.exists()) {
+            toast({ title: 'Account Exists', description: 'This Google account is already registered. Please log in.', variant: 'destructive' });
+            router.push('/login');
+            return;
+        }
+
+        const referralCode = generateReferralCode();
+        const photoURL = user.photoURL || `https://picsum.photos/seed/${Math.random()}/200/200`;
+
+        const userData: UserData = {
+            uid: user.uid,
+            email: user.email,
+            name: user.displayName || '',
+            tokens: 30,
+            totalTokensEarned: 30,
+            totalTokensSpent: 0,
+            referralCode: referralCode,
+            referredBy: null,
+            hasClaimedInitialReward: true,
+            photoURL: photoURL,
+            role: 'user', // Google sign up is for users only
+            collegeId: collegeId,
+            createdAt: serverTimestamp(),
+        };
+
+        await setDoc(userDocRef, userData);
+        toast({ title: 'Account created! 30 tokens awarded.' });
+        new Audio('/m.mp3').play();
+        router.push(`/college/${collegeId}`);
+        
+    } catch(error: any) {
+        toast({ title: 'Google Sign-Up Failed', description: error.message, variant: 'destructive' });
+    } finally {
+        setIsGoogleLoading(false);
     }
   };
 
@@ -186,7 +238,22 @@ export default function SignupPage() {
                     <TabsTrigger value="ambassador">Ambassador</TabsTrigger>
                     <TabsTrigger value="admin">Admin</TabsTrigger>
                 </TabsList>
-                <form onSubmit={handleSignup} className="space-y-4 pt-6">
+
+                {activeTab === 'user' && (
+                     <div className="pt-6">
+                        <Button variant="outline" className="w-full" onClick={handleGoogleSignUp} disabled={isLoading || isGoogleLoading || !collegeId}>
+                           {isGoogleLoading ? 'Signing up...' : 'Sign up with Google'}
+                        </Button>
+                    </div>
+                )}
+                 
+                <div className="flex items-center gap-4 my-6">
+                    <Separator className="flex-1" />
+                    <span className="text-xs text-muted-foreground">OR</span>
+                    <Separator className="flex-1" />
+                </div>
+
+                <form onSubmit={handleSignup} className="space-y-4">
                     {activeTab === 'ambassador' && (
                         <div className="space-y-2">
                             <Label htmlFor="name">Full Name</Label>
@@ -197,7 +264,7 @@ export default function SignupPage() {
                                 required
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
-                                disabled={isLoading}
+                                disabled={isLoading || isGoogleLoading}
                             />
                         </div>
                     )}
@@ -210,7 +277,7 @@ export default function SignupPage() {
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        disabled={isLoading}
+                        disabled={isLoading || isGoogleLoading}
                     />
                     {activeTab === 'admin' && <p className="text-xs text-muted-foreground">Only the authorized admin can register.</p>}
                     </div>
@@ -223,10 +290,10 @@ export default function SignupPage() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Must be at least 6 characters"
-                        disabled={isLoading}
+                        disabled={isLoading || isGoogleLoading}
                     />
                     </div>
-                    <Button type="submit" className="w-full" disabled={isLoading || ((activeTab === 'user' || activeTab === 'ambassador') && !collegeId)}>
+                    <Button type="submit" className="w-full" disabled={isLoading || isGoogleLoading || ((activeTab === 'user' || activeTab === 'ambassador') && !collegeId)}>
                         {isLoading ? 'Creating account...' : `Sign Up as ${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}`}
                     </Button>
                 </form>

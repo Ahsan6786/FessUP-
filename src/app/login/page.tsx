@@ -3,9 +3,9 @@
 
 import { useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { signInWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
+import { signInWithEmailAndPassword, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { useAuth, useFirestore } from '@/firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -22,13 +22,20 @@ import Link from 'next/link';
 import { useCollegeSelection } from '@/app/layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ArrowLeft } from 'lucide-react';
+import type { UserData } from '../signup/page';
+import { Separator } from '@/components/ui/separator';
 
 const ADMIN_EMAIL = "ahsan.khan@mitwpu.edu.in";
+
+const generateReferralCode = () => {
+    return Math.random().toString(36).substring(2, 8).toUpperCase();
+}
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('user');
   
   const auth = useAuth();
@@ -44,6 +51,32 @@ export default function LoginPage() {
     setEmail('');
   }, [searchParams]);
 
+  const handleSuccessfulLogin = (userData: any) => {
+    if (userData.role === 'admin') {
+      toast({ title: 'Admin login successful!' });
+      router.push('/admin');
+    } else if (userData.role === 'ambassador') {
+      if (userData.status === 'approved') {
+        toast({ title: 'Ambassador login successful!' });
+        new Audio('/m.mp3').play();
+        sessionStorage.setItem('showAmbassadorWelcome', 'true');
+        sessionStorage.setItem('ambassadorName', userData.name || '');
+        router.push('/ambassador');
+      } else {
+        toast({ title: `Application ${userData.status}`, description: `Your ambassador application is ${userData.status}.` });
+        auth?.signOut();
+      }
+    } else {
+      if (userData.collegeId) {
+        toast({ title: 'Login successful!' });
+        new Audio('/m.mp3').play();
+        router.push(`/college/${userData.collegeId}`);
+      } else {
+        toast({ title: 'College not selected', description: 'Please select your college to continue.', variant: 'destructive' });
+        setCollegeSelectionOpen(true);
+      }
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,42 +109,11 @@ export default function LoginPage() {
 
       const userData = userDocSnap.data();
 
-      if (isAdminLogin) {
-          if (userData.role === 'admin') {
-              toast({ title: 'Admin login successful!' });
-              router.push('/admin');
-          } else {
-              throw new Error('You are not an admin.');
-          }
-      } else if (isAmbassadorLogin) {
-          if (userData.role !== 'ambassador') {
-              throw new Error('You are not registered as an ambassador.');
-          }
-          if (userData.status === 'approved') {
-              toast({ title: 'Ambassador login successful!' });
-              new Audio('/m.mp3').play();
-              sessionStorage.setItem('showAmbassadorWelcome', 'true');
-              sessionStorage.setItem('ambassadorName', userData.name || '');
-              router.push('/ambassador');
-          } else if (userData.status === 'pending') {
-              toast({ title: 'Application Pending', description: 'Your ambassador application is still under review.' });
-              await auth.signOut();
-          } else {
-              toast({ title: 'Application Rejected', description: 'Your ambassador application was not approved.', variant: 'destructive'});
-              await auth.signOut();
-          }
-      } else { // Regular user login
-          if (userData.role !== 'user') {
-               throw new Error('Please use the correct login tab (Ambassador or Admin).');
-          }
-          if (userData.collegeId) {
-              toast({ title: 'Login successful!' });
-              new Audio('/m.mp3').play();
-              router.push(`/college/${userData.collegeId}`);
-          } else {
-              throw new Error('Could not find your registered college.');
-          }
+       if ((isAmbassadorLogin && userData.role !== 'ambassador') || (isAdminLogin && userData.role !== 'admin') || (!isAmbassadorLogin && !isAdminLogin && userData.role !== 'user')) {
+         throw new Error('Please use the correct login tab for your role.');
       }
+      
+      handleSuccessfulLogin(userData);
 
     } catch (error: any) {
       toast({
@@ -119,7 +121,60 @@ export default function LoginPage() {
         description: error.message,
         variant: 'destructive',
       });
-      setIsLoading(false);
+    } finally {
+        setIsLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (!auth || !firestore) return;
+    setIsGoogleLoading(true);
+
+    try {
+        const provider = new GoogleAuthProvider();
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+
+        const userDocRef = doc(firestore, 'users', user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+
+        if (userDocSnap.exists()) {
+            // Existing user
+            handleSuccessfulLogin(userDocSnap.data());
+        } else {
+            // New user, prompt for college selection then create user doc
+            const storedCollegeId = localStorage.getItem('selectedCollege');
+            if (storedCollegeId) {
+                 const referralCode = generateReferralCode();
+                const photoURL = user.photoURL || `https://picsum.photos/seed/${Math.random()}/200/200`;
+
+                const newUser: UserData = {
+                    uid: user.uid,
+                    email: user.email,
+                    name: user.displayName || '',
+                    tokens: 30,
+                    totalTokensEarned: 30,
+                    totalTokensSpent: 0,
+                    referralCode: referralCode,
+                    referredBy: null,
+                    hasClaimedInitialReward: true,
+                    photoURL: photoURL,
+                    role: 'user',
+                    collegeId: storedCollegeId,
+                    createdAt: serverTimestamp(),
+                };
+                await setDoc(userDocRef, newUser);
+                handleSuccessfulLogin(newUser);
+            } else {
+                toast({ title: 'Welcome!', description: 'Please select your college to complete signup.' });
+                setSignupType('user');
+                setCollegeSelectionOpen(true);
+            }
+        }
+    } catch (error: any) {
+        toast({ title: 'Google Sign-In Failed', description: error.message, variant: 'destructive' });
+    } finally {
+        setIsGoogleLoading(false);
     }
   };
 
@@ -186,7 +241,19 @@ export default function LoginPage() {
                     <TabsTrigger value="ambassador">Ambassador</TabsTrigger>
                     <TabsTrigger value="admin">Admin</TabsTrigger>
                 </TabsList>
-                <form onSubmit={handleLogin} className="space-y-4 pt-6">
+                <div className="pt-6">
+                    <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={isLoading || isGoogleLoading}>
+                        {isGoogleLoading ? 'Signing in...' : 'Sign in with Google'}
+                    </Button>
+                </div>
+
+                <div className="flex items-center gap-4 my-6">
+                    <Separator className="flex-1" />
+                    <span className="text-xs text-muted-foreground">OR</span>
+                    <Separator className="flex-1" />
+                </div>
+                
+                <form onSubmit={handleLogin} className="space-y-4">
                     <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
                     <Input
@@ -196,7 +263,7 @@ export default function LoginPage() {
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        disabled={isLoading}
+                        disabled={isLoading || isGoogleLoading}
                     />
                     </div>
                     <div className="space-y-2">
@@ -207,7 +274,7 @@ export default function LoginPage() {
                                 variant="link"
                                 className="px-0 h-auto text-xs text-primary"
                                 onClick={handleForgotPassword}
-                                disabled={isLoading}
+                                disabled={isLoading || isGoogleLoading}
                             >
                                 Forgot Password?
                             </Button>
@@ -218,10 +285,10 @@ export default function LoginPage() {
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                         disabled={isLoading}
+                         disabled={isLoading || isGoogleLoading}
                     />
                     </div>
-                    <Button type="submit" className="w-full" disabled={isLoading}>
+                    <Button type="submit" className="w-full" disabled={isLoading || isGoogleLoading}>
                     {isLoading ? 'Logging in...' : `Login as ${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}`}
                     </Button>
                 </form>
