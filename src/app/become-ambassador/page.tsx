@@ -17,9 +17,9 @@ export default function BecomeAmbassadorPage() {
     };
   
     const milestones = [
-        { members: 250, reward: "Samsung Galaxy Buds FE", icon: <Image src="/earbuds.png" alt="Samsung Galaxy Buds FE" width={32} height={32} />, description: "Get a brand new pair of Samsung Galaxy Buds FE." },
-        { members: 500, reward: "₹10000 Instant Cash", icon: <Wallet className="w-8 h-8 text-green-400" />, description: "Direct cash reward credited to your account." },
-        { members: 1000, reward: "₹30000 Instant Cash", icon: <Wallet className="w-8 h-8 text-blue-400" />, description: "Big cash reward to celebrate your amazing community growth." }
+        { members: 250, reward: "₹2000 Instant Cash", icon: <Wallet className="w-8 h-8 text-green-400" />, description: "Direct cash reward for growing the community." },
+        { members: 500, reward: "₹5000 Instant Cash", icon: <Wallet className="w-8 h-8 text-blue-400" />, description: "Big cash reward for your amazing growth." },
+        { members: 1000, reward: "₹12000 Instant Cash", icon: <Wallet className="w-8 h-8 text-purple-400" />, description: "Huge cash reward to celebrate your impact." }
     ];
 
   return (
@@ -99,11 +99,15 @@ export default function BecomeAmbassadorPage() {
                     ))}
                 </div>
             </div>
-             <div className="text-center mt-8">
+             <div className="text-center mt-8 space-y-4">
                  <div className="inline-block bg-gradient-to-r from-primary to-blue-500 text-primary-foreground font-bold py-2 px-4 rounded-full">
                     Unlimited Tokens - Always Active
                 </div>
                 <p className="text-muted-foreground mt-2">Post, comment, and engage without any token restrictions—forever.</p>
+                <div className="inline-block bg-gradient-to-r from-green-500 to-teal-500 text-primary-foreground font-bold py-2 px-4 rounded-full">
+                    First Payout: ₹100
+                </div>
+                <p className="text-muted-foreground mt-2">Get 10 people to join premium membership and withdraw your first ₹100 reward!</p>
             </div>
         </section>
 
@@ -182,5 +186,3 @@ export default function BecomeAmbassadorPage() {
     </div>
   );
 }
-
-    

@@ -35,7 +35,7 @@ export default function PaymentPage() {
       <Card className="max-w-md w-full text-center shadow-2xl">
         <CardHeader>
           <CardTitle className="text-2xl font-bold">Complete Your Purchase</CardTitle>
-          <CardDescription>Scan the QR code with Paytm, PhonePe, or Google Pay to upgrade for ₹99.</CardDescription>
+          <CardDescription>Scan the QR code with Paytm, PhonePe, or Google Pay to upgrade for ₹29.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-6">
           <div className="p-4 bg-white rounded-lg">
