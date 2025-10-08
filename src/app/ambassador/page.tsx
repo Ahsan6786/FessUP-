@@ -4,7 +4,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc, updateDoc, increment, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc, updateDoc, increment, writeBatch, onSnapshot } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -58,7 +58,6 @@ export default function AmbassadorPage() {
     const [weeklyChartData, setWeeklyChartData] = useState<ChartData[]>([]);
     const [monthlyChartData, setMonthlyChartData] = useState<ChartData[]>([]);
     const [showWelcome, setShowWelcome] = useState(false);
-    const [ambassadorName, setAmbassadorName] = useState('');
     const [tokenAmounts, setTokenAmounts] = useState<Record<string, number>>({});
     const [premiumReferrals, setPremiumReferrals] = useState(0);
 
@@ -71,28 +70,28 @@ export default function AmbassadorPage() {
     const { data: referredUsers, isLoading: areUsersLoading } = useCollection<AppUser>(referredUsersQuery);
 
     useEffect(() => {
-        const checkAmbassadorAndFetchData = async () => {
-            if (isUserLoading || !firestore) return;
-            if (!user) {
-                router.push('/login?type=ambassador');
-                return;
-            }
-
-            const userDocRef = doc(firestore, 'users', user.uid);
-            const userDocSnap = await getDoc(userDocRef);
-
+        if (isUserLoading || !firestore) return;
+        if (!user) {
+            router.push('/login?type=ambassador');
+            return;
+        }
+    
+        const userDocRef = doc(firestore, 'users', user.uid);
+    
+        const unsubscribe = onSnapshot(userDocRef, (userDocSnap) => {
             if (userDocSnap.exists()) {
                 const userData = userDocSnap.data() as AmbassadorData;
                 if (userData.role === 'ambassador' && userData.status === 'approved') {
                     setIsAuthorized(true);
                     setAmbassadorData(userData);
-                    setAmbassadorName(userData.name || '');
-
-                    // Check if the welcome animation should be shown
-                    if (userData.hasSeenWelcome === false) {
-                        setShowWelcome(true);
-                        // Update the flag in Firestore so it doesn't show again
-                        updateDoc(userDocRef, { hasSeenWelcome: true });
+    
+                    if (isCheckingAuth) { // Only do this on the initial load
+                        // Check if the welcome animation should be shown
+                        if (userData.hasSeenWelcome === false) {
+                            setShowWelcome(true);
+                            // Update the flag in Firestore so it doesn't show again
+                            updateDoc(userDocRef, { hasSeenWelcome: true });
+                        }
                     }
                 } else if (userData.role !== 'ambassador') {
                     toast({ title: 'Access Denied', description: 'You are not registered as an ambassador.', variant: 'destructive'});
@@ -105,18 +104,30 @@ export default function AmbassadorPage() {
                  router.push('/');
             }
             setIsCheckingAuth(false);
-        };
-        checkAmbassadorAndFetchData();
+        }, (error) => {
+            const permissionError = new FirestorePermissionError({ operation: 'get', path: userDocRef.path });
+            errorEmitter.emit('permission-error', permissionError);
+            setIsCheckingAuth(false);
+        });
+    
+        // Cleanup the subscription on component unmount
+        return () => unsubscribe();
+    
     }, [user, isUserLoading, firestore, router, toast]);
 
     useEffect(() => {
-        if (!referredUsers || referredUsers.length === 0) return;
+        if (!referredUsers) return;
 
         // Count premium referrals
         const premiumCount = referredUsers.filter(u => u.premiumEndDate && u.premiumEndDate.toDate() > new Date()).length;
         setPremiumReferrals(premiumCount);
 
 
+        if (referredUsers.length === 0) {
+            setWeeklyChartData([]);
+            setMonthlyChartData([]);
+            return;
+        };
         // Process Weekly Data (Cumulative)
         const today = new Date();
         const last7Days = eachDayOfInterval({ start: subDays(today, 6), end: today });
@@ -291,7 +302,7 @@ export default function AmbassadorPage() {
 
     return (
         <>
-            <AmbassadorWelcomeScreen show={showWelcome} name={ambassadorName} onFinished={() => setShowWelcome(false)} />
+            <AmbassadorWelcomeScreen show={showWelcome} name={ambassadorData?.name || ''} onFinished={() => setShowWelcome(false)} />
             
             {/* Don't render the main content if the welcome screen is showing */}
             {!showWelcome && (
@@ -343,7 +354,7 @@ export default function AmbassadorPage() {
                                         <UsersRound className="h-4 w-4 text-muted-foreground" />
                                     </CardHeader>
                                     <CardContent>
-                                        <div className="text-3xl font-bold text-primary">{ambassadorData.referredUsersCount}</div>
+                                        <div className="text-3xl font-bold text-primary">{referredUsers?.length ?? 0}</div>
                                     </CardContent>
                                 </Card>
                                 
@@ -587,3 +598,5 @@ export default function AmbassadorPage() {
         </>
     );
 }
+
+    
