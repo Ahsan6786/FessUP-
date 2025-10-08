@@ -151,7 +151,7 @@ export default function LandingPage() {
         <LandingNav />
         
         {/* Hero Section */}
-        <section className="min-h-screen flex flex-col items-center justify-center text-center pt-20 relative overflow-hidden">
+        <section className="flex flex-col items-center justify-center text-center pt-32 pb-16 md:pt-40 md:pb-24 relative overflow-hidden">
              <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-transparent via-transparent to-background dark:to-black z-10"></div>
             <div className="container mx-auto px-4 z-20">
                 <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter font-heading mb-4 animate-fade-in-down">
