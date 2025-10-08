@@ -73,7 +73,9 @@ export default function LoginPage() {
         new Audio('/m.mp3').play();
         router.push(`/college/${userData.collegeId}`);
       } else {
+        // This case handles existing users (e.g. via email) who haven't selected a college
         toast({ title: 'College not selected', description: 'Please select your college to continue.', variant: 'destructive' });
+        setSignupType('user');
         setCollegeSelectionOpen(true);
       }
     }
@@ -143,34 +145,10 @@ export default function LoginPage() {
             // Existing user
             handleSuccessfulLogin(userDocSnap.data());
         } else {
-            // New user, prompt for college selection then create user doc
-            const storedCollegeId = localStorage.getItem('selectedCollege');
-            if (storedCollegeId) {
-                 const referralCode = generateReferralCode();
-                const photoURL = user.photoURL || `https://picsum.photos/seed/${Math.random()}/200/200`;
-
-                const newUser: UserData = {
-                    uid: user.uid,
-                    email: user.email,
-                    name: user.displayName || '',
-                    tokens: 30,
-                    totalTokensEarned: 30,
-                    totalTokensSpent: 0,
-                    referralCode: referralCode,
-                    referredBy: null,
-                    hasClaimedInitialReward: true,
-                    photoURL: photoURL,
-                    role: 'user',
-                    collegeId: storedCollegeId,
-                    createdAt: serverTimestamp(),
-                };
-                await setDoc(userDocRef, newUser);
-                handleSuccessfulLogin(newUser);
-            } else {
-                toast({ title: 'Welcome!', description: 'Please select your college to complete signup.' });
-                setSignupType('user');
-                setCollegeSelectionOpen(true);
-            }
+            // New user, prompt for college selection
+            toast({ title: 'Welcome!', description: 'Please select your college to complete signup.' });
+            setSignupType('user');
+            setCollegeSelectionOpen(true);
         }
     } catch (error: any) {
         toast({ title: 'Google Sign-In Failed', description: error.message, variant: 'destructive' });
