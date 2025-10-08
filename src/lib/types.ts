@@ -6,6 +6,7 @@ export interface Confession {
   text: string;
   createdAt: Timestamp;
   photoURL?: string;
+  audioURL?: string;
   isPremium?: boolean;
 }
 

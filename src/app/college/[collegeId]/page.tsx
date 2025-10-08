@@ -234,7 +234,7 @@ export default function CollegeConfessionsPage() {
     // Cleanup on component unmount or when activeTab changes
     return () => {
       if (themeClass) {
-        document.documentElement.classList.remove(className);
+        document.documentElement.classList.remove(themeClass);
       }
     }
   }, [activeCategory, categoryThemes]);
@@ -859,12 +859,12 @@ export default function CollegeConfessionsPage() {
 
        {isFormOpen && (
         <div 
-            className="fixed inset-0 z-50 bg-black/80 animate-fade-in"
+            className="fixed inset-0 z-50 bg-black/80 animate-in fade-in-0"
             onClick={() => setIsFormOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="fixed bottom-0 left-0 right-0 bg-card border-t rounded-t-2xl shadow-2xl p-6 animate-slide-in-up max-h-[90vh] overflow-y-auto"
+            className="fixed bottom-0 left-0 right-0 bg-card border-t rounded-t-2xl shadow-2xl p-6 animate-in slide-in-from-bottom-full duration-300 max-h-[90vh] overflow-y-auto"
           >
              <form onSubmit={handleSubmit}>
                 <div className="flex justify-between items-center mb-4">
@@ -875,7 +875,7 @@ export default function CollegeConfessionsPage() {
                 </div>
                 <p className="text-muted-foreground mb-6">Your confession will be posted anonymously. A text confession costs 5 tokens, and a photo confession costs 10 tokens.</p>
                 <div className="grid gap-6">
-                    <div className="space-y-2 animate-fade-in-up" style={{animationDelay: '100ms'}}>
+                    <div className="space-y-2 animate-in fade-in-0 slide-in-from-bottom-2 duration-300" style={{animationDelay: '100ms'}}>
                       <Label htmlFor="category">Category</Label>
                       <Select onValueChange={setSelectedCategory} value={selectedCategory} disabled={noCategoriesExist || areCategoriesLoading}>
                         <SelectTrigger id="category" className="rounded-xl">
@@ -893,7 +893,7 @@ export default function CollegeConfessionsPage() {
                         <p className="text-xs text-muted-foreground">No categories found.</p>
                       )}
                     </div>
-                    <div className="space-y-2 animate-fade-in-up" style={{animationDelay: '200ms'}}>
+                    <div className="space-y-2 animate-in fade-in-0 slide-in-from-bottom-2 duration-300" style={{animationDelay: '200ms'}}>
                        <Label htmlFor="confession-text">Confession</Label>
                       <Textarea
                         id="confession-text"
@@ -904,7 +904,7 @@ export default function CollegeConfessionsPage() {
                         className="rounded-xl"
                       />
                     </div>
-                     <div className="space-y-4 animate-fade-in-up" style={{animationDelay: '300ms'}}>
+                     <div className="space-y-4 animate-in fade-in-0 slide-in-from-bottom-2 duration-300" style={{animationDelay: '300ms'}}>
                         <Label>Attachments</Label>
                         <div className="flex gap-4">
                             <div className="flex-1 space-y-2">
@@ -956,7 +956,7 @@ export default function CollegeConfessionsPage() {
                         <p className="text-xs text-muted-foreground">Max 1MB for photos. Audio has no time limit.</p>
                     </div>
                 </div>
-                <div className="mt-8 flex justify-end gap-2 animate-fade-in-up" style={{animationDelay: '400ms'}}>
+                <div className="mt-8 flex justify-end gap-2 animate-in fade-in-0 slide-in-from-bottom-2 duration-300" style={{animationDelay: '400ms'}}>
                     <Button type="button" variant="secondary" className="rounded-full" onClick={() => setIsFormOpen(false)}>Cancel</Button>
                     <Button type="submit" disabled={isSubmitting || noCategoriesExist || (userData?.tokens ?? 0) < (photoFile ? 10 : 5)} className="rounded-full">
                       {isSubmitting ? 'Submitting...' : 'Confess Anonymously'}
@@ -1169,13 +1169,3 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
-    
-
-    
-
-    
-
-    
-
-    
-
