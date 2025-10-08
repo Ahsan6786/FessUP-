@@ -89,8 +89,8 @@ export default function LeaderboardPage() {
                         <ol className="space-y-4">
                             {leaderboardData.map((college, index) => (
                                 <li key={college.id}>
-                                    <Card className="p-4 transition-all hover:bg-muted/50 hover:shadow-md">
-                                        <div className="flex items-center gap-3 sm:gap-4">
+                                    <Card className="p-3 sm:p-4 transition-all hover:bg-muted/50 hover:shadow-md">
+                                        <div className="flex items-center gap-2 sm:gap-4">
                                             <div className={cn("text-xl sm:text-2xl font-bold w-8 text-center flex-shrink-0", getRankColor(index))}>
                                                 {index < 3 ? <Crown className="w-6 h-6 mx-auto" /> : <span className="text-base sm:text-lg">#{index + 1}</span>}
                                             </div>
@@ -102,10 +102,10 @@ export default function LeaderboardPage() {
                                                 className="rounded-md flex-shrink-0"
                                             />
                                             <div className="flex-1 min-w-0">
-                                                <p className="font-bold text-base sm:text-lg text-card-foreground truncate">{college.collegeName}</p>
+                                                <p className="font-bold text-sm sm:text-base text-card-foreground truncate">{college.collegeName}</p>
                                             </div>
                                             <div className="text-right flex-shrink-0">
-                                                <p className="text-lg sm:text-xl font-bold text-primary">{college.totalPosts}</p>
+                                                <p className="text-base sm:text-xl font-bold text-primary">{college.totalPosts}</p>
                                                 <p className="text-xs text-muted-foreground flex items-center gap-1 justify-end"><BarChart className="w-3 h-3"/> Posts</p>
                                             </div>
                                         </div>
