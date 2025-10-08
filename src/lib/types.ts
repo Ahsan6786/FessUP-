@@ -57,5 +57,3 @@ export interface ChatMessage {
   isPremium?: boolean;
   premiumBadge?: string;
 }
-    
-    
