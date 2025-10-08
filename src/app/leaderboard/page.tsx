@@ -54,7 +54,7 @@ export default function LeaderboardPage() {
 
                 allCollegesData.sort((a, b) => b.totalPosts - a.totalPosts);
                 
-                setLeaderboardData(allCollegesData.slice(0, 5));
+                setLeaderboardData(allCollegesData.slice(0, 10));
             } catch (error) {
                 console.error("Error fetching leaderboard data:", error);
             } finally {
@@ -77,7 +77,7 @@ export default function LeaderboardPage() {
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <Crown className="text-yellow-400" />
-                        Top 5 Most Active Colleges
+                        Top 10 Most Active Colleges
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -90,22 +90,22 @@ export default function LeaderboardPage() {
                             {leaderboardData.map((college, index) => (
                                 <li key={college.id}>
                                     <Card className="p-4 transition-all hover:bg-muted/50 hover:shadow-md">
-                                        <div className="flex items-center gap-4">
-                                            <div className={cn("text-2xl font-bold w-8 text-center", getRankColor(index))}>
-                                                {index < 3 ? <Crown className="w-6 h-6 mx-auto" /> : `#${index + 1}`}
+                                        <div className="flex items-center gap-3 sm:gap-4">
+                                            <div className={cn("text-xl sm:text-2xl font-bold w-8 text-center flex-shrink-0", getRankColor(index))}>
+                                                {index < 3 ? <Crown className="w-6 h-6 mx-auto" /> : <span className="text-base sm:text-lg">#{index + 1}</span>}
                                             </div>
                                             <Image 
                                                 src={getCollegeLogo(college.id)} 
                                                 alt={`${college.collegeName} logo`}
                                                 width={40}
                                                 height={40}
-                                                className="rounded-md"
+                                                className="rounded-md flex-shrink-0"
                                             />
                                             <div className="flex-1 min-w-0">
-                                                <p className="font-bold text-lg text-card-foreground truncate">{college.collegeName}</p>
+                                                <p className="font-bold text-base sm:text-lg text-card-foreground truncate">{college.collegeName}</p>
                                             </div>
-                                            <div className="text-right">
-                                                <p className="text-xl font-bold text-primary">{college.totalPosts}</p>
+                                            <div className="text-right flex-shrink-0">
+                                                <p className="text-lg sm:text-xl font-bold text-primary">{college.totalPosts}</p>
                                                 <p className="text-xs text-muted-foreground flex items-center gap-1 justify-end"><BarChart className="w-3 h-3"/> Posts</p>
                                             </div>
                                         </div>
@@ -123,4 +123,3 @@ export default function LeaderboardPage() {
         </div>
     );
 }
-
