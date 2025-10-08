@@ -8,7 +8,7 @@ import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc, u
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Copy, Check, Users, BarChart, Trash2, LineChart, UsersRound, Wallet, Share2, Ticket, Gem, ArrowLeft } from 'lucide-react';
+import { Copy, Check, Users, BarChart, Trash2, LineChart, UsersRound, Wallet, Share2, Ticket, Gem, ArrowLeft, Banknote, IndianRupee } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { User as AppUser } from '@/lib/types';
@@ -38,6 +38,7 @@ interface AmbassadorData extends AppUser {
     referredUsersCount: number;
     totalTokensEarned: number;
     collegeId: string;
+    referralEarnings: number;
 }
 
 interface ChartData {
@@ -59,6 +60,7 @@ export default function AmbassadorPage() {
     const [showWelcome, setShowWelcome] = useState(false);
     const [ambassadorName, setAmbassadorName] = useState('');
     const [tokenAmounts, setTokenAmounts] = useState<Record<string, number>>({});
+    const [premiumReferrals, setPremiumReferrals] = useState(0);
 
     const referredUsersQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
@@ -109,6 +111,11 @@ export default function AmbassadorPage() {
 
     useEffect(() => {
         if (!referredUsers || referredUsers.length === 0) return;
+
+        // Count premium referrals
+        const premiumCount = referredUsers.filter(u => u.premiumEndDate && u.premiumEndDate.toDate() > new Date()).length;
+        setPremiumReferrals(premiumCount);
+
 
         // Process Weekly Data (Cumulative)
         const today = new Date();
@@ -235,36 +242,44 @@ export default function AmbassadorPage() {
     };
 
     const handlePremiumToggle = async (targetUser: AppUser) => {
-        if (!firestore) return;
+        if (!firestore || !user) return;
         const isCurrentlyPremium = targetUser.premiumEndDate && targetUser.premiumEndDate.toDate() > new Date();
         if (isCurrentlyPremium) return; // Ambassadors can only grant, not revoke
 
         const userDocRef = doc(firestore, 'users', targetUser.id);
+        const ambassadorDocRef = doc(firestore, 'users', user.uid);
         const now = new Date();
         const endDate = add(now, { months: 1 });
 
-        const updatePayload = {
+        const batch = writeBatch(firestore);
+
+        const premiumUpdatePayload = {
             premiumStartDate: Timestamp.fromDate(now),
             premiumEndDate: Timestamp.fromDate(endDate),
             tokens: increment(150),
             totalTokensEarned: increment(150),
         };
+        batch.update(userDocRef, premiumUpdatePayload);
 
-        updateDoc(userDocRef, updatePayload)
-        .then(() => {
+        // Add referral earnings to ambassador
+        batch.update(ambassadorDocRef, {
+            referralEarnings: increment(10)
+        });
+
+        try {
+            await batch.commit();
             toast({
                 title: "Premium Granted!",
-                description: `${targetUser.email} is now a premium member and has received 150 tokens.`,
+                description: `${targetUser.email} is now a premium member and has received 150 tokens. You earned ₹10!`,
             });
-        })
-        .catch(error => {
+        } catch (error) {
             const permissionError = new FirestorePermissionError({
                 path: userDocRef.path,
                 operation: 'update',
-                requestResourceData: updatePayload,
+                requestResourceData: premiumUpdatePayload,
             });
             errorEmitter.emit('permission-error', permissionError);
-        });
+        }
     }
 
     const chartConfig = {
@@ -293,15 +308,16 @@ export default function AmbassadorPage() {
                     </header>
                     
                     <Tabs defaultValue="dashboard" className="w-full">
-                        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 max-w-3xl mx-auto rounded-xl">
+                        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 max-w-4xl mx-auto rounded-xl">
                             <TabsTrigger value="dashboard" className="data-[state=active]:text-primary font-semibold">Dashboard</TabsTrigger>
                             <TabsTrigger value="analytics" className="data-[state=active]:text-blue-500 font-semibold">Analytics</TabsTrigger>
-                            <TabsTrigger value="users" className="data-[state=active]:text-primary font-semibold">Users</TabsTrigger>
-                            <TabsTrigger value="premium" className="data-[state=active]:text-blue-500 font-semibold">Premium</TabsTrigger>
+                            <TabsTrigger value="earnings" className="data-[state=active]:text-primary font-semibold">Earnings</TabsTrigger>
+                            <TabsTrigger value="users" className="data-[state=active]:text-blue-500 font-semibold">Users</TabsTrigger>
+                            <TabsTrigger value="premium" className="data-[state=active]:text-primary font-semibold">Premium</TabsTrigger>
                         </TabsList>
                         <TabsContent value="dashboard" className="mt-8">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <Card className="md:col-span-2 bg-gradient-to-br from-primary to-blue-500 text-primary-foreground p-6 relative overflow-hidden flex flex-col justify-between shadow-lg rounded-2xl">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <Card className="md:col-span-3 bg-gradient-to-br from-primary to-blue-500 text-primary-foreground p-6 relative overflow-hidden flex flex-col justify-between shadow-lg rounded-2xl">
                                     <div className="absolute -top-4 -right-4 w-24 h-24 bg-white/10 rounded-full"></div>
                                     <div className="absolute -bottom-8 -left-8 w-32 h-32 border-4 border-dashed border-white/20 rounded-full"></div>
                                     <div>
@@ -330,14 +346,24 @@ export default function AmbassadorPage() {
                                         <div className="text-3xl font-bold text-primary">{ambassadorData.referredUsersCount}</div>
                                     </CardContent>
                                 </Card>
-
+                                
                                 <Card>
                                     <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                        <CardTitle className="text-sm font-medium text-muted-foreground">Total Tokens Earned</CardTitle>
-                                        <Wallet className="h-4 w-4 text-muted-foreground" />
+                                        <CardTitle className="text-sm font-medium text-muted-foreground">Premium Referrals</CardTitle>
+                                        <Gem className="h-4 w-4 text-muted-foreground" />
                                     </CardHeader>
                                     <CardContent>
-                                        <div className="text-3xl font-bold text-primary">{ambassadorData.totalTokensEarned}</div>
+                                        <div className="text-3xl font-bold text-primary">{premiumReferrals}</div>
+                                    </CardContent>
+                                </Card>
+                                
+                                <Card>
+                                    <CardHeader className="flex flex-row items-center justify-between pb-2">
+                                        <CardTitle className="text-sm font-medium text-muted-foreground">Total Earnings</CardTitle>
+                                        <Banknote className="h-4 w-4 text-muted-foreground" />
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="text-3xl font-bold text-primary">₹{ambassadorData.referralEarnings || 0}</div>
                                     </CardContent>
                                 </Card>
                             </div>
@@ -402,6 +428,30 @@ export default function AmbassadorPage() {
                                 </CardContent>
                             </Card>
                         </TabsContent>
+                         <TabsContent value="earnings" className="mt-8">
+                             <Card>
+                                <CardHeader>
+                                    <CardTitle className="text-primary">Referral Earnings</CardTitle>
+                                    <CardDescription className="text-blue-400">Track your earnings from premium referrals.</CardDescription>
+                                </CardHeader>
+                                <CardContent className="space-y-6">
+                                    <div className="text-center p-8 bg-muted rounded-xl">
+                                        <p className="text-muted-foreground">Total Earnings</p>
+                                        <p className="text-5xl font-extrabold text-primary">₹{ambassadorData.referralEarnings || 0}</p>
+                                    </div>
+                                    <Card>
+                                        <CardHeader>
+                                            <CardTitle className="text-lg">How it works</CardTitle>
+                                        </CardHeader>
+                                        <CardContent className="text-muted-foreground space-y-2">
+                                            <p><span className="font-semibold text-primary">Earn ₹10</span> for every referred user who upgrades to Premium.</p>
+                                            <p><span className="font-semibold text-primary">First Payout at ₹100.</span> You can withdraw your earnings once you reach ₹100.</p>
+                                            <p>Contact support to initiate a payout.</p>
+                                        </CardContent>
+                                    </Card>
+                                </CardContent>
+                             </Card>
+                         </TabsContent>
                         <TabsContent value="users" className="mt-8">
                             <Card>
                                 <CardHeader>
@@ -475,7 +525,7 @@ export default function AmbassadorPage() {
                             <Card>
                                 <CardHeader>
                                     <CardTitle className="text-primary">Premium Management</CardTitle>
-                                    <CardDescription className="text-blue-400">Grant premium status to your referred users.</CardDescription>
+                                    <CardDescription className="text-blue-400">Grant premium status to your referred users and earn.</CardDescription>
                                 </CardHeader>
                                 <CardContent>
                                      {areUsersLoading ? (
@@ -511,7 +561,7 @@ export default function AmbassadorPage() {
                                                                     <AlertDialogHeader>
                                                                     <AlertDialogTitle>Grant Premium?</AlertDialogTitle>
                                                                     <AlertDialogDescription>
-                                                                        Are you sure you want to grant a 1-month premium subscription to {appUser.email}? This will give them 150 bonus tokens.
+                                                                        Are you sure you want to grant a 1-month premium subscription to {appUser.email}? This will give them 150 bonus tokens and you will earn ₹10.
                                                                     </AlertDialogDescription>
                                                                     </AlertDialogHeader>
                                                                     <AlertDialogFooter>
@@ -537,3 +587,5 @@ export default function AmbassadorPage() {
         </>
     );
 }
+
+    

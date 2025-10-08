@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Coins, Gift, Copy, Check, Ticket, Star, Share2 } from 'lucide-react';
+import { Coins, Gift, Copy, Check, Ticket, Star, Share2, IndianRupee } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -35,6 +35,7 @@ interface UserData {
   referralCode: string;
   referredBy: string | null;
   hasClaimedInitialReward: boolean;
+  referralEarnings: number;
 }
 
 export default function TokensPage() {
@@ -307,6 +308,26 @@ export default function TokensPage() {
                     </Button>
                 </CardContent>
             </Card>
+            
+            <Card className="md:col-span-2">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-lg">
+                        <IndianRupee />
+                        Premium Referral Earnings
+                    </CardTitle>
+                    <CardDescription>Earn real money when your friends buy premium!</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="text-center p-6 bg-muted rounded-xl">
+                        <p className="text-muted-foreground">Total Earnings</p>
+                        <p className="text-4xl font-extrabold text-primary">₹{userData.referralEarnings || 0}</p>
+                    </div>
+                    <div className="text-sm text-muted-foreground space-y-1">
+                        <p><span className="font-semibold text-card-foreground">How it works:</span> You earn ₹10 for every person you referred who purchases a Premium membership.</p>
+                        <p><span className="font-semibold text-card-foreground">Payouts:</span> Your first payout is available once you reach ₹100. Contact support to claim your earnings.</p>
+                    </div>
+                </CardContent>
+            </Card>
 
         </div>
       ) : (
@@ -320,3 +341,5 @@ export default function TokensPage() {
     </div>
   );
 }
+
+    

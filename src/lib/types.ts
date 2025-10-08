@@ -26,6 +26,8 @@ export interface User {
     premiumBadge?: string;
     premiumStartDate?: Timestamp;
     premiumEndDate?: Timestamp;
+    referredBy?: string | null;
+    referralEarnings?: number;
 }
 
 export interface FriendRequest {
@@ -54,4 +56,5 @@ export interface ChatMessage {
   isPremium?: boolean;
   premiumBadge?: string;
 }
+    
     

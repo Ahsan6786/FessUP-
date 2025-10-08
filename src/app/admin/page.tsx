@@ -4,7 +4,7 @@
 import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { doc, getDoc, collection, query, updateDoc, increment, where, getDocs, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, collection, query, updateDoc, increment, where, getDocs, Timestamp, writeBatch } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -160,37 +160,44 @@ export default function AdminPage() {
     
         const userDocRef = doc(firestore, 'users', targetUser.id);
         const isCurrentlyPremium = targetUser.premiumEndDate && targetUser.premiumEndDate.toDate() > new Date();
-        
-        let updatePayload: any;
-    
+        const batch = writeBatch(firestore);
+
         if (isCurrentlyPremium) { // Revoke premium
-            updatePayload = { premiumEndDate: Timestamp.fromDate(new Date(0)) }; // Set to epoch
+            batch.update(userDocRef, { premiumEndDate: Timestamp.fromDate(new Date(0)) }); // Set to epoch
         } else { // Grant premium
             const now = new Date();
             const endDate = add(now, { months: 1 });
-            updatePayload = { 
+            const premiumPayload = { 
                 premiumStartDate: Timestamp.fromDate(now),
                 premiumEndDate: Timestamp.fromDate(endDate),
                 tokens: increment(150),
                 totalTokensEarned: increment(150),
             };
+            batch.update(userDocRef, premiumPayload);
+
+            // If user was referred, credit the referrer
+            if (targetUser.referredBy) {
+                const referrerDocRef = doc(firestore, 'users', targetUser.referredBy);
+                batch.update(referrerDocRef, {
+                    referralEarnings: increment(10)
+                });
+            }
         }
     
-        updateDoc(userDocRef, updatePayload)
-        .then(() => {
+        try {
+            await batch.commit();
             toast({
                 title: "Premium Status Updated",
                 description: `${targetUser.email} is ${!isCurrentlyPremium ? 'now a premium member for 1 month' : 'no longer a premium member'}.`,
             });
-        })
-        .catch(error => {
-            const permissionError = new FirestorePermissionError({
+        } catch (error) {
+             const permissionError = new FirestorePermissionError({
                 path: userDocRef.path,
                 operation: 'update',
-                requestResourceData: updatePayload,
+                requestResourceData: { premiumToggle: true }, // Simplified payload
             });
             errorEmitter.emit('permission-error', permissionError);
-        });
+        }
     }
 
     if (isCheckingAuth) {
@@ -332,7 +339,7 @@ export default function AdminPage() {
                                                             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                                             <AlertDialogDescription>
                                                                 You are about to {isPremium ? 'revoke' : 'grant'} premium status for {appUser.email}.
-                                                                {isPremium ? '' : ' This will grant a 1-month subscription and 150 tokens.'}
+                                                                {isPremium ? '' : ' This will grant a 1-month subscription and 150 tokens. If the user was referred, the referrer will earn ₹10.'}
                                                             </AlertDialogDescription>
                                                             </AlertDialogHeader>
                                                             <AlertDialogFooter>
@@ -354,3 +361,5 @@ export default function AdminPage() {
         </div>
     );
 }
+
+    
