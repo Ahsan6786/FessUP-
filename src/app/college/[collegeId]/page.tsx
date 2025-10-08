@@ -982,7 +982,7 @@ export default function CollegeConfessionsPage() {
           </Card>
       )}
       
-      <div className="space-y-6 mt-6">
+      <div className="space-y-8 mt-6">
          {isLoading ? (
             <div className="space-y-4">
               <Skeleton className="h-40 w-full rounded-xl" />
@@ -1170,4 +1170,3 @@ export default function CollegeConfessionsPage() {
   );
 }
 
-    
