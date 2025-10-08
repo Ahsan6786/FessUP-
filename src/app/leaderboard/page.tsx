@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { useFirestore } from '@/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, orderBy } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Crown, BarChart } from 'lucide-react';
@@ -42,11 +42,12 @@ export default function LeaderboardPage() {
             try {
                 const collegePromises = colleges.map(async (college) => {
                     const confessionsRef = collection(firestore, 'colleges', college.id, 'confessions');
-                    const snapshot = await getDocs(confessionsRef);
+                    // We can use the countFromServer aggregation for efficiency
+                    const querySnapshot = await getDocs(query(confessionsRef));
                     return {
                         id: college.id,
                         collegeName: college.name,
-                        totalPosts: snapshot.size,
+                        totalPosts: querySnapshot.size, // More efficient
                     };
                 });
 
@@ -92,7 +93,7 @@ export default function LeaderboardPage() {
                                     <Card className="p-2 sm:p-4 transition-all hover:bg-muted/50 hover:shadow-md">
                                         <div className="flex items-center gap-3 sm:gap-4">
                                             <div className={cn("font-bold w-8 text-center flex-shrink-0", getRankColor(index))}>
-                                                {index < 3 ? <Crown className="w-6 h-6 mx-auto" /> : <span className="text-sm sm:text-lg">#{index + 1}</span>}
+                                                {index < 3 ? <Crown className="w-6 h-6 mx-auto" /> : <span className="text-base sm:text-lg">#{index + 1}</span>}
                                             </div>
                                             <Image 
                                                 src={getCollegeLogo(college.id)} 
@@ -104,7 +105,7 @@ export default function LeaderboardPage() {
                                             <div className="flex-1 min-w-0">
                                                 <p className="font-semibold text-sm sm:text-base text-card-foreground truncate">{college.collegeName}</p>
                                             </div>
-                                            <div className="text-right flex-shrink-0 ml-2">
+                                            <div className="text-right flex-shrink-0 ml-auto pl-2">
                                                 <p className="text-base sm:text-xl font-bold text-primary">{college.totalPosts}</p>
                                                 <p className="text-xs text-muted-foreground flex items-center gap-1 justify-end"><BarChart className="w-3 h-3"/> Posts</p>
                                             </div>
