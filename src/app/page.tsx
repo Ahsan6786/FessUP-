@@ -147,7 +147,7 @@ export default function LandingPage() {
     .map(college => college.logo);
 
   return (
-    <div className="bg-background dark:bg-black text-foreground font-body overflow-x-hidden">
+    <div className="bg-background dark:bg-black text-foreground font-body">
         <LandingNav />
         
         {/* Hero Section */}
