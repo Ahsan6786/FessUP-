@@ -4,7 +4,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc, updateDoc, increment } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc, updateDoc, increment, writeBatch } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -587,5 +587,3 @@ export default function AmbassadorPage() {
         </>
     );
 }
-
-    
