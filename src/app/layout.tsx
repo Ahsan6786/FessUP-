@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import Header from '@/components/Header';
 import { ThemeProvider } from "@/components/ThemeProvider";
-import { SidebarProvider } from '@/components/ui/sidebar';
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -38,6 +38,18 @@ export function useCollegeSelection() {
   return context;
 }
 
+const AppBody = ({ children }: { children: React.ReactNode }) => {
+    return (
+        <div className="flex w-full">
+            <AppSidebar />
+            <SidebarInset>
+                <Header />
+                <main>{children}</main>
+            </SidebarInset>
+        </div>
+    );
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -46,23 +58,13 @@ export default function RootLayout({
   const [isCollegeSelectionOpen, setIsCollegeSelectionOpen] = useState(false);
   const [signupType, setSignupType] = useState<'user' | 'ambassador'>('user');
   const [searchTerm, setSearchTerm] = useState('');
-  const [isSplashLoading, setIsSplashLoading] = useState(true);
+  const [hasMounted, setHasMounted] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
-    const hasSeenSplash = sessionStorage.getItem('hasSeenSplash');
-    if (pathname === '/' && !hasSeenSplash) {
-      setIsSplashLoading(true);
-      const timer = setTimeout(() => {
-        setIsSplashLoading(false);
-        sessionStorage.setItem('hasSeenSplash', 'true');
-      }, 2000);
-      return () => clearTimeout(timer);
-    } else {
-      setIsSplashLoading(false);
-    }
-  }, [pathname]);
+    setHasMounted(true);
+  }, []);
 
   const handleCollegeSelect = (collegeId: string) => {
     localStorage.setItem('selectedCollege', collegeId);
@@ -90,6 +92,16 @@ export default function RootLayout({
   const isAmbassadorPage = pathname.startsWith('/ambassador');
   const showAppLayout = !isLandingPage && !isAuthPage && !isInfoPage && !isAdminPage && !isAmbassadorPage;
 
+  if (!hasMounted) {
+      return (
+         <html lang="en" suppressHydrationWarning>
+            <body className="bg-black">
+                <SplashScreen isLoading={true} />
+            </body>
+        </html>
+      )
+  }
+
   return (
     <html lang="en" suppressHydrationWarning>
        <head>
@@ -99,7 +111,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
       </head>
-      <body className={cn('antialiased min-h-screen bg-background font-body overflow-x-hidden')}>
+      <body className={cn('antialiased bg-background font-body overflow-x-hidden')}>
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
@@ -109,19 +121,10 @@ export default function RootLayout({
           <FirebaseClientProvider>
             <CollegeSelectionContext.Provider value={contextValue}>
               <SidebarProvider>
-                <SplashScreen isLoading={isSplashLoading} />
-                {!isSplashLoading && (
-                  showAppLayout ? (
-                    <>
-                      <AppSidebar />
-                      <div className="flex flex-col w-full">
-                          <Header />
-                          <main>{children}</main>
-                      </div>
-                    </>
-                  ) : (
-                    <>{children}</>
-                  )
+                {showAppLayout ? (
+                    <AppBody>{children}</AppBody>
+                ) : (
+                    children
                 )}
               </SidebarProvider>
               <Toaster />
