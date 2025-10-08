@@ -1030,7 +1030,7 @@ export default function CollegeConfessionsPage() {
                 )}
                 <div className={cn("p-6", (confession.photoURL || confession.audioURL) && "pt-4")}>
                   {confession.text && (
-                    <p className="text-card-foreground/90 whitespace-pre-wrap text-lg">
+                    <p className="text-card-foreground/90 whitespace-pre-wrap text-lg mb-4">
                       {confession.text}
                     </p>
                   )}
@@ -1042,7 +1042,7 @@ export default function CollegeConfessionsPage() {
                     </p>
                     <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
                   </div>
-                    <div className="border-t mt-4 pt-4 flex flex-wrap items-center gap-x-1 gap-y-2 text-muted-foreground">
+                    <div className="border-t mt-4 pt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-muted-foreground">
                         <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleLike(confession.id)}>
                             <Heart className={`w-5 h-5 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
                             <span className="text-sm">{confession.likeCount || 0}</span>
@@ -1169,4 +1169,3 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
-
