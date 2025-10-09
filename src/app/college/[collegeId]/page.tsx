@@ -57,6 +57,7 @@ import { Input } from '@/components/ui/input';
 import type { Comment as CommentType } from '@/lib/types';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import AudioPlayer from '@/components/AudioPlayer';
+import { PremiumBadge } from '@/components/PremiumBadge';
 
 
 interface Confession {
@@ -1029,7 +1030,7 @@ export default function CollegeConfessionsPage() {
                                 </div>
                             </div>
                             <div className="flex items-center gap-2">
-                                {confession.isPremium && <Gem className="w-5 h-5 text-yellow-400 neon-glow-primary" />}
+                                {confession.isPremium && <PremiumBadge />}
                             </div>
                         </div>
 

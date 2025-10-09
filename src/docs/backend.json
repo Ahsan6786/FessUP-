@@ -60,7 +60,8 @@
         "viewCount": { "type": "number" },
         "photoURL": { "type": "string", "format": "uri", "description": "URL of the photo attached to the confession." },
         "audioURL": { "type": "string", "format": "uri", "description": "URL of the audio attached to the confession." },
-        "isPremium": { "type": "boolean", "description": "Indicates if the confession was posted by a premium user." }
+        "isPremium": { "type": "boolean", "description": "Indicates if the confession was posted by a premium user." },
+        "premiumBadge": { "type": "string", "description": "The selected premium badge of the user who posted." }
       },
       "required": ["id", "categoryId", "content", "submissionDate", "authorId"]
     },
