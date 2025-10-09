@@ -278,17 +278,16 @@ export default function FriendsPage() {
   }
 
   const renderSkeleton = () => (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {[...Array(3)].map((_, i) => (
-        <Card key={i} className="p-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Skeleton className="h-12 w-12 rounded-full" />
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-40" />
-            </div>
+        <div key={i} className="flex items-center gap-4 px-4 py-3">
+          <Skeleton className="h-14 w-14 rounded-full" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-3 w-20" />
           </div>
-          <Skeleton className="h-10 w-24" />
-        </Card>
+          <Skeleton className="h-10 w-10 rounded-full" />
+        </div>
       ))}
     </div>
   );
@@ -298,32 +297,30 @@ export default function FriendsPage() {
       <h1 className="text-3xl font-bold mb-8">Friends</h1>
       <Tabs defaultValue="friends" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="friends">My Friends ({friends.length})</TabsTrigger>
-          <TabsTrigger value="requests">Requests ({friendRequests.length})</TabsTrigger>
+          <TabsTrigger value="friends">My Friends <span className="ml-1 text-muted-foreground">({friends.length})</span></TabsTrigger>
+          <TabsTrigger value="requests">Requests <span className="ml-1 text-muted-foreground">({friendRequests.length})</span></TabsTrigger>
           <TabsTrigger value="find">Find Friends</TabsTrigger>
         </TabsList>
         <TabsContent value="friends" className="mt-6">
           {isLoadingFriends ? renderSkeleton() : friends.length > 0 ? (
-            <div className="space-y-4">
+            <div className="flex flex-col divide-y divide-border -mx-4">
               {friends.map(friend => (
-                <Card key={friend.id} className="p-4 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-4 min-w-0">
-                    <Avatar className="h-12 w-12 flex-shrink-0">
-                      <AvatarImage src={friend.photoURL} />
-                      <AvatarFallback>{getSenderInitial(friend)}</AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-card-foreground truncate">{getUserDisplayName(friend)}</p>
-                    </div>
+                <div key={friend.id} className="flex items-center gap-4 px-4 py-3 hover:bg-muted/50">
+                  <Avatar className="h-14 w-14 flex-shrink-0">
+                    <AvatarImage src={friend.photoURL} />
+                    <AvatarFallback>{getSenderInitial(friend)}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-card-foreground truncate">{getUserDisplayName(friend)}</p>
+                    <p className="text-sm text-green-500">Online</p>
                   </div>
                   <div className="flex gap-2 flex-shrink-0">
-                    <Button variant="outline" size="sm" onClick={() => handleStartChat(friend.id)}>
-                        <MessageSquare className="h-4 w-4 mr-2" />
-                        Chat
+                    <Button variant="ghost" size="icon" className="rounded-full bg-primary/10 text-primary hover:bg-primary/20" onClick={() => handleStartChat(friend.id)}>
+                        <MessageSquare className="h-5 w-5" />
                     </Button>
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
-                            <Button variant="destructive" size="icon"><UserRoundX className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" className="rounded-full hover:bg-destructive/10 text-destructive"><UserRoundX className="h-5 w-5" /></Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                             <AlertDialogHeader>
@@ -334,12 +331,12 @@ export default function FriendsPage() {
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleRemoveFriend(friend.id)}>Remove</AlertDialogAction>
+                                <AlertDialogAction className="bg-destructive hover:bg-destructive/90 text-destructive-foreground" onClick={() => handleRemoveFriend(friend.id)}>Remove</AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
                     </AlertDialog>
                   </div>
-                </Card>
+                </div>
               ))}
             </div>
           ) : (
@@ -352,23 +349,22 @@ export default function FriendsPage() {
         </TabsContent>
         <TabsContent value="requests" className="mt-6">
           {isLoadingRequests ? renderSkeleton() : friendRequests.length > 0 ? (
-            <div className="space-y-4">
+            <div className="flex flex-col divide-y divide-border -mx-4">
               {friendRequests.map(req => (
-                <Card key={req.id} className="p-4 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-4 min-w-0">
-                    <Avatar className="h-12 w-12 flex-shrink-0">
-                      <AvatarImage src={req.sender?.photoURL} />
-                      <AvatarFallback>{getSenderInitial(req.sender)}</AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0">
-                        <p className="font-semibold truncate">{req.sender ? getUserDisplayName(req.sender) : 'Loading...'}</p>
-                    </div>
+                <div key={req.id} className="flex items-center gap-4 px-4 py-3 hover:bg-muted/50">
+                  <Avatar className="h-14 w-14 flex-shrink-0">
+                    <AvatarImage src={req.sender?.photoURL} />
+                    <AvatarFallback>{getSenderInitial(req.sender)}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 min-w-0">
+                      <p className="font-semibold truncate">{req.sender ? getUserDisplayName(req.sender) : 'Loading...'}</p>
+                      <p className="text-sm text-muted-foreground">Wants to be your friend</p>
                   </div>
                   <div className="flex gap-2 flex-shrink-0">
-                    <Button variant="ghost" size="icon" onClick={() => handleRequestResponse(req.id, true)}><Check className="h-5 w-5 text-green-500" /></Button>
-                    <Button variant="ghost" size="icon" onClick={() => handleRequestResponse(req.id, false)}><X className="h-5 w-5 text-red-500" /></Button>
+                    <Button variant="ghost" size="icon" className="rounded-full bg-green-500/10 text-green-500 hover:bg-green-500/20" onClick={() => handleRequestResponse(req.id, true)}><Check className="h-5 w-5" /></Button>
+                    <Button variant="ghost" size="icon" className="rounded-full bg-red-500/10 text-red-500 hover:bg-red-500/20" onClick={() => handleRequestResponse(req.id, false)}><X className="h-5 w-5" /></Button>
                   </div>
-                </Card>
+                </div>
               ))}
             </div>
           ) : (
@@ -380,58 +376,48 @@ export default function FriendsPage() {
           )}
         </TabsContent>
         <TabsContent value="find" className="mt-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Find Friends</CardTitle>
-                    <CardDescription>Search for users in your college by their email address.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex gap-2 mb-6">
-                        <Input 
-                            placeholder="Enter user's email..." 
-                            value={searchTerm} 
-                            onChange={e => setSearchTerm(e.target.value)}
-                            onKeyDown={e => e.key === 'Enter' && handleSearch()}
-                        />
-                        <Button onClick={handleSearch} disabled={isSearching}>
-                            {isSearching ? '...' : <Search className="h-4 w-4" />}
-                        </Button>
+            <div>
+                <div className="relative mb-6">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                        <Search className="text-muted-foreground" />
                     </div>
-                    {isSearching ? renderSkeleton() : searchResults.length > 0 ? (
-                        <div className="space-y-4">
-                            {searchResults.map(foundUser => (
-                                <Card key={foundUser.id} className="p-4 flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-4 min-w-0">
-                                        <Avatar className="h-12 w-12 flex-shrink-0">
-                                            <AvatarImage src={foundUser.photoURL} />
-                                            <AvatarFallback>{getSenderInitial(foundUser)}</AvatarFallback>
-                                        </Avatar>
-                                        <div className="min-w-0">
-                                            <p className="font-semibold truncate">{getUserDisplayName(foundUser)}</p>
-                                        </div>
-                                    </div>
-                                    <Button 
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => handleSendFriendRequest(foundUser.id)}
-                                        disabled={isFriendOrPending(foundUser.id)}
-                                        className="flex-shrink-0"
-                                    >
-                                       {isFriendOrPending(foundUser.id) ? 'Pending/Friend' : <><UserPlus className="mr-2 h-4 w-4" /> Add</>}
-                                    </Button>
-                                </Card>
-                            ))}
-                        </div>
-                    ) : (
-                        <p className="text-muted-foreground text-center pt-4">No users found. Try a different search.</p>
-                    )}
-                </CardContent>
-            </Card>
+                    <Input 
+                        placeholder="Find friends by email..."
+                        value={searchTerm} 
+                        onChange={e => setSearchTerm(e.target.value)}
+                        onKeyDown={e => e.key === 'Enter' && handleSearch()}
+                        className="w-full rounded-lg border-transparent bg-muted py-3 pl-10 pr-4 focus:border-primary focus:ring-primary"
+                    />
+                </div>
+                {isSearching ? renderSkeleton() : searchResults.length > 0 ? (
+                    <div className="flex flex-col divide-y divide-border -mx-4">
+                        {searchResults.map(foundUser => (
+                            <div key={foundUser.id} className="flex items-center gap-4 px-4 py-3 hover:bg-muted/50">
+                                <Avatar className="h-14 w-14 flex-shrink-0">
+                                    <AvatarImage src={foundUser.photoURL} />
+                                    <AvatarFallback>{getSenderInitial(foundUser)}</AvatarFallback>
+                                </Avatar>
+                                <div className="flex-1 min-w-0">
+                                    <p className="font-semibold truncate">{getUserDisplayName(foundUser)}</p>
+                                </div>
+                                <Button 
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handleSendFriendRequest(foundUser.id)}
+                                    disabled={isFriendOrPending(foundUser.id)}
+                                    className="flex-shrink-0 rounded-full"
+                                >
+                                   {isFriendOrPending(foundUser.id) ? 'Pending/Friend' : <><UserPlus className="mr-2 h-4 w-4" /> Add Friend</>}
+                                </Button>
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <p className="text-muted-foreground text-center pt-4">No users found. Try a different search.</p>
+                )}
+            </div>
         </TabsContent>
       </Tabs>
     </div>
   );
 }
-    
-
-    
