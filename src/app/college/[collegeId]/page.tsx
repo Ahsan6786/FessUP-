@@ -1017,7 +1017,7 @@ export default function CollegeConfessionsPage() {
                                     <Ghost className="w-5 h-5 text-muted-foreground"/>
                                 </div>
                                 <div>
-                                    <p className="font-bold text-sm text-card-foreground">{getMystryId(confession.authorId)}</p>
+                                    <p className="font-bold text-xs text-card-foreground">{getMystryId(confession.authorId)}</p>
                                     <p className="text-xs text-muted-foreground">
                                     {confession.createdAt
                                         ? formatDistanceToNow(confession.createdAt.toDate(), { addSuffix: true })
@@ -1046,7 +1046,7 @@ export default function CollegeConfessionsPage() {
                                 </div>
                             )}
                             {confession.text && (
-                                <p className="text-card-foreground/90 whitespace-pre-wrap text-base mb-6">
+                                <p className="text-card-foreground/90 whitespace-pre-wrap text-lg mb-6">
                                 {confession.text}
                                 </p>
                             )}
@@ -1181,3 +1181,5 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
+
+    
