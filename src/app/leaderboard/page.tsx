@@ -6,10 +6,12 @@ import { useFirestore } from '@/firebase';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Crown, BarChart, Medal, Trophy } from 'lucide-react';
+import { Crown, Medal, Trophy, BarChart, ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { colleges } from '@/lib/colleges';
 import Image from 'next/image';
+import { Button } from '@/components/ui/button';
+import { useRouter } from 'next/navigation';
 
 interface CollegeLeaderboard {
     id: string;
@@ -24,34 +26,39 @@ const getCollegeLogo = (collegeId: string) => {
 const getRankClasses = (rank: number) => {
     switch (rank) {
         case 0: return {
-            bg: "bg-gradient-to-r from-yellow-400/30 to-yellow-500/10",
-            border: "border-yellow-400/50",
-            text: "text-yellow-400",
-            icon: <Crown className="w-6 h-6" />,
+            card: "bg-gradient-to-br from-yellow-400/80 to-orange-400/80 p-4 rounded-xl flex items-center gap-4 border-2 border-amber-300 shadow-lg transform scale-105",
+            rankText: "text-2xl font-black text-white drop-shadow-md",
+            nameText: "text-white font-bold text-lg drop-shadow",
+            icon: <Crown className="w-8 h-8 text-white animate-pulse drop-shadow-lg" />,
+            scoreText: "text-white font-bold"
         };
         case 1: return {
-            bg: "bg-gradient-to-r from-gray-400/30 to-gray-500/10",
-            border: "border-gray-400/50",
-            text: "text-gray-400",
-            icon: <Medal className="w-6 h-6" />,
+            card: "bg-card dark:bg-slate-800/80 p-4 rounded-xl flex items-center gap-4 border-2 border-gray-400/50 dark:border-slate-700 shadow-md",
+            rankText: "text-xl font-bold text-gray-500 dark:text-gray-400",
+            nameText: "text-card-foreground font-semibold",
+            icon: <Medal className="w-6 h-6 text-gray-400" />,
+            scoreText: "text-primary font-semibold"
         };
         case 2: return {
-            bg: "bg-gradient-to-r from-yellow-600/30 to-orange-600/10",
-            border: "border-yellow-600/50",
-            text: "text-yellow-600",
-            icon: <Trophy className="w-6 h-6" />,
+            card: "bg-card dark:bg-slate-800/80 p-4 rounded-xl flex items-center gap-4 border-2 border-orange-500/50 dark:border-slate-700 shadow-md",
+            rankText: "text-xl font-bold text-orange-600 dark:text-orange-500",
+            nameText: "text-card-foreground font-semibold",
+            icon: <Trophy className="w-6 h-6 text-orange-500" />,
+            scoreText: "text-primary font-semibold"
         };
         default: return {
-            bg: "bg-card",
-            border: "border-transparent",
-            text: "text-muted-foreground",
-            icon: <span className="text-lg font-bold">#{rank + 1}</span>,
+            card: "bg-card dark:bg-slate-800/80 p-3 rounded-xl flex items-center gap-4 border border-border/50 shadow-sm",
+            rankText: "text-lg font-bold text-muted-foreground",
+            nameText: "text-card-foreground",
+            icon: null,
+            scoreText: "text-primary font-medium"
         };
     }
 };
 
 export default function LeaderboardPage() {
     const firestore = useFirestore();
+    const router = useRouter();
     const [leaderboardData, setLeaderboardData] = useState<CollegeLeaderboard[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
@@ -87,58 +94,50 @@ export default function LeaderboardPage() {
     return (
         <div className="px-4 py-8 sm:px-6 lg:px-8">
             <header className="text-center mb-10">
+                 <Button variant="ghost" onClick={() => router.back()} className="absolute top-4 left-4 sm:top-6 sm:left-6">
+                    <ArrowLeft className="mr-2 h-4 w-4" /> Go Back
+                </Button>
                 <h1 className="text-4xl font-extrabold tracking-tighter text-primary">College Leaderboard</h1>
-                <p className="text-muted-foreground mt-2">See which campuses are spilling the most tea! 💅</p>
+                <p className="text-muted-foreground mt-2 max-w-md mx-auto text-lg font-medium">See which campuses are spilling the most tea! <span className="text-2xl">💅</span></p>
             </header>
             
-            <Card className="max-w-2xl mx-auto shadow-lg">
-                <CardHeader>
-                    <CardTitle className="text-2xl flex items-center justify-center gap-2">
-                        <Crown className="text-yellow-400" />
-                        Top 10 Most Active Colleges
-                    </CardTitle>
-                    <CardDescription className="text-center">Based on the total number of confessions posted.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    {isLoading ? (
-                        <div className="space-y-2">
-                            {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}
-                        </div>
-                    ) : leaderboardData.length > 0 ? (
-                        <ol className="space-y-2">
-                            {leaderboardData.map((college, index) => {
-                                const rankStyle = getRankClasses(index);
-                                return (
-                                <li key={college.id}>
-                                    <div className={cn("flex items-center gap-4 p-3 rounded-lg border transition-all hover:shadow-md", rankStyle.bg, rankStyle.border)}>
-                                        <div className={cn("font-bold w-10 text-center flex-shrink-0 flex items-center justify-center", rankStyle.text)}>
-                                            {rankStyle.icon}
-                                        </div>
-                                        <Image 
-                                            src={getCollegeLogo(college.id)} 
-                                            alt={`${college.collegeName} logo`}
-                                            width={40}
-                                            height={40}
-                                            className="rounded-md flex-shrink-0 h-10 w-10 bg-white p-1"
-                                        />
-                                        <div className="flex-1 min-w-0">
-                                            <p className="font-semibold text-sm sm:text-base text-card-foreground truncate">{college.collegeName}</p>
-                                        </div>
-                                        <div className="text-right flex-shrink-0 ml-auto pl-2">
-                                            <p className="text-lg sm:text-xl font-bold text-primary">{college.totalPosts}</p>
-                                            <p className="text-xs text-muted-foreground flex items-center gap-1 justify-end"><BarChart className="w-3 h-3"/> Posts</p>
-                                        </div>
-                                    </div>
-                                </li>
-                            )})}
-                        </ol>
-                    ) : (
-                        <div className="text-center py-12 text-muted-foreground border-2 border-dashed rounded-lg">
-                            <p>Leaderboard data is not available yet. Check back soon!</p>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
+            <div className="max-w-2xl mx-auto">
+                {isLoading ? (
+                    <div className="space-y-3">
+                        {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-lg" />)}
+                    </div>
+                ) : leaderboardData.length > 0 ? (
+                    <div className="space-y-3">
+                        {leaderboardData.map((college, index) => {
+                            const rankStyle = getRankClasses(index);
+                            return (
+                            <div key={college.id} className={rankStyle.card}>
+                                <div className={cn("font-bold w-10 text-center flex-shrink-0", rankStyle.rankText)}>
+                                    #{index + 1}
+                                </div>
+                                <Image 
+                                    src={getCollegeLogo(college.id)} 
+                                    alt={`${college.collegeName} logo`}
+                                    width={40}
+                                    height={40}
+                                    className="rounded-md flex-shrink-0 h-12 w-12 bg-white p-1 border-2 border-white"
+                                />
+                                <div className="flex-1 min-w-0">
+                                    <p className={cn("font-semibold text-sm sm:text-base truncate", rankStyle.nameText)}>{college.collegeName}</p>
+                                </div>
+                                <div className="text-right flex-shrink-0 ml-auto pl-2 flex items-center gap-2">
+                                     {rankStyle.icon}
+                                    <p className={cn("text-xl sm:text-2xl", rankStyle.scoreText)}>{college.totalPosts}</p>
+                                </div>
+                            </div>
+                        )})}
+                    </div>
+                ) : (
+                    <div className="text-center py-12 text-muted-foreground border-2 border-dashed rounded-lg">
+                        <p>Leaderboard data is not available yet. Check back soon!</p>
+                    </div>
+                )}
+            </div>
         </div>
     );
 }
