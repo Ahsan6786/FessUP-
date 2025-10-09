@@ -360,7 +360,7 @@ export default function CollegeConfessionsPage() {
     if (selectedConfession && firestore) {
         const commentsQuery = query(collection(firestore, 'colleges', collegeId, 'confessions', selectedConfession.id, 'comments'), orderBy('createdAt', 'asc'));
         unsubscribeComments = onSnapshot(commentsQuery, (snapshot) => {
-            const commentsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CommentType));
+            const commentsData = comments.map(doc => ({ id: doc.id, ...doc.data() } as CommentType));
             setComments(commentsData);
         }, (error) => {
             const contextualError = new FirestorePermissionError({ operation: 'list', path: `colleges/${collegeId}/confessions/${selectedConfession.id}/comments` });
@@ -992,7 +992,7 @@ export default function CollegeConfessionsPage() {
               <Skeleton className="h-40 w-full rounded-xl" />
             </div>
           ) : filteredConfessions.length > 0 ? (
-            filteredConfessions.map((confession) => {
+            filteredConfessions.map((confession, index) => {
               const isOwnPost = user?.uid === confession.authorId;
               const isFriend = friends.some(f => f.id === confession.authorId);
               const isPending = pendingRequests.includes(confession.authorId);
@@ -1009,9 +1009,12 @@ export default function CollegeConfessionsPage() {
                             : "bg-gradient-to-br from-primary/20 to-secondary/20"
                     )}
                 >
-                    <div className="bg-card rounded-[15px] h-full w-full">
+                    <div className={cn(
+                        "rounded-[15px] h-full w-full",
+                        index % 2 === 0 ? 'bg-card' : 'bg-muted/50 dark:bg-card'
+                    )}>
                         {/* Card Header */}
-                        <div className="p-6 flex justify-between items-start">
+                        <div className="p-4 flex justify-between items-start">
                             <div className="flex items-center gap-3">
                                 <div className="bg-muted rounded-full p-2">
                                     <Ghost className="w-5 h-5 text-muted-foreground"/>
@@ -1032,7 +1035,7 @@ export default function CollegeConfessionsPage() {
                         </div>
 
                         {/* Card Content */}
-                        <div className="px-6 pb-6">
+                        <div className="px-4 pb-4">
                             {confession.photoURL && (
                                 <div className="mb-4 flex justify-center bg-muted/20 rounded-lg overflow-hidden">
                                     <div className="relative h-auto md:h-96">
@@ -1046,14 +1049,14 @@ export default function CollegeConfessionsPage() {
                                 </div>
                             )}
                             {confession.text && (
-                                <p className="text-card-foreground/90 whitespace-pre-wrap text-lg mb-6">
+                                <p className="text-card-foreground/90 whitespace-pre-wrap text-base mb-6">
                                 {confession.text}
                                 </p>
                             )}
                         </div>
 
                         {/* Card Footer Actions */}
-                        <div className="border-t mt-2 px-6 py-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-muted-foreground">
+                        <div className="border-t mt-2 px-4 py-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-muted-foreground">
                              <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleLike(confession.id)}>
                                 <Heart className={`w-5 h-5 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
                                 <span className="text-sm">{confession.likeCount || 0}</span>
@@ -1181,5 +1184,3 @@ export default function CollegeConfessionsPage() {
     </div>
   );
 }
-
-    
