@@ -56,6 +56,7 @@ import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import type { Comment as CommentType } from '@/lib/types';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import AudioPlayer from '@/components/AudioPlayer';
 
 
 interface Confession {
@@ -946,7 +947,7 @@ export default function CollegeConfessionsPage() {
                                 )}
                                 {audioPreviewUrl && (
                                     <div className="flex items-center gap-2">
-                                        <audio src={audioPreviewUrl} controls className="w-full h-10" />
+                                        <AudioPlayer src={audioPreviewUrl} />
                                         <Button type="button" variant="ghost" size="icon" onClick={removeAudio}>
                                             <Trash className="w-4 h-4 text-destructive" />
                                         </Button>
@@ -1041,14 +1042,7 @@ export default function CollegeConfessionsPage() {
                             )}
                             {confession.audioURL && (
                                 <div className="mb-4">
-                                    <audio 
-                                        src={confession.audioURL} 
-                                        controls 
-                                        className="w-full"
-                                        onPlay={() => setActivePlayingAudio(confession.id)}
-                                        onPause={() => setActivePlayingAudio(null)}
-                                        onEnded={() => setActivePlayingAudio(null)}
-                                    />
+                                    <AudioPlayer src={confession.audioURL} />
                                 </div>
                             )}
                             {confession.text && (
