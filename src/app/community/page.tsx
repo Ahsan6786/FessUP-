@@ -156,12 +156,12 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
 
     return (
         <div className="h-full flex flex-col">
-            <div ref={scrollAreaRef} className="flex-1 overflow-y-auto space-y-4 px-4 pt-4 pb-24">
+             <div ref={scrollAreaRef} className="flex-1 overflow-y-auto divide-y divide-border pb-24">
                 {isLoading ? (
-                <div className="space-y-4">
-                    {[...Array(3)].map((_, i) => (
-                        <div key={i} className="flex gap-3 items-start">
-                            <Skeleton className="h-10 w-10 rounded-full" />
+                <div className="space-y-4 p-4">
+                    {[...Array(5)].map((_, i) => (
+                        <div key={i} className="flex gap-3 items-start pt-4">
+                            <Skeleton className="h-12 w-12 rounded-full" />
                             <div className="space-y-2 flex-1">
                                 <Skeleton className="h-4 w-32" />
                                 <Skeleton className="h-8 w-3/4" />
@@ -173,33 +173,24 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
                 messages.map((message) => {
                     const isOwnMessage = message.senderId === user?.uid;
                     return (
-                        <div key={message.id} className={cn('flex gap-3 items-start', isOwnMessage ? 'flex-row-reverse' : '')}>
-                             <Avatar className={cn('h-10 w-10')}>
-                                <AvatarImage src={message.senderPhotoURL} />
-                                <AvatarFallback>{getSenderInitial(message)}</AvatarFallback>
-                            </Avatar>
-                            <div className={cn('flex flex-col gap-1 w-fit max-w-xs sm:max-w-md', isOwnMessage ? 'items-end' : '')}>
-                                <div className={cn("text-xs text-muted-foreground px-1 flex items-center gap-1.5", isOwnMessage ? "flex-row-reverse" : "")}>
-                                    <span className="font-bold text-card-foreground">{getUserDisplayName(message)}</span>
-                                    {message.isPremium && <PremiumBadge badge={message.premiumBadge} />}
-                                </div>
-                                <div
-                                    className={cn(
-                                    'rounded-xl p-3',
-                                    isOwnMessage
-                                        ? 'bg-primary text-primary-foreground rounded-br-none'
-                                        : 'bg-muted rounded-bl-none'
-                                    )}
-                                >
-                                    <p className="whitespace-pre-wrap text-sm">{message.text}</p>
-                                </div>
-                                {message.createdAt && (
-                                    <p className="text-xs text-muted-foreground/80 px-1">
-                                        {formatDistanceToNow(message.createdAt.toDate(), { addSuffix: true })}
-                                    </p>
-                                )}
+                        <article key={message.id} className="flex gap-4 p-4">
+                            <div className="h-12 w-12 flex-shrink-0">
+                                <Avatar className="h-12 w-12">
+                                   <AvatarImage src={message.senderPhotoURL} />
+                                   <AvatarFallback>{getSenderInitial(message)}</AvatarFallback>
+                                </Avatar>
                             </div>
-                        </div>
+                            <div className="flex-1 space-y-1">
+                                <p className="font-bold text-card-foreground flex items-center gap-2">
+                                  {getUserDisplayName(message)}
+                                  {message.isPremium && <PremiumBadge badge={message.premiumBadge} />}
+                                </p>
+                                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{message.text}</p>
+                                <p className="text-xs text-muted-foreground/80">
+                                    {message.createdAt ? formatDistanceToNow(message.createdAt.toDate(), { addSuffix: true }) : 'sending...'}
+                                </p>
+                            </div>
+                        </article>
                     );
                 })
                 ) : (
@@ -246,12 +237,12 @@ export default function CommunityPage() {
 
     return (
         <div className="h-[calc(100vh-65px)] flex flex-col">
-            <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm px-4">
-                <div className="flex items-center py-4">
+            <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm">
+                <div className="flex items-center p-4">
                     <h1 className="flex-1 text-center text-lg font-bold">Community</h1>
                 </div>
-                <Tabs defaultValue="college" className="w-full">
-                    <TabsList className="grid w-full grid-cols-2 bg-transparent p-0 rounded-none">
+                 <Tabs defaultValue="college" className="w-full">
+                    <TabsList className="grid w-full grid-cols-2 bg-transparent p-0 rounded-none border-b">
                         <TabsTrigger value="college" className="rounded-none data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary pb-3 text-muted-foreground">
                             My College
                         </TabsTrigger>
@@ -271,4 +262,3 @@ export default function CommunityPage() {
     );
 }
 
-    
