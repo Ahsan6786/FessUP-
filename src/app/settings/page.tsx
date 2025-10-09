@@ -1,21 +1,22 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useAuth, useUser, useFirestore } from '@/firebase';
-import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth';
+import { useState, useEffect, useRef } from 'react';
+import { useAuth, useUser, useFirestore, useStorage } from '@/firebase';
+import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, updateProfile } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Camera } from 'lucide-react';
 import { doc, onSnapshot, updateDoc } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import type { User as AppUser } from '@/lib/types';
-
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 
 export default function SettingsPage() {
   const [currentPassword, setCurrentPassword] = useState('');
@@ -30,9 +31,15 @@ export default function SettingsPage() {
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
   const [userData, setUserData] = useState<AppUser | null>(null);
 
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const auth = useAuth();
   const { user } = useUser();
   const firestore = useFirestore();
+  const storage = useStorage();
   const { toast } = useToast();
   const router = useRouter();
 
@@ -44,11 +51,49 @@ export default function SettingsPage() {
           const data = docSnap.data() as AppUser;
           setUserData(data);
           setName(data.name || '');
+          setPhotoPreview(data.photoURL || null);
         }
       });
       return () => unsubscribe();
     }
   }, [user, firestore]);
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if(file) {
+        setPhotoFile(file);
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            setPhotoPreview(reader.result as string);
+        }
+        reader.readAsDataURL(file);
+    }
+  }
+
+  const handleUploadPhoto = async () => {
+    if (!photoFile || !user || !storage) return;
+
+    setIsUploading(true);
+    const storageRef = ref(storage, `profile-pictures/${user.uid}`);
+
+    try {
+        await uploadBytes(storageRef, photoFile);
+        const downloadURL = await getDownloadURL(storageRef);
+
+        const userDocRef = doc(firestore, 'users', user.uid);
+        await updateDoc(userDocRef, { photoURL: downloadURL });
+        if(auth.currentUser) {
+            await updateProfile(auth.currentUser, { photoURL: downloadURL });
+        }
+
+        toast({ title: 'Profile Photo Updated!', description: 'Your new photo is now live.'});
+        setPhotoFile(null);
+    } catch (error: any) {
+        toast({ title: 'Upload Failed', description: error.message, variant: 'destructive' });
+    } finally {
+        setIsUploading(false);
+    }
+  }
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,6 +188,12 @@ export default function SettingsPage() {
     }
   }
 
+  const getFallbackInitial = () => {
+    if(userData?.name) return userData.name.charAt(0).toUpperCase();
+    if(userData?.email) return userData.email.charAt(0).toUpperCase();
+    return 'U';
+  }
+
   return (
     <div className="px-4 py-8 sm:px-6 lg:px-8 space-y-8">
       <h1 className="text-3xl font-bold">Settings</h1>
@@ -150,25 +201,59 @@ export default function SettingsPage() {
       <Card className="max-w-xl mx-auto">
         <CardHeader>
           <CardTitle>Profile Information</CardTitle>
-          <CardDescription>Update your display name.</CardDescription>
+          <CardDescription>Update your display name and profile picture.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleUpdateProfile} className="space-y-6">
-            <div className="space-y-2">
-                <Label htmlFor="name">Display Name</Label>
-                <Input 
-                    id="name"
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Your display name"
-                    disabled={isLoadingProfile}
-                />
+            <div className="space-y-6">
+                <div className="flex flex-col items-center space-y-4">
+                    <div className="relative">
+                        <Avatar className="w-32 h-32 text-4xl">
+                            <AvatarImage src={photoPreview || undefined} />
+                            <AvatarFallback>{getFallbackInitial()}</AvatarFallback>
+                        </Avatar>
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            className="absolute bottom-1 right-1 rounded-full"
+                            onClick={() => fileInputRef.current?.click()}
+                        >
+                            <Camera className="w-5 h-5" />
+                        </Button>
+                        <Input 
+                            type="file" 
+                            ref={fileInputRef} 
+                            className="hidden" 
+                            accept="image/png, image/jpeg"
+                            onChange={handlePhotoChange}
+                        />
+                    </div>
+                    {photoFile && (
+                        <div className="flex flex-col items-center gap-2">
+                             <p className="text-sm text-muted-foreground">New photo selected. Click save to upload.</p>
+                            <Button onClick={handleUploadPhoto} disabled={isUploading}>
+                                {isUploading ? 'Uploading...' : 'Save Photo'}
+                            </Button>
+                        </div>
+                    )}
+                </div>
+
+                <form onSubmit={handleUpdateProfile} className="space-y-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="name">Display Name</Label>
+                        <Input 
+                            id="name"
+                            type="text"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="Your display name"
+                            disabled={isLoadingProfile}
+                        />
+                    </div>
+                    <Button type="submit" className="w-full" disabled={isLoadingProfile}>
+                    {isLoadingProfile ? 'Saving...' : 'Save Name'}
+                    </Button>
+                </form>
             </div>
-             <Button type="submit" className="w-full" disabled={isLoadingProfile}>
-              {isLoadingProfile ? 'Saving...' : 'Save Profile'}
-            </Button>
-          </form>
         </CardContent>
       </Card>
 
@@ -237,7 +322,7 @@ export default function SettingsPage() {
                 />
                  <Button 
                     type="button" 
-                    variant="ghost" 
+                    variant="ghost"
                     size="icon" 
                     className="absolute inset-y-0 right-0 h-full px-3"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
