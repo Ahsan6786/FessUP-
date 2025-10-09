@@ -18,17 +18,18 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { format } from 'date-fns';
+import { formatDistanceToNow } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import type { User as AppUser, ChatMessage as ChatMessageType } from '@/lib/types';
 import { PremiumBadge } from '@/components/PremiumBadge';
+import { Send } from 'lucide-react';
 
 
 const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', collegeId: string | null }) => {
@@ -154,32 +155,34 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
     }
 
     return (
-        <div className="h-full flex flex-col rounded-2xl">
-            <div ref={scrollAreaRef} className="flex-1 overflow-y-auto space-y-2 pr-2 -mr-2 mb-4 p-4">
+        <div className="h-full flex flex-col">
+            <div ref={scrollAreaRef} className="flex-1 overflow-y-auto space-y-4 px-4 pt-4 pb-24">
                 {isLoading ? (
                 <div className="space-y-4">
-                    <Skeleton className="h-16 w-3/4" />
-                    <Skeleton className="h-16 w-3/4 ml-auto" />
-                    <Skeleton className="h-16 w-3/4" />
+                    {[...Array(3)].map((_, i) => (
+                        <div key={i} className="flex gap-3 items-start">
+                            <Skeleton className="h-10 w-10 rounded-full" />
+                            <div className="space-y-2 flex-1">
+                                <Skeleton className="h-4 w-32" />
+                                <Skeleton className="h-8 w-3/4" />
+                            </div>
+                        </div>
+                    ))}
                 </div>
                 ) : messages.length > 0 ? (
-                messages.map((message, index) => {
+                messages.map((message) => {
                     const isOwnMessage = message.senderId === user?.uid;
-                    const showAvatarAndName = index === 0 || messages[index - 1].senderId !== message.senderId;
-
                     return (
-                        <div key={message.id} className={cn('flex items-end gap-3', isOwnMessage ? 'flex-row-reverse' : '')}>
-                             <Avatar className={cn('h-8 w-8', !showAvatarAndName && 'invisible')}>
+                        <div key={message.id} className={cn('flex gap-3 items-start', isOwnMessage ? 'flex-row-reverse' : '')}>
+                             <Avatar className={cn('h-10 w-10')}>
                                 <AvatarImage src={message.senderPhotoURL} />
                                 <AvatarFallback>{getSenderInitial(message)}</AvatarFallback>
                             </Avatar>
                             <div className={cn('flex flex-col gap-1 w-fit max-w-xs sm:max-w-md', isOwnMessage ? 'items-end' : '')}>
-                                {showAvatarAndName && (
-                                     <p className={cn("text-xs text-muted-foreground px-1 flex items-center gap-1.5", isOwnMessage ? "text-right" : "text-left")}>
-                                        {getUserDisplayName(message)}
-                                        {message.isPremium && <PremiumBadge badge={message.premiumBadge} />}
-                                    </p>
-                                )}
+                                <div className={cn("text-xs text-muted-foreground px-1 flex items-center gap-1.5", isOwnMessage ? "flex-row-reverse" : "")}>
+                                    <span className="font-bold text-card-foreground">{getUserDisplayName(message)}</span>
+                                    {message.isPremium && <PremiumBadge badge={message.premiumBadge} />}
+                                </div>
                                 <div
                                     className={cn(
                                     'rounded-xl p-3',
@@ -189,15 +192,12 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
                                     )}
                                 >
                                     <p className="whitespace-pre-wrap text-sm">{message.text}</p>
-                                     {message.createdAt && (
-                                        <p className={cn(
-                                            "text-xs mt-1",
-                                            isOwnMessage ? "text-primary-foreground/70" : "text-muted-foreground/70"
-                                            )}>
-                                            {format(message.createdAt.toDate(), 'p')}
-                                        </p>
-                                    )}
                                 </div>
+                                {message.createdAt && (
+                                    <p className="text-xs text-muted-foreground/80 px-1">
+                                        {formatDistanceToNow(message.createdAt.toDate(), { addSuffix: true })}
+                                    </p>
+                                )}
                             </div>
                         </div>
                     );
@@ -208,18 +208,20 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
                 </div>
                 )}
             </div>
-             <form onSubmit={handleSendMessage} className="flex w-full items-start gap-2 pt-4 border-t px-4 pb-4">
-                <Input
-                value={newMessage}
-                onChange={(e) => setNewMessage(e.target.value)}
-                placeholder="Type your message..."
-                disabled={isSending || isLoading}
-                className="flex-1"
-                />
-                <Button type="submit" disabled={isSending || isLoading || newMessage.trim() === ''}>
-                {isSending ? '...' : 'Send'}
-                </Button>
-            </form>
+             <div className="fixed bottom-0 left-0 right-0 bg-background/80 backdrop-blur-sm border-t">
+                <form onSubmit={handleSendMessage} className="flex w-full items-center gap-2 p-4 container mx-auto">
+                    <Input
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    placeholder="Type your message..."
+                    disabled={isSending || isLoading}
+                    className="flex-1"
+                    />
+                    <Button type="submit" disabled={isSending || isLoading || newMessage.trim() === ''} size="icon">
+                        <Send className="h-5 w-5"/>
+                    </Button>
+                </form>
+             </div>
         </div>
     )
 }
@@ -243,24 +245,30 @@ export default function CommunityPage() {
     }, [user, firestore]);
 
     return (
-        <div className="px-4 py-8 sm:px-6 lg:px-8 h-[calc(100vh-65px)] flex flex-col">
-            <div>
-                <h1 className="text-3xl font-bold">Community Chat</h1>
-                <p className="text-muted-foreground mt-1">Connect with students from your college or from around the world.</p>
-            </div>
-            
-            <Tabs defaultValue="college" className="w-full h-full flex flex-col mt-4">
-                <TabsList className="grid w-full grid-cols-2 mx-auto max-w-sm">
-                    <TabsTrigger value="college">My College</TabsTrigger>
-                    <TabsTrigger value="global">Global</TabsTrigger>
-                </TabsList>
-                <TabsContent value="college" className="mt-4 flex-1">
-                    <ChatRoom chatType="college" collegeId={collegeId} />
-                </TabsContent>
-                <TabsContent value="global" className="mt-4 flex-1">
-                    <ChatRoom chatType="global" collegeId={null} />
-                </TabsContent>
-            </Tabs>
+        <div className="h-[calc(100vh-65px)] flex flex-col">
+            <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm px-4">
+                <div className="flex items-center py-4">
+                    <h1 className="flex-1 text-center text-lg font-bold">Community</h1>
+                </div>
+                <Tabs defaultValue="college" className="w-full">
+                    <TabsList className="grid w-full grid-cols-2 bg-transparent p-0 rounded-none">
+                        <TabsTrigger value="college" className="rounded-none data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary pb-3 text-muted-foreground">
+                            My College
+                        </TabsTrigger>
+                        <TabsTrigger value="global" className="rounded-none data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary pb-3 text-muted-foreground">
+                            Global
+                        </TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="college" className="mt-0 flex-1">
+                        <ChatRoom chatType="college" collegeId={collegeId} />
+                    </TabsContent>
+                    <TabsContent value="global" className="mt-0 flex-1">
+                        <ChatRoom chatType="global" collegeId={null} />
+                    </TabsContent>
+                </Tabs>
+            </header>
         </div>
     );
 }
+
+    
