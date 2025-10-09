@@ -1010,7 +1010,7 @@ export default function CollegeConfessionsPage() {
                 >
                     <div className="bg-card rounded-[15px] h-full w-full">
                         {/* Card Header */}
-                        <div className="p-4 flex justify-between items-start">
+                        <div className="p-6 flex justify-between items-start">
                             <div className="flex items-center gap-3">
                                 <div className="bg-muted rounded-full p-2">
                                     <Ghost className="w-5 h-5 text-muted-foreground"/>
@@ -1031,7 +1031,7 @@ export default function CollegeConfessionsPage() {
                         </div>
 
                         {/* Card Content */}
-                        <div className="px-4 pb-4">
+                        <div className="px-6 pb-6">
                             {confession.photoURL && (
                                 <div className="mb-4 flex justify-center bg-muted/20 rounded-lg overflow-hidden">
                                     <div className="relative h-auto md:h-96">
@@ -1059,7 +1059,7 @@ export default function CollegeConfessionsPage() {
                         </div>
 
                         {/* Card Footer Actions */}
-                        <div className="border-t mt-2 px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-muted-foreground">
+                        <div className="border-t mt-2 px-6 py-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-muted-foreground">
                              <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleLike(confession.id)}>
                                 <Heart className={`w-5 h-5 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
                                 <span className="text-sm">{confession.likeCount || 0}</span>
