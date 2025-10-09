@@ -48,7 +48,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail, MessageCircle, Shield, Camera, XCircle, X, Gem, Mic, Trash, Play, Pause, Eye } from 'lucide-react';
+import { Plus, Heart, Bookmark, UserPlus, Coins, Filter, Mail, MessageCircle, Shield, Camera, XCircle, X, Gem, Mic, Trash, Play, Pause, Eye, Ghost } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -801,6 +801,7 @@ export default function CollegeConfessionsPage() {
     }
   };
 
+  const getMystryId = (authorId: string) => `Mystry${parseInt(authorId.substring(0, 5), 36)}`;
 
   const getCategoryName = (categoryId: string) => {
     const category = categories.find(cat => cat.id === categoryId);
@@ -996,89 +997,106 @@ export default function CollegeConfessionsPage() {
               const isPending = pendingRequests.includes(confession.authorId);
 
               return (
-              <Card 
-                key={confession.id} 
-                ref={el => el ? confessionRefs.current.set(confession.id, el) : confessionRefs.current.delete(confession.id)}
-                data-confession-id={confession.id}
-                className={cn(
-                    "break-inside-avoid group relative shadow-md hover:shadow-xl transition-shadow duration-300 rounded-2xl overflow-hidden",
-                    confession.isPremium && 'border-yellow-400/50 shadow-yellow-400/10'
-                )}>
-                 {confession.isPremium && (
-                    <div className="absolute top-3 right-3 text-yellow-400 z-10 p-1">
-                        <Gem className="w-5 h-5 neon-glow-primary" />
-                    </div>
-                )}
-                {confession.photoURL && (
-                    <div className="p-4 flex justify-center bg-muted/20">
-                         <div className="relative h-auto md:h-96">
-                            <Image src={confession.photoURL} alt="Confession photo" width={400} height={300} className="rounded-lg object-contain h-full w-auto" />
+                <div
+                    key={confession.id}
+                    ref={el => el ? confessionRefs.current.set(confession.id, el) : confessionRefs.current.delete(confession.id)}
+                    data-confession-id={confession.id}
+                    className={cn(
+                        "bg-card rounded-2xl shadow-md hover:shadow-xl transition-shadow duration-300 p-0.5",
+                        confession.isPremium 
+                            ? "bg-gradient-to-br from-yellow-300/50 via-yellow-500/50 to-orange-400/50" 
+                            : "bg-gradient-to-br from-primary/20 to-secondary/20"
+                    )}
+                >
+                    <div className="bg-card rounded-[15px] h-full w-full">
+                        {/* Card Header */}
+                        <div className="p-4 flex justify-between items-start">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-muted rounded-full p-2">
+                                    <Ghost className="w-5 h-5 text-muted-foreground"/>
+                                </div>
+                                <div>
+                                    <p className="font-bold text-sm text-card-foreground">{getMystryId(confession.authorId)}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                    {confession.createdAt
+                                        ? formatDistanceToNow(confession.createdAt.toDate(), { addSuffix: true })
+                                        : 'just now'}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                {confession.isPremium && <Gem className="w-5 h-5 text-yellow-400 neon-glow-primary" />}
+                                <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
+                            </div>
                         </div>
-                    </div>
-                )}
-                 {confession.audioURL && (
-                    <div className="p-4">
-                         <audio 
-                            src={confession.audioURL} 
-                            controls 
-                            className="w-full"
-                            onPlay={() => setActivePlayingAudio(confession.id)}
-                            onPause={() => setActivePlayingAudio(null)}
-                            onEnded={() => setActivePlayingAudio(null)}
-                         />
-                    </div>
-                )}
-                <div className={cn("p-6", (confession.photoURL || confession.audioURL) && "pt-4")}>
-                  {confession.text && (
-                    <p className="text-card-foreground/90 whitespace-pre-wrap text-lg mb-4">
-                      {confession.text}
-                    </p>
-                  )}
-                  <div className="flex justify-between items-center mt-4">
-                    <p className="text-xs text-muted-foreground">
-                      {confession.createdAt
-                        ? formatDistanceToNow(confession.createdAt.toDate(), { addSuffix: true })
-                        : 'just now'}
-                    </p>
-                    <Badge variant="secondary">{getCategoryName(confession.categoryId)}</Badge>
-                  </div>
-                    <div className="border-t mt-4 pt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-muted-foreground">
-                        <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleLike(confession.id)}>
-                            <Heart className={`w-5 h-5 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
-                            <span className="text-sm">{confession.likeCount || 0}</span>
-                        </Button>
-                         <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleOpenComments(confession)}>
-                            <MessageCircle className="w-5 h-5" />
-                            <span className="text-sm">{confession.commentCount || 0}</span>
-                        </Button>
-                        <div className="flex items-center gap-1.5 px-2 text-sm">
-                            <Eye className="w-5 h-5" />
-                            <span>{confession.viewCount || 0}</span>
+
+                        {/* Card Content */}
+                        <div className="px-4 pb-4">
+                            {confession.photoURL && (
+                                <div className="mb-4 flex justify-center bg-muted/20 rounded-lg overflow-hidden">
+                                    <div className="relative h-auto md:h-96">
+                                        <Image src={confession.photoURL} alt="Confession photo" width={400} height={300} className="object-contain h-full w-auto" />
+                                    </div>
+                                </div>
+                            )}
+                            {confession.audioURL && (
+                                <div className="mb-4">
+                                    <audio 
+                                        src={confession.audioURL} 
+                                        controls 
+                                        className="w-full"
+                                        onPlay={() => setActivePlayingAudio(confession.id)}
+                                        onPause={() => setActivePlayingAudio(null)}
+                                        onEnded={() => setActivePlayingAudio(null)}
+                                    />
+                                </div>
+                            )}
+                            {confession.text && (
+                                <p className="text-card-foreground/90 whitespace-pre-wrap text-base mb-6">
+                                {confession.text}
+                                </p>
+                            )}
                         </div>
-                        {!isOwnPost && (
-                           isFriend ? (
-                             <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleStartChat(confession.authorId)}>
-                                <Mail className="w-5 h-5" />
-                                <span>Chat</span>
+
+                        {/* Card Footer Actions */}
+                        <div className="border-t mt-2 px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-muted-foreground">
+                             <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleLike(confession.id)}>
+                                <Heart className={`w-5 h-5 ${userLikes.includes(confession.id) ? 'fill-current text-destructive' : ''}`} />
+                                <span className="text-sm">{confession.likeCount || 0}</span>
                             </Button>
-                           ) : (
-                            <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleSendFriendRequest(confession.authorId)} disabled={isPending}>
-                                <UserPlus className="w-5 h-5" />
-                                <span>{isPending ? 'Request Sent' : 'Add Friend'}</span>
+                            <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleOpenComments(confession)}>
+                                <MessageCircle className="w-5 h-5" />
+                                <span className="text-sm">{confession.commentCount || 0}</span>
                             </Button>
-                           )
-                        )}
-                        <div className="flex-grow"></div>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleBookmark(confession)}>
-                            <Bookmark className={`w-5 h-5 ${userBookmarks.includes(confession.id) ? 'fill-current text-primary' : ''}`} />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="text-destructive/70 hover:text-destructive h-8 w-8" onClick={() => handleOpenReportDialog(confession)}>
-                            <Shield className="w-5 h-5" />
-                        </Button>
+                            <div className="flex items-center gap-1.5 px-2 text-sm">
+                                <Eye className="w-5 h-5" />
+                                <span>{confession.viewCount || 0}</span>
+                            </div>
+                            {!isOwnPost && (
+                            isFriend ? (
+                                <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleStartChat(confession.authorId)}>
+                                    <Mail className="w-5 h-5" />
+                                    <span>Chat</span>
+                                </Button>
+                            ) : (
+                                <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={() => handleSendFriendRequest(confession.authorId)} disabled={isPending}>
+                                    <UserPlus className="w-5 h-5" />
+                                    <span>{isPending ? 'Request Sent' : 'Add Friend'}</span>
+                                </Button>
+                            )
+                            )}
+                            <div className="flex-grow"></div>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleBookmark(confession)}>
+                                <Bookmark className={`w-5 h-5 ${userBookmarks.includes(confession.id) ? 'fill-current text-primary' : ''}`} />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="text-destructive/70 hover:text-destructive h-8 w-8" onClick={() => handleOpenReportDialog(confession)}>
+                                <Shield className="w-5 h-5" />
+                            </Button>
+                        </div>
                     </div>
                 </div>
-              </Card>
-            )})
+              )
+            })
           ) : (
             <div className="text-center py-16 border-2 border-dashed rounded-lg">
               <h2 className="mt-4 text-xl font-semibold">No Confessions Yet</h2>
