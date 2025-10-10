@@ -89,6 +89,7 @@ interface UserData {
     tokens: number;
     collegeId: string;
     premiumEndDate?: Timestamp;
+    premiumBadge?: string;
 }
 
 interface Friend {
@@ -564,6 +565,7 @@ export default function CollegeConfessionsPage() {
                 reportCount: 0,
                 viewCount: 0,
                 isPremium: isPremium,
+                premiumBadge: userData?.premiumBadge,
             };
             if(photoPreview) {
                 confessionData.photoURL = photoPreview;
@@ -1012,7 +1014,7 @@ export default function CollegeConfessionsPage() {
                 >
                     <div className={cn(
                         "rounded-[15px] h-full w-full",
-                        index % 2 === 0 ? 'bg-card' : 'bg-muted/50 dark:bg-card'
+                        index % 2 === 0 ? 'bg-card' : 'bg-muted/50'
                     )}>
                         {/* Card Header */}
                         <div className="p-6 flex justify-between items-start">
