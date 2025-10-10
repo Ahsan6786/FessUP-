@@ -231,3 +231,17 @@
     animation: typing 3.5s steps(40, end), blink-caret .75s step-end infinite;
   }
 }
+
+@layer utilities {
+  .animate-point-right {
+    animation: point-right 1.5s ease-in-out infinite;
+  }
+  @keyframes point-right {
+    0%, 100% {
+      transform: translateX(0);
+    }
+    50% {
+      transform: translateX(10px);
+    }
+  }
+}

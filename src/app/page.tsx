@@ -88,9 +88,15 @@ const LandingNav = () => {
                     <Button asChild variant="ghost" className="text-foreground hover:bg-accent hover:text-accent-foreground text-sm sm:text-base">
                         <Link href="/login">Login</Link>
                     </Button>
-                    <Button size="sm" className="bg-gradient-to-r from-primary to-purple-600 text-white font-bold transition-all duration-300 hover:shadow-lg hover:shadow-primary/50 rounded-full sm:size-auto sm:px-4 sm:py-2 text-sm sm:text-base neon-glow-primary animate-pulse-slow" onClick={() => setCollegeSelectionOpen(true)}>
-                        Join Now
-                    </Button>
+                    <div className="relative flex items-center">
+                        <div className="hidden sm:flex absolute -left-24 top-1/2 -translate-y-1/2 items-center gap-1 animate-point-right">
+                           <span className="text-xs font-semibold text-primary">Click here!</span>
+                           <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+                        </div>
+                        <Button size="sm" className="bg-gradient-to-r from-primary to-purple-600 text-white font-bold transition-all duration-300 hover:shadow-lg hover:shadow-primary/50 rounded-full sm:size-auto sm:px-4 sm:py-2 text-sm sm:text-base neon-glow-primary animate-pulse-slow" onClick={() => setCollegeSelectionOpen(true)}>
+                            Join Now
+                        </Button>
+                    </div>
                 </div>
             </div>
         </nav>
