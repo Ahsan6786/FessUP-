@@ -227,6 +227,7 @@
     background-image: linear-gradient(to right, rgba(0,0,0, 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,0,0, 0.05) 1px, transparent 1px);
     background-size: 2rem 2rem;
   }
+  .animate-typing {
+    animation: typing 3.5s steps(40, end), blink-caret .75s step-end infinite;
+  }
 }
-
-    

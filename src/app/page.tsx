@@ -11,6 +11,7 @@ import Image from 'next/image';
 import { useTheme } from "next-themes";
 import Link from 'next/link';
 import { colleges } from '@/lib/colleges';
+import InteractiveDemo from '@/components/InteractiveDemo';
 
 
 const Typewriter = ({ words }: { words: string[] }) => {
@@ -195,23 +196,8 @@ export default function LandingPage() {
         {/* How It Works Section */}
         <section id="how_it_works" className="py-16 sm:py-20 fade-in-scroll">
             <div className="container mx-auto px-4 text-center">
-                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">How to FessUp! 💬</h2>
-                <div className="relative flex flex-col md:flex-row justify-center items-center gap-8 md:gap-16">
-                    <div className="hidden md:block absolute top-1/2 left-0 w-full h-0.5 bg-gradient-to-r from-transparent via-purple-500 to-transparent -translate-y-1/2"></div>
-                    {[
-                        { icon: <School />, title: "Pick Your College" },
-                        { icon: <MessageCircle />, title: "Drop a Confession" },
-                        { icon: <Heart />, title: "React, Relate, Repeat" },
-                    ].map((step, i) => (
-                        <div key={i} className="flex flex-col items-center gap-4 z-10">
-                            <div className="bg-secondary text-secondary-foreground rounded-full p-5 border-4 border-background dark:border-black">
-                                {React.cloneElement(step.icon, { size: 40 })}
-                            </div>
-                            <h3 className="text-xl font-bold font-heading">{`Step ${i+1}`}</h3>
-                            <p className="text-foreground/80">{step.title}</p>
-                        </div>
-                    ))}
-                </div>
+                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">See FessUp! in Action 🚀</h2>
+                <InteractiveDemo />
             </div>
         </section>
 
