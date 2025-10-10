@@ -1,23 +1,12 @@
 
 rules_version = '2';
-
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow users to read, write, and delete their own profile picture.
-    // The path is restricted to 'profile-pictures/{userId}/{fileName}'.
-    // We are not enforcing a specific filename, but the user ID must match.
-    match /profile-pictures/{userId}/{allPaths=**} {
-      allow read, write, delete: if request.auth != null && request.auth.uid == userId;
-    }
-
-    // Additional rules for profile pictures:
-    // - Only the authenticated user can upload to their own folder.
-    // - The uploaded file size must be less than 1MB.
-    // - The content type must be an image.
-    match /profile-pictures/{userId}/{fileName} {
-      allow create: if request.auth != null && request.auth.uid == userId
-                      && request.resource.size < 1 * 1024 * 1024
-                      && request.resource.contentType.matches('image/.*');
+    match /profile-pictures/{userId} {
+      allow read;
+      allow write, delete: if request.auth != null && request.auth.uid == userId
+                    && request.resource.size < 1 * 1024 * 1024
+                    && request.resource.contentType.matches('image/.*');
     }
   }
 }
