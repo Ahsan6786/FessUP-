@@ -74,6 +74,7 @@ interface Confession {
   photoURL?: string;
   audioURL?: string;
   isPremium?: boolean;
+  premiumBadge?: string;
 }
 
 interface Category {
@@ -1014,7 +1015,7 @@ export default function CollegeConfessionsPage() {
                 >
                     <div className={cn(
                         "rounded-[15px] h-full w-full",
-                        index % 2 === 0 ? 'bg-card' : 'bg-muted/50'
+                        index % 2 === 0 ? 'bg-card' : 'bg-muted/50 dark:bg-muted/50'
                     )}>
                         {/* Card Header */}
                         <div className="p-6 flex justify-between items-start">
@@ -1032,7 +1033,8 @@ export default function CollegeConfessionsPage() {
                                 </div>
                             </div>
                             <div className="flex items-center gap-2">
-                                {confession.isPremium && <PremiumBadge />}
+                                {confession.isPremium && <PremiumBadge badge={confession.premiumBadge} />}
+                                <Badge variant="secondary" className="hidden">{getCategoryName(confession.categoryId)}</Badge>
                             </div>
                         </div>
 
@@ -1041,7 +1043,7 @@ export default function CollegeConfessionsPage() {
                             {confession.photoURL && (
                                 <div className="mb-4 flex justify-center bg-muted/20 rounded-lg overflow-hidden">
                                     <div className="relative h-auto md:h-96">
-                                        <Image src={confession.photoURL} alt="Confession photo" width={400} height={300} className="object-contain h-full w-auto" />
+                                        <Image src={confession.photoURL} alt="Confession photo" width={400} height={300} className="object-contain h-full w-auto rounded-lg" />
                                     </div>
                                 </div>
                             )}
