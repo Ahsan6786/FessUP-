@@ -27,31 +27,31 @@ const getRankClasses = (rank: number) => {
     switch (rank) {
         case 0: return {
             card: "bg-gradient-to-br from-yellow-400/80 to-orange-400/80 p-4 rounded-xl flex items-center gap-4 border-2 border-amber-300 shadow-lg transform scale-105",
-            rankText: "text-2xl font-black text-white drop-shadow-md",
-            nameText: "text-white font-bold text-lg drop-shadow",
+            rankText: "text-xl sm:text-2xl font-black text-white drop-shadow-md",
+            nameText: "text-white font-bold text-base sm:text-lg drop-shadow",
             icon: <Crown className="w-8 h-8 text-white animate-pulse drop-shadow-lg" />,
-            scoreText: "text-white font-bold"
+            scoreText: "text-white font-bold text-xl sm:text-2xl"
         };
         case 1: return {
             card: "bg-card dark:bg-slate-800/80 p-4 rounded-xl flex items-center gap-4 border-2 border-gray-400/50 dark:border-slate-700 shadow-md",
-            rankText: "text-xl font-bold text-gray-500 dark:text-gray-400",
-            nameText: "text-card-foreground font-semibold",
+            rankText: "text-lg sm:text-xl font-bold text-gray-500 dark:text-gray-400",
+            nameText: "text-card-foreground font-semibold text-sm sm:text-base",
             icon: <Medal className="w-6 h-6 text-gray-400" />,
-            scoreText: "text-primary font-semibold"
+            scoreText: "text-primary font-semibold text-lg sm:text-xl"
         };
         case 2: return {
             card: "bg-card dark:bg-slate-800/80 p-4 rounded-xl flex items-center gap-4 border-2 border-orange-500/50 dark:border-slate-700 shadow-md",
-            rankText: "text-xl font-bold text-orange-600 dark:text-orange-500",
-            nameText: "text-card-foreground font-semibold",
+            rankText: "text-lg sm:text-xl font-bold text-orange-600 dark:text-orange-500",
+            nameText: "text-card-foreground font-semibold text-sm sm:text-base",
             icon: <Trophy className="w-6 h-6 text-orange-500" />,
-            scoreText: "text-primary font-semibold"
+            scoreText: "text-primary font-semibold text-lg sm:text-xl"
         };
         default: return {
-            card: "bg-card dark:bg-slate-800/80 p-3 rounded-xl flex items-center gap-4 border border-border/50 shadow-sm",
-            rankText: "text-lg font-bold text-muted-foreground",
-            nameText: "text-card-foreground",
+            card: "bg-card dark:bg-slate-800/80 p-3 rounded-xl flex items-center gap-2 sm:gap-4 border border-border/50 shadow-sm",
+            rankText: "text-base sm:text-lg font-bold text-muted-foreground",
+            nameText: "text-card-foreground text-sm sm:text-base",
             icon: null,
-            scoreText: "text-primary font-medium"
+            scoreText: "text-primary font-medium text-base sm:text-lg"
         };
     }
 };
@@ -93,12 +93,12 @@ export default function LeaderboardPage() {
 
     return (
         <div className="px-4 py-8 sm:px-6 lg:px-8">
-            <header className="text-center mb-10">
-                 <Button variant="ghost" onClick={() => router.back()} className="absolute top-4 left-4 sm:top-6 sm:left-6">
+            <header className="text-center mb-10 relative">
+                 <Button variant="ghost" onClick={() => router.back()} className="absolute top-0 left-0">
                     <ArrowLeft className="mr-2 h-4 w-4" /> Go Back
                 </Button>
-                <h1 className="text-4xl font-extrabold tracking-tighter text-primary">College Leaderboard</h1>
-                <p className="text-muted-foreground mt-2 max-w-md mx-auto text-lg font-medium">See which campuses are spilling the most tea! <span className="text-2xl">💅</span></p>
+                <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tighter text-primary">College Leaderboard</h1>
+                <p className="text-muted-foreground mt-2 max-w-md mx-auto text-base sm:text-lg font-medium">See which campuses are spilling the most tea! <span className="text-2xl">💅</span></p>
             </header>
             
             <div className="max-w-2xl mx-auto">
@@ -120,14 +120,14 @@ export default function LeaderboardPage() {
                                     alt={`${college.collegeName} logo`}
                                     width={40}
                                     height={40}
-                                    className="rounded-md flex-shrink-0 h-12 w-12 bg-white p-1 border-2 border-white"
+                                    className="rounded-md flex-shrink-0 h-10 w-10 sm:h-12 sm:w-12 bg-white p-1 border-2 border-white"
                                 />
                                 <div className="flex-1 min-w-0">
-                                    <p className={cn("font-semibold text-sm sm:text-base truncate", rankStyle.nameText)}>{college.collegeName}</p>
+                                    <p className={cn("font-semibold truncate", rankStyle.nameText)}>{college.collegeName}</p>
                                 </div>
                                 <div className="text-right flex-shrink-0 ml-auto pl-2 flex items-center gap-2">
                                      {rankStyle.icon}
-                                    <p className={cn("text-xl sm:text-2xl", rankStyle.scoreText)}>{college.totalPosts}</p>
+                                    <p className={cn("font-bold", rankStyle.scoreText)}>{college.totalPosts}</p>
                                 </div>
                             </div>
                         )})}
