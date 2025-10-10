@@ -174,21 +174,23 @@ const ChatRoom = ({ chatType, collegeId }: { chatType: 'global' | 'college', col
                     const isOwnMessage = message.senderId === user?.uid;
                     return (
                         <article key={message.id} className="flex gap-4 p-4">
-                            <div className="h-12 w-12 flex-shrink-0">
-                                <Avatar className="h-12 w-12">
+                            <div className="h-10 w-10 flex-shrink-0">
+                                <Avatar className="h-10 w-10">
                                    <AvatarImage src={message.senderPhotoURL} />
                                    <AvatarFallback>{getSenderInitial(message)}</AvatarFallback>
                                 </Avatar>
                             </div>
                             <div className="flex-1 space-y-1">
-                                <p className="font-bold text-card-foreground flex items-center gap-2">
-                                  {getUserDisplayName(message)}
-                                  {message.isPremium && <PremiumBadge badge={message.premiumBadge} />}
-                                </p>
-                                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{message.text}</p>
-                                <p className="text-xs text-muted-foreground/80">
-                                    {message.createdAt ? formatDistanceToNow(message.createdAt.toDate(), { addSuffix: true }) : 'sending...'}
-                                </p>
+                                <div className='flex items-baseline gap-2'>
+                                    <p className="font-bold text-sm text-card-foreground flex items-center gap-2">
+                                    {getUserDisplayName(message)}
+                                    {message.isPremium && <PremiumBadge badge={message.premiumBadge} />}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground/80">
+                                        {message.createdAt ? formatDistanceToNow(message.createdAt.toDate(), { addSuffix: true }) : 'sending...'}
+                                    </p>
+                                </div>
+                                <p className="text-base text-muted-foreground whitespace-pre-wrap">{message.text}</p>
                             </div>
                         </article>
                     );
