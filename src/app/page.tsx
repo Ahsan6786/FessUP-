@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -162,17 +163,17 @@ export default function LandingPage() {
              <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-transparent via-transparent to-background dark:to-black z-10"></div>
             <div className="container mx-auto px-4 z-20">
                 <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter font-heading mb-4 animate-fade-in-down">
-                    Spill, Flirt, Confess. 🔥
+                   Spill the Chai, Not Your ID. 🔥
                 </h1>
                 <p className="text-lg md:text-2xl text-foreground/80 font-heading mb-6 animate-fade-in-up delay-200">
-                    Your campus’ anonymous playground.
+                    Your campus ka secret adda.
                 </p>
                 <div className="h-10 text-xl md:text-2xl font-semibold mb-8 font-heading animate-fade-in-up delay-300">
-                    <Typewriter words={["Confess your crush 😳", "Spill your secrets 😈", "Share your chaos 🔥"]} />
+                    <Typewriter words={["Apne crush ko confess kar 😳", "Spill your secrets 😈", "Share your college chaos 🔥"]} />
                 </div>
                 <div className="flex gap-4 justify-center animate-fade-in-up delay-400">
                     <Button size="lg" className="bg-primary text-primary-foreground font-bold text-lg px-8 py-6 rounded-full transition-all duration-300 hover:scale-105 hover:neon-glow-primary" onClick={() => setCollegeSelectionOpen(true)}>
-                        Start Fessing Up 💋
+                        Chalo, Fess Up Karein! 💋
                     </Button>
                 </div>
             </div>
@@ -181,13 +182,13 @@ export default function LandingPage() {
         {/* Features Section */}
         <section id="features" className="py-16 sm:py-20 fade-in-scroll">
             <div className="container mx-auto px-4 text-center">
-                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">What Makes FessUp! Hot 🔥</h2>
+                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">FessUp! Kyun Hai Itna Hot? 🔥</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                     {[
-                        { icon: <Lock />, title: "Totally Anonymous", text: "Say it loud, say it proud — no one knows it’s you 😏" },
-                        { icon: <Flame />, title: "Campus Only", text: "Spill the tea in your college circle, not the whole world." },
-                        { icon: <Heart />, title: "Reacts That Hit", text: "Flames, hearts, and gasps — the only validation you need." },
-                        { icon: <Zap />, title: "Raw. Real. Fun.", text: "Because fake filters belong on Instagram, not here." }
+                        { icon: <Lock />, title: "Full Anonymous", text: "Dil khol ke bolo — koi nahi jaanega tum kaun ho 😏" },
+                        { icon: <Flame />, title: "Only Your College", text: "Campus ki chai, campus mein hi. Full private scene." },
+                        { icon: <Heart />, title: "Asli Reactions", text: "Flames, hearts, gasps — bas yahi validation chahiye." },
+                        { icon: <Zap />, title: "No Filter, Just Fun.", text: "Kyunki fake filters Instagram pe hote hain, yahan nahi." }
                     ].map((feature, i) => (
                         <Card key={i} className="bg-card border rounded-2xl p-6 text-center hover:border-primary hover:scale-105 transition-all duration-300 shadow-sm hover:shadow-lg">
                             <div className="flex justify-center mb-4 text-primary">{React.cloneElement(feature.icon, { size: 32 })}</div>
@@ -202,7 +203,7 @@ export default function LandingPage() {
         {/* How It Works Section */}
         <section id="how_it_works" className="py-16 sm:py-20 fade-in-scroll">
             <div className="container mx-auto px-4 text-center">
-                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">See FessUp! in Action 🚀</h2>
+                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Action Mein Dekho! 🚀</h2>
                 <InteractiveDemo />
             </div>
         </section>
@@ -210,12 +211,12 @@ export default function LandingPage() {
         {/* Sample Feed Section */}
         <section id="feed" className="py-16 sm:py-20 fade-in-scroll">
             <div className="container mx-auto px-4 text-center">
-                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">The Campus Is Talking 👀</h2>
+                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Campus Mein Batein Chal Rahi Hain... 👀</h2>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {[
-                        "I think my TA has better vibes than my ex 😩",
-                        "He smiled at me in the canteen again. I’m down bad.",
-                        "FessUp! made my boring lectures 10x spicier 💅"
+                        "I think my TA is cuter than my ex 😩",
+                        "Canteen wale bhaiya ne aaj smile kiya. Main toh gayi.",
+                        "FessUp! ne boring lectures ko 10x masaledaar bana diya hai 💅"
                     ].map((item, i) => (
                         <Card key={i} className="bg-gradient-to-br from-primary/10 to-purple-500/10 border p-6 rounded-xl">
                             <CardContent className="p-0">
@@ -230,13 +231,13 @@ export default function LandingPage() {
         {/* Colleges Section */}
         <section className="py-16 sm:py-20 fade-in-scroll">
             <div className="container mx-auto px-4 text-center">
-                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Colleges That Can’t Stop Fessing 💅</h2>
+                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Colleges Jo Fess Up Kar Rahe Hain 💅</h2>
                 <div className="flex flex-wrap justify-center items-center gap-8">
                      {featuredCollegeLogos.map((logo, i) => (
                         <Image key={i} src={logo} alt="College Logo" width={60} height={60} className="transition-all duration-300" />
                      ))}
                 </div>
-                <p className="mt-8 text-foreground/60">More campuses joining every week 🚀</p>
+                <p className="mt-8 text-foreground/60">Aur bhi colleges har hafte jud rahe hain 🚀</p>
             </div>
         </section>
 
@@ -244,8 +245,8 @@ export default function LandingPage() {
         <section className="py-16 sm:py-20 fade-in-scroll">
             <div className="container mx-auto px-4 text-center">
                  <div className="bg-gradient-to-r from-primary via-purple-500 to-indigo-500 rounded-2xl p-8 sm:p-12 relative overflow-hidden">
-                    <h2 className="text-3xl sm:text-4xl font-bold font-heading text-white mb-4">Got Something to Confess? 👀</h2>
-                    <p className="text-base sm:text-lg text-white/80 mb-8">Join FessUp! — the boldest confession space for college students in India.</p>
+                    <h2 className="text-3xl sm:text-4xl font-bold font-heading text-white mb-4">Kuch Kehna Hai? 👀</h2>
+                    <p className="text-base sm:text-lg text-white/80 mb-8">Join FessUp! — India's boldest confession space for college students.</p>
                     <Button size="lg" className="bg-white text-black font-bold text-lg px-8 py-6 rounded-full transition-all duration-300 hover:scale-105 animate-pulse-slow" onClick={() => setCollegeSelectionOpen(true)}>
                         Join the Hype 💋
                     </Button>
@@ -264,7 +265,7 @@ export default function LandingPage() {
         {/* Footer */}
         <footer className="py-8 border-t border-border fade-in-scroll">
             <div className="container mx-auto px-4 text-center text-foreground/60">
-                <p>Made with 🔥 by college kids who had too many secrets.</p>
+                <p>Made with 🔥 by college kids with too many secrets.</p>
                 <div className="flex justify-center gap-4 mt-4">
                     <Link href="/privacy" className="hover:text-primary">Privacy</Link>
                     <Link href="/terms" className="hover:text-primary">Terms</Link>
