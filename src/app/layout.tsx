@@ -48,6 +48,7 @@ const generateReferralCode = () => {
 
 const AppBody = ({ children }: { children: React.ReactNode }) => {
     return (
+      <SidebarProvider>
         <div className="flex w-full h-screen">
             <AppSidebar />
             <div className="flex flex-col flex-1">
@@ -57,6 +58,7 @@ const AppBody = ({ children }: { children: React.ReactNode }) => {
                 </ScrollArea>
             </div>
         </div>
+      </SidebarProvider>
     );
 };
 

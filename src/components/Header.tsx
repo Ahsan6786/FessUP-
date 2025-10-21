@@ -75,7 +75,6 @@ export default function Header() {
   const isPremium = userData?.premiumEndDate && userData.premiumEndDate.toDate() > new Date();
 
   return (
-    <SidebarProvider>
       <header className="bg-card border-b sticky top-0 z-40">
         <div className="flex justify-between items-center p-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2">
@@ -148,7 +147,6 @@ export default function Header() {
           </nav>
         </div>
       </header>
-    </SidebarProvider>
   );
 }
     
