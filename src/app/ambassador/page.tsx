@@ -252,47 +252,6 @@ export default function AmbassadorPage() {
         }));
     };
 
-    const handlePremiumToggle = async (targetUser: AppUser) => {
-        if (!firestore || !user) return;
-        const isCurrentlyPremium = targetUser.premiumEndDate && targetUser.premiumEndDate.toDate() > new Date();
-        if (isCurrentlyPremium) return; // Ambassadors can only grant, not revoke
-
-        const userDocRef = doc(firestore, 'users', targetUser.id);
-        const ambassadorDocRef = doc(firestore, 'users', user.uid);
-        const now = new Date();
-        const endDate = add(now, { months: 1 });
-
-        const batch = writeBatch(firestore);
-
-        const premiumUpdatePayload = {
-            premiumStartDate: Timestamp.fromDate(now),
-            premiumEndDate: Timestamp.fromDate(endDate),
-            tokens: increment(150),
-            totalTokensEarned: increment(150),
-        };
-        batch.update(userDocRef, premiumUpdatePayload);
-
-        // Add referral earnings to ambassador
-        batch.update(ambassadorDocRef, {
-            referralEarnings: increment(10)
-        });
-
-        try {
-            await batch.commit();
-            toast({
-                title: "Premium Granted!",
-                description: `${targetUser.email} is now a premium member and has received 150 tokens. You earned ₹10!`,
-            });
-        } catch (error) {
-            const permissionError = new FirestorePermissionError({
-                path: userDocRef.path,
-                operation: 'update',
-                requestResourceData: premiumUpdatePayload,
-            });
-            errorEmitter.emit('permission-error', permissionError);
-        }
-    }
-
     const chartConfig = {
       members: {
         label: "Total Members",
@@ -319,12 +278,11 @@ export default function AmbassadorPage() {
                     </header>
                     
                     <Tabs defaultValue="dashboard" className="w-full">
-                        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 max-w-4xl mx-auto rounded-xl">
+                        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 max-w-4xl mx-auto rounded-xl">
                             <TabsTrigger value="dashboard" className="data-[state=active]:text-primary font-semibold">Dashboard</TabsTrigger>
                             <TabsTrigger value="analytics" className="data-[state=active]:text-blue-500 font-semibold">Analytics</TabsTrigger>
                             <TabsTrigger value="earnings" className="data-[state=active]:text-primary font-semibold">Earnings</TabsTrigger>
                             <TabsTrigger value="users" className="data-[state=active]:text-blue-500 font-semibold">Users</TabsTrigger>
-                            <TabsTrigger value="premium" className="data-[state=active]:text-primary font-semibold">Premium</TabsTrigger>
                         </TabsList>
                         <TabsContent value="dashboard" className="mt-8">
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -528,64 +486,6 @@ export default function AmbassadorPage() {
                                             </TableBody>
                                         </Table>
                                         </div>
-                                    )}
-                                </CardContent>
-                            </Card>
-                        </TabsContent>
-                         <TabsContent value="premium" className="mt-8">
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="text-primary">Premium Management</CardTitle>
-                                    <CardDescription className="text-blue-400">Grant premium status to your referred users and earn.</CardDescription>
-                                </CardHeader>
-                                <CardContent>
-                                     {areUsersLoading ? (
-                                        <div className="space-y-2 mt-4">
-                                            <Skeleton className="h-10 w-full" />
-                                        </div>
-                                    ) : (
-                                        <Table>
-                                            <TableHeader>
-                                                <TableRow>
-                                                    <TableHead>Email</TableHead>
-                                                    <TableHead className="text-center">Premium Status</TableHead>
-                                                    <TableHead className="text-right">Action</TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                {referredUsers?.filter(u => u.role === 'user').map((appUser) => {
-                                                    const isPremium = appUser.premiumEndDate && appUser.premiumEndDate.toDate() > new Date();
-                                                    return (
-                                                    <TableRow key={appUser.id}>
-                                                        <TableCell className="font-medium">{appUser.email}</TableCell>
-                                                        <TableCell className="text-center">
-                                                           {isPremium ? <div className="flex flex-col items-center"><Gem className="h-5 w-5 text-yellow-500 inline" /> <span className="text-xs text-muted-foreground">Expires {appUser.premiumEndDate?.toDate().toLocaleString()}</span></div> : 'Standard'}
-                                                        </TableCell>
-                                                        <TableCell className="text-right">
-                                                            <AlertDialog>
-                                                                <AlertDialogTrigger asChild>
-                                                                    <Button size="sm" disabled={isPremium}>
-                                                                        {isPremium ? 'Already Premium' : 'Make Premium'}
-                                                                    </Button>
-                                                                </AlertDialogTrigger>
-                                                                <AlertDialogContent>
-                                                                    <AlertDialogHeader>
-                                                                    <AlertDialogTitle>Grant Premium?</AlertDialogTitle>
-                                                                    <AlertDialogDescription>
-                                                                        Are you sure you want to grant a 1-month premium subscription to {appUser.email}? This will give them 150 bonus tokens and you will earn ₹10.
-                                                                    </AlertDialogDescription>
-                                                                    </AlertDialogHeader>
-                                                                    <AlertDialogFooter>
-                                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                                    <AlertDialogAction onClick={() => handlePremiumToggle(appUser)}>Confirm</AlertDialogAction>
-                                                                    </AlertDialogFooter>
-                                                                </AlertDialogContent>
-                                                            </AlertDialog>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                )})}
-                                            </TableBody>
-                                        </Table>
                                     )}
                                 </CardContent>
                             </Card>
