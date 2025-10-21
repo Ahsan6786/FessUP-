@@ -478,7 +478,7 @@ export default function AmbassadorPage() {
                                         className="w-full"
                                         size="lg"
                                         onClick={() => setIsPayoutDialogOpen(true)}
-                                        disabled={(ambassadorData.referralEarnings || 0) < 100 || hasPendingPayout}
+                                        disabled={(ambassadorData.referralEarnings || 0) < 30 || hasPendingPayout}
                                     >
                                         {hasPendingPayout ? 'Payout Request Pending...' : 'Request Payout'}
                                     </Button>
@@ -601,5 +601,3 @@ export default function AmbassadorPage() {
         </>
     );
 }
-
-    
