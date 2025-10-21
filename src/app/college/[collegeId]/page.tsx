@@ -880,7 +880,7 @@ export default function CollegeConfessionsPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="fixed bottom-0 left-0 right-0 bg-card border-t rounded-t-2xl shadow-2xl p-6 animate-in slide-in-from-bottom-full duration-300 max-h-[90vh] overflow-y-auto"
+            className="fixed bottom-0 left-0 right-0 w-full bg-card border-t rounded-t-2xl shadow-2xl p-4 sm:p-6 animate-in slide-in-from-bottom-full duration-300 max-h-[90vh] overflow-y-auto sm:max-w-lg sm:mx-auto sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-2xl"
           >
              <form onSubmit={handleSubmit}>
                 <div className="flex justify-between items-center mb-4">
