@@ -1,25 +1,29 @@
 'use client';
 
 import { EyeOff } from 'lucide-react';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 
-interface SplashScreenProps {
-  isLoading: boolean;
-}
+export const SplashScreen: React.FC = () => {
+  const [show, setShow] = useState(true);
 
-export const SplashScreen: React.FC<SplashScreenProps> = ({ isLoading }) => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setShow(false);
+    }, 2000); // Duration of the splash screen
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <div
       className={cn(
         'fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background transition-opacity duration-500',
-        isLoading ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        show ? 'opacity-100' : 'opacity-0 pointer-events-none'
       )}
     >
       <div className="animate-logo-creation">
-        <Image src="/logo.png" alt="FessUp! Logo" width={96} height={96} />
+        <Image src="/logo.png" alt="FessUp! Logo" width={96} height={96} priority />
       </div>
       <h1 className="mt-6 text-5xl font-bold tracking-tighter text-primary animate-fade-in-up">
         FessUP!

@@ -19,7 +19,7 @@ import { useEffect, useState } from 'react';
 import { useTheme } from "next-themes";
 import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useCollegeSelection } from '@/app/layout';
 import Image from 'next/image';
 import { colleges } from '@/lib/colleges';
@@ -75,7 +75,7 @@ export default function Header() {
   const isPremium = userData?.premiumEndDate && userData.premiumEndDate.toDate() > new Date();
 
   return (
-    <>
+    <SidebarProvider>
       <header className="bg-card border-b sticky top-0 z-40">
         <div className="flex justify-between items-center p-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2">
@@ -148,7 +148,7 @@ export default function Header() {
           </nav>
         </div>
       </header>
-    </>
+    </SidebarProvider>
   );
 }
     

@@ -24,6 +24,7 @@ import TawkToScript from '@/components/TawkToScript';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import type { UserData } from '@/app/signup/page';
 import { useToast } from '@/hooks/use-toast';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface CollegeSelectionContextType {
   isOpen: boolean;
@@ -47,12 +48,14 @@ const generateReferralCode = () => {
 
 const AppBody = ({ children }: { children: React.ReactNode }) => {
     return (
-        <div className="flex w-full min-h-screen">
+        <div className="flex w-full h-screen">
             <AppSidebar />
-            <SidebarInset>
+            <div className="flex flex-col flex-1">
                 <Header />
-                <main>{children}</main>
-            </SidebarInset>
+                <ScrollArea className="flex-1">
+                    <main>{children}</main>
+                </ScrollArea>
+            </div>
         </div>
     );
 };
@@ -128,17 +131,15 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
 
   const isAuthPage = pathname === '/login' || pathname === '/signup';
   const isLandingPage = pathname === '/';
-  const isInfoPage = pathname === '/privacy' || pathname === '/terms';
+  const isInfoPage = pathname === '/privacy' || pathname === '/terms' || pathname === '/payment';
   const isAdminPage = pathname.startsWith('/admin');
   const isAmbassadorPage = pathname.startsWith('/ambassador');
   const showAppLayout = hasMounted && !isLandingPage && !isAuthPage && !isInfoPage && !isAdminPage && !isAmbassadorPage;
 
   return (
     <CollegeSelectionContext.Provider value={contextValue}>
-      <SidebarProvider>
         {hasMounted && showAppLayout ? <AppBody>{children}</AppBody> : children}
-        {!hasMounted && <SplashScreen isLoading={true} />}
-      </SidebarProvider>
+        {!hasMounted && <SplashScreen />}
       <Toaster />
       <Dialog open={isCollegeSelectionOpen} onOpenChange={setIsCollegeSelectionOpen}>
         <DialogContent
@@ -206,7 +207,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
       </head>
-      <body className={cn('antialiased bg-background font-body')}>
+      <body className={cn('antialiased bg-background font-body overflow-hidden')}>
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
