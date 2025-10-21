@@ -555,9 +555,9 @@ export default function CollegeConfessionsPage() {
             }
 
             const confessionRef = doc(collection(firestore, 'colleges', collegeId, 'confessions'));
-            const confessionData: any = {
+            const confessionData: Partial<Confession> = {
                 text: newConfession,
-                createdAt: serverTimestamp(),
+                createdAt: serverTimestamp() as Timestamp,
                 authorId: user.uid,
                 categoryId: selectedCategory,
                 status: 'approved',
@@ -751,6 +751,14 @@ export default function CollegeConfessionsPage() {
     }
   };
 
+  const handleRecordAudioClick = () => {
+    if (isPremium) {
+        startRecording();
+    } else {
+        router.push('/premium');
+    }
+  };
+
   const handleSubmitReport = async () => {
     if (!user || !firestore || !selectedConfession || !reportReason) {
         toast({ title: 'Please select a reason for reporting.', variant: 'destructive' });
@@ -939,8 +947,9 @@ export default function CollegeConfessionsPage() {
                             </div>
                             <div className="flex-1 space-y-2">
                                 {!isRecording && !audioBlob && (
-                                    <Button type="button" variant="outline" onClick={startRecording} className="w-full flex items-center gap-2">
-                                        <Mic /> Record Audio
+                                    <Button type="button" variant="outline" onClick={handleRecordAudioClick} className="w-full flex items-center gap-2">
+                                        <Mic /> 
+                                        {isPremium ? 'Record Audio' : 'Unlock with Premium'}
                                     </Button>
                                 )}
                                 {isRecording && (
