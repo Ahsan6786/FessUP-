@@ -566,8 +566,10 @@ export default function CollegeConfessionsPage() {
                 reportCount: 0,
                 viewCount: 0,
                 isPremium: isPremium,
-                premiumBadge: userData?.premiumBadge,
             };
+            if(isPremium && userData?.premiumBadge) {
+                confessionData.premiumBadge = userData.premiumBadge;
+            }
             if(photoPreview) {
                 confessionData.photoURL = photoPreview;
             }
