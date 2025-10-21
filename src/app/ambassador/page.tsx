@@ -4,7 +4,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc, updateDoc, increment, writeBatch, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc, updateDoc, increment, writeBatch, onSnapshot, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,16 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
   } from "@/components/ui/alert-dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -39,6 +49,7 @@ interface AmbassadorData extends AppUser {
     totalTokensEarned: number;
     collegeId: string;
     referralEarnings: number;
+    upiId?: string;
 }
 
 interface ChartData {
@@ -60,14 +71,32 @@ export default function AmbassadorPage() {
     const [showWelcome, setShowWelcome] = useState(false);
     const [tokenAmounts, setTokenAmounts] = useState<Record<string, number>>({});
     const [premiumReferrals, setPremiumReferrals] = useState(0);
+    const [isPayoutDialogOpen, setIsPayoutDialogOpen] = useState(false);
+    const [upiId, setUpiId] = useState('');
+    const [isRequestingPayout, setIsRequestingPayout] = useState(false);
+    const [hasPendingPayout, setHasPendingPayout] = useState(false);
 
     const referredUsersQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
-        // Fetch users referred by this ambassador for analytics and management
         return query(collection(firestore, 'users'), where('referredBy', '==', user.uid));
     }, [firestore, user?.uid]);
 
+    const pendingPayoutQuery = useMemoFirebase(() => {
+        if (!firestore || !user?.uid) return null;
+        return query(collection(firestore, 'payoutRequests'), where('ambassadorId', '==', user.uid), where('status', '==', 'pending'));
+    }, [firestore, user?.uid]);
+
     const { data: referredUsers, isLoading: areUsersLoading } = useCollection<AppUser>(referredUsersQuery);
+    const { data: pendingPayouts } = useCollection(pendingPayoutQuery);
+
+
+    useEffect(() => {
+        if (pendingPayouts && pendingPayouts.length > 0) {
+            setHasPendingPayout(true);
+        } else {
+            setHasPendingPayout(false);
+        }
+    }, [pendingPayouts]);
 
     useEffect(() => {
         if (isUserLoading || !firestore) return;
@@ -84,12 +113,11 @@ export default function AmbassadorPage() {
                 if (userData.role === 'ambassador' && userData.status === 'approved') {
                     setIsAuthorized(true);
                     setAmbassadorData(userData);
+                    setUpiId(userData.upiId || ''); // Pre-fill UPI ID if it exists
     
                     if (isCheckingAuth) { // Only do this on the initial load
-                        // Check if the welcome animation should be shown
                         if (userData.hasSeenWelcome === false) {
                             setShowWelcome(true);
-                            // Update the flag in Firestore so it doesn't show again
                             updateDoc(userDocRef, { hasSeenWelcome: true });
                         }
                     }
@@ -110,25 +138,21 @@ export default function AmbassadorPage() {
             setIsCheckingAuth(false);
         });
     
-        // Cleanup the subscription on component unmount
         return () => unsubscribe();
     
-    }, [user, isUserLoading, firestore, router, toast]);
+    }, [user, isUserLoading, firestore, router, toast, isCheckingAuth]);
 
     useEffect(() => {
         if (!referredUsers) return;
 
-        // Count premium referrals
         const premiumCount = referredUsers.filter(u => u.premiumEndDate && u.premiumEndDate.toDate() > new Date()).length;
         setPremiumReferrals(premiumCount);
-
 
         if (referredUsers.length === 0) {
             setWeeklyChartData([]);
             setMonthlyChartData([]);
             return;
         };
-        // Process Weekly Data (Cumulative)
         const today = new Date();
         const last7Days = eachDayOfInterval({ start: subDays(today, 6), end: today });
         const weeklyData = last7Days.map(day => {
@@ -142,10 +166,9 @@ export default function AmbassadorPage() {
         });
         setWeeklyChartData(weeklyData);
 
-        // Process Monthly Data (Cumulative)
         const last6Months = eachMonthOfInterval({ start: subMonths(today, 5), end: today });
         const monthlyData = last6Months.map(month => {
-            const endOfMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0); // Get the last day of the month
+            const endOfMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0);
              const usersUpToMonth = referredUsers.filter(u => 
                 u.createdAt && (isBefore(u.createdAt.toDate(), endOfMonth) || isEqual(u.createdAt.toDate(), endOfMonth))
             );
@@ -252,6 +275,50 @@ export default function AmbassadorPage() {
         }));
     };
 
+    const handleRequestPayout = async () => {
+        if (!user || !firestore || !ambassadorData || !upiId.trim()) {
+            toast({ title: 'UPI ID is required.', variant: 'destructive' });
+            return;
+        }
+
+        setIsRequestingPayout(true);
+        const batch = writeBatch(firestore);
+
+        // 1. Update user profile with UPI ID for future use
+        const userDocRef = doc(firestore, 'users', user.uid);
+        batch.update(userDocRef, { upiId: upiId.trim() });
+        
+        // 2. Create the payout request
+        const payoutRequestRef = doc(collection(firestore, 'payoutRequests'));
+        const requestData = {
+            ambassadorId: user.uid,
+            amount: ambassadorData.referralEarnings,
+            upiId: upiId.trim(),
+            status: 'pending',
+            requestedAt: serverTimestamp(),
+        };
+        batch.set(payoutRequestRef, requestData);
+
+        try {
+            await batch.commit();
+            toast({
+                title: 'Payout Request Submitted!',
+                description: 'Your request is being reviewed. You will be notified upon completion.'
+            });
+            setIsPayoutDialogOpen(false);
+        } catch (error) {
+             const permissionError = new FirestorePermissionError({
+                path: payoutRequestRef.path,
+                operation: 'create',
+                requestResourceData: requestData
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        } finally {
+            setIsRequestingPayout(false);
+        }
+    };
+
+
     const chartConfig = {
       members: {
         label: "Total Members",
@@ -263,7 +330,6 @@ export default function AmbassadorPage() {
         <>
             <AmbassadorWelcomeScreen show={showWelcome} name={ambassadorData?.name || ''} onFinished={() => setShowWelcome(false)} />
             
-            {/* Don't render the main content if the welcome screen is showing */}
             {!showWelcome && (
                 <div className="w-full px-4 sm:px-6 lg:px-8 py-12">
                     {isCheckingAuth || !isAuthorized || !ambassadorData ? (
@@ -401,13 +467,21 @@ export default function AmbassadorPage() {
                              <Card>
                                 <CardHeader>
                                     <CardTitle className="text-primary">Referral Earnings</CardTitle>
-                                    <CardDescription className="text-blue-400">Track your earnings from premium referrals.</CardDescription>
+                                    <CardDescription className="text-blue-400">Track and withdraw your earnings from premium referrals.</CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-6">
                                     <div className="text-center p-8 bg-muted rounded-xl">
-                                        <p className="text-muted-foreground">Total Earnings</p>
+                                        <p className="text-muted-foreground">Available to Withdraw</p>
                                         <p className="text-5xl font-extrabold text-primary">₹{ambassadorData.referralEarnings || 0}</p>
                                     </div>
+                                    <Button
+                                        className="w-full"
+                                        size="lg"
+                                        onClick={() => setIsPayoutDialogOpen(true)}
+                                        disabled={(ambassadorData.referralEarnings || 0) < 100 || hasPendingPayout}
+                                    >
+                                        {hasPendingPayout ? 'Payout Request Pending...' : 'Request Payout'}
+                                    </Button>
                                     <Card>
                                         <CardHeader>
                                             <CardTitle className="text-lg">How it works</CardTitle>
@@ -415,7 +489,7 @@ export default function AmbassadorPage() {
                                         <CardContent className="text-muted-foreground space-y-2">
                                             <p><span className="font-semibold text-primary">Earn ₹10</span> for every referred user who upgrades to Premium.</p>
                                             <p><span className="font-semibold text-primary">First Payout at ₹100.</span> You can withdraw your earnings once you reach ₹100.</p>
-                                            <p>Contact support to initiate a payout.</p>
+                                            <p>Payout requests are processed by admins within 3-5 business days.</p>
                                         </CardContent>
                                     </Card>
                                 </CardContent>
@@ -495,6 +569,35 @@ export default function AmbassadorPage() {
                     )}
                 </div>
             )}
+            <Dialog open={isPayoutDialogOpen} onOpenChange={setIsPayoutDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Request Payout</DialogTitle>
+                        <DialogDescription>
+                            Enter your UPI ID to receive your payment of ₹{ambassadorData?.referralEarnings || 0}. The UPI ID will be saved for future requests.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="upiId">UPI ID</Label>
+                            <Input
+                                id="upiId"
+                                placeholder="yourname@bank"
+                                value={upiId}
+                                onChange={(e) => setUpiId(e.target.value)}
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button variant="outline" disabled={isRequestingPayout}>Cancel</Button>
+                        </DialogClose>
+                        <Button onClick={handleRequestPayout} disabled={isRequestingPayout || !upiId.trim()}>
+                            {isRequestingPayout ? "Requesting..." : "Confirm & Request Payout"}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </>
     );
 }

@@ -29,6 +29,7 @@ export interface User {
     premiumEndDate?: Timestamp;
     referredBy?: string | null;
     referralEarnings?: number;
+    upiId?: string;
 }
 
 export interface FriendRequest {
@@ -56,4 +57,14 @@ export interface ChatMessage {
   senderName?: string | null;
   isPremium?: boolean;
   premiumBadge?: string;
+}
+
+export interface PayoutRequest {
+  id: string;
+  ambassadorId: string;
+  amount: number;
+  upiId: string;
+  status: 'pending' | 'completed';
+  requestedAt: Timestamp;
+  completedAt?: Timestamp;
 }

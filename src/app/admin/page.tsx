@@ -3,8 +3,8 @@
 
 import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { doc, getDoc, collection, query, updateDoc, increment, where, getDocs, Timestamp, writeBatch } from 'firebase/firestore';
+import { useEffect, useState, useMemo } from 'react';
+import { doc, getDoc, collection, query, updateDoc, increment, where, getDocs, Timestamp, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -12,12 +12,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import type { User as AppUser } from '@/lib/types';
+import type { User as AppUser, PayoutRequest as PayoutRequestType } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { colleges } from '@/lib/colleges';
-import { Gem, ArrowLeft } from 'lucide-react';
+import { Gem, ArrowLeft, CheckCircle, Clock } from 'lucide-react';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -30,6 +30,7 @@ import {
     AlertDialogTrigger,
   } from "@/components/ui/alert-dialog"
 import { add } from 'date-fns';
+import { Badge } from '@/components/ui/badge';
 
 
 export default function AdminPage() {
@@ -41,6 +42,7 @@ export default function AdminPage() {
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
     const [tokenAmounts, setTokenAmounts] = useState<Record<string, number>>({});
     const [collegeNames, setCollegeNames] = useState<Record<string, string>>({});
+    const [payoutRequestDetails, setPayoutRequestDetails] = useState<(PayoutRequestType & { ambassador?: AppUser })[]>([]);
 
 
     const usersQuery = useMemoFirebase(() => {
@@ -53,8 +55,32 @@ export default function AdminPage() {
         return query(collection(firestore, 'users'), where('role', '==', 'ambassador'), where('status', '==', 'pending'));
     }, [firestore]);
 
+    const payoutRequestsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'payoutRequests'), orderBy('requestedAt', 'desc'));
+    }, [firestore]);
+
     const { data: users, isLoading: areUsersLoading } = useCollection<AppUser>(usersQuery);
     const { data: ambassadors, isLoading: areAmbassadorsLoading } = useCollection<AppUser>(ambassadorsQuery);
+    const { data: payoutRequests, isLoading: arePayoutsLoading } = useCollection<PayoutRequestType>(payoutRequestsQuery);
+
+    useEffect(() => {
+        if (!payoutRequests || !firestore) {
+            setPayoutRequestDetails([]);
+            return;
+        };
+
+        const fetchAmbassadorDetails = async () => {
+            const requestsWithDetails = await Promise.all(
+                payoutRequests.map(async (req) => {
+                    const userDoc = await getDoc(doc(firestore, 'users', req.ambassadorId));
+                    return { ...req, ambassador: userDoc.exists() ? {id: userDoc.id, ...userDoc.data()} as AppUser : undefined };
+                })
+            );
+            setPayoutRequestDetails(requestsWithDetails);
+        }
+        fetchAmbassadorDetails();
+    }, [payoutRequests, firestore]);
 
      useEffect(() => {
         const collegeNameMap: Record<string, string> = {};
@@ -198,7 +224,39 @@ export default function AdminPage() {
             });
             errorEmitter.emit('permission-error', permissionError);
         }
+    };
+
+    const handleMarkAsPaid = async (request: PayoutRequestType) => {
+        if (!firestore) return;
+        const batch = writeBatch(firestore);
+
+        const requestRef = doc(firestore, 'payoutRequests', request.id);
+        batch.update(requestRef, {
+            status: 'completed',
+            completedAt: serverTimestamp(),
+        });
+
+        const ambassadorRef = doc(firestore, 'users', request.ambassadorId);
+        batch.update(ambassadorRef, {
+            referralEarnings: increment(-request.amount),
+        });
+
+        try {
+            await batch.commit();
+            toast({
+                title: 'Payout Completed',
+                description: `Request has been marked as paid.`,
+            });
+        } catch (error) {
+            const permissionError = new FirestorePermissionError({
+                path: requestRef.path,
+                operation: 'update',
+                requestResourceData: { status: 'completed' },
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        }
     }
+
 
     if (isCheckingAuth) {
         return (
@@ -221,14 +279,15 @@ export default function AdminPage() {
             <Card>
                 <CardHeader>
                     <CardTitle>Admin Dashboard</CardTitle>
-                    <CardDescription>Manage users, ambassadors, and token balances.</CardDescription>
+                    <CardDescription>Manage users, ambassadors, and application features.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Tabs defaultValue="users">
-                        <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3">
+                        <TabsList className="grid w-full grid-cols-1 sm:grid-cols-4">
                             <TabsTrigger value="users">Manage Users</TabsTrigger>
                             <TabsTrigger value="ambassadors">Requests ({ambassadors?.length ?? 0})</TabsTrigger>
                             <TabsTrigger value="premium">Premium</TabsTrigger>
+                            <TabsTrigger value="payouts">Payouts ({payoutRequests?.filter(p => p.status === 'pending').length ?? 0})</TabsTrigger>
                         </TabsList>
                         <TabsContent value="users" className="mt-4">
                             {areUsersLoading ? (
@@ -353,6 +412,65 @@ export default function AdminPage() {
                                         )})}
                                     </TableBody>
                                 </Table>
+                            )}
+                        </TabsContent>
+                         <TabsContent value="payouts" className="mt-4">
+                            {arePayoutsLoading ? (
+                                <div className="space-y-2 mt-4">
+                                    <Skeleton className="h-10 w-full" />
+                                </div>
+                            ) : payoutRequestDetails.length > 0 ? (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Ambassador</TableHead>
+                                            <TableHead>UPI ID</TableHead>
+                                            <TableHead>Amount</TableHead>
+                                            <TableHead>Requested On</TableHead>
+                                            <TableHead>Status</TableHead>
+                                            <TableHead className="text-right">Actions</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {payoutRequestDetails.map((req) => (
+                                            <TableRow key={req.id}>
+                                                <TableCell className="font-medium">{req.ambassador?.name || req.ambassador?.email}</TableCell>
+                                                <TableCell>{req.upiId}</TableCell>
+                                                <TableCell>₹{req.amount}</TableCell>
+                                                <TableCell>{req.requestedAt?.toDate().toLocaleDateString()}</TableCell>
+                                                <TableCell>
+                                                    <Badge variant={req.status === 'pending' ? 'destructive' : 'secondary'}>
+                                                        {req.status === 'pending' ? <Clock className="mr-1 h-3 w-3" /> : <CheckCircle className="mr-1 h-3 w-3" />}
+                                                        {req.status}
+                                                    </Badge>
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    {req.status === 'pending' && (
+                                                        <AlertDialog>
+                                                            <AlertDialogTrigger asChild>
+                                                                <Button size="sm">Mark as Paid</Button>
+                                                            </AlertDialogTrigger>
+                                                            <AlertDialogContent>
+                                                                <AlertDialogHeader>
+                                                                    <AlertDialogTitle>Confirm Payout</AlertDialogTitle>
+                                                                    <AlertDialogDescription>
+                                                                        Have you completed the manual payment of ₹{req.amount} to {req.ambassador?.name}? This action will deduct the amount from their earnings balance and cannot be undone.
+                                                                    </AlertDialogDescription>
+                                                                </AlertDialogHeader>
+                                                                <AlertDialogFooter>
+                                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                    <AlertDialogAction onClick={() => handleMarkAsPaid(req)}>Yes, I have paid</AlertDialogAction>
+                                                                </AlertDialogFooter>
+                                                            </AlertDialogContent>
+                                                        </AlertDialog>
+                                                    )}
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            ) : (
+                                <p className="text-muted-foreground text-center py-8">No payout requests.</p>
                             )}
                         </TabsContent>
                     </Tabs>
