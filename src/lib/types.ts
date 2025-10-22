@@ -61,7 +61,7 @@ export interface ChatMessage {
 
 export interface PayoutRequest {
   id: string;
-  ambassadorId: string;
+  userId: string;
   amount: number;
   upiId: string;
   status: 'pending' | 'completed';

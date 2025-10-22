@@ -14,6 +14,9 @@ import {
   where,
   getDocs,
   onSnapshot,
+  writeBatch,
+  serverTimestamp,
+  addDoc,
 } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -25,9 +28,12 @@ import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import type { User, PayoutRequest } from '@/lib/types';
 
 
-interface UserData {
+interface UserData extends User {
   uid: string;
   tokens: number;
   totalTokensEarned: number;
@@ -36,6 +42,7 @@ interface UserData {
   referredBy: string | null;
   hasClaimedInitialReward: boolean;
   referralEarnings: number;
+  upiId?: string;
 }
 
 export default function TokensPage() {
@@ -50,6 +57,11 @@ export default function TokensPage() {
   const [referralCodeInput, setReferralCodeInput] = useState('');
   const [isApplyingCode, setIsApplyingCode] = useState(false);
   const [isClaimingReward, setIsClaimingReward] = useState(false);
+  const [isPayoutDialogOpen, setIsPayoutDialogOpen] = useState(false);
+  const [upiId, setUpiId] = useState('');
+  const [isRequestingPayout, setIsRequestingPayout] = useState(false);
+  const [hasPendingPayout, setHasPendingPayout] = useState(false);
+  const [pendingPayouts, setPendingPayouts] = useState<PayoutRequest[]>([]);
 
   useEffect(() => {
     if (isUserLoading) return;
@@ -60,9 +72,11 @@ export default function TokensPage() {
     if (!firestore) return;
 
     const userDocRef = doc(firestore, 'users', user.uid);
-    const unsubscribe = onSnapshot(userDocRef, (docSnap) => {
+    const unsubscribeUser = onSnapshot(userDocRef, (docSnap) => {
       if (docSnap.exists()) {
-        setUserData({ uid: docSnap.id, ...docSnap.data() } as UserData);
+        const data = { uid: docSnap.id, ...docSnap.data() } as UserData;
+        setUserData(data);
+        setUpiId(data.upiId || '');
       } else {
         toast({ title: 'Error', description: 'User data not found.', variant: 'destructive' });
       }
@@ -73,7 +87,17 @@ export default function TokensPage() {
         setIsLoading(false);
     });
 
-    return () => unsubscribe();
+    const payoutQuery = query(collection(firestore, 'payoutRequests'), where('userId', '==', user.uid), where('status', '==', 'pending'));
+    const unsubscribePayouts = onSnapshot(payoutQuery, (snapshot) => {
+        const payouts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PayoutRequest));
+        setPendingPayouts(payouts);
+        setHasPendingPayout(payouts.length > 0);
+    });
+
+    return () => {
+        unsubscribeUser();
+        unsubscribePayouts();
+    };
   }, [user, isUserLoading, firestore, router, toast]);
 
   const handleCopyReferralCode = () => {
@@ -165,9 +189,10 @@ export default function TokensPage() {
 
         const referrerDoc = querySnapshot.docs[0];
         const referrerId = referrerDoc.id;
+        const referrerData = referrerDoc.data() as UserData;
         const referrerDocRef = doc(firestore, 'users', referrerId);
         const currentUserDocRef = doc(firestore, 'users', user.uid);
-
+        
         await runTransaction(firestore, async (transaction) => {
             const currentUserSnap = await transaction.get(currentUserDocRef);
             if (!currentUserSnap.exists() || currentUserSnap.data().referredBy) {
@@ -181,15 +206,19 @@ export default function TokensPage() {
                 referredBy: referrerId,
             });
 
-            // Give tokens to the referrer and increment their referral count
+            // Give reward to referrer
+            const rewardAmount = referrerData.role === 'ambassador' ? 30 : 30; // 30 tokens for both
+            const earningsAmount = referrerData.role === 'ambassador' ? 0 : 5; // 5 rupees for normal user
+
             transaction.update(referrerDocRef, {
-                tokens: increment(30),
-                totalTokensEarned: increment(30),
+                tokens: increment(rewardAmount),
+                totalTokensEarned: increment(rewardAmount),
+                referralEarnings: increment(earningsAmount),
                 referredUsersCount: increment(1),
             });
         });
 
-        toast({ title: 'Success!', description: 'You and your friend have both received 30 tokens.' });
+        toast({ title: 'Success!', description: `You received 30 tokens. Your friend has been rewarded as well!` });
         setReferralCodeInput('');
     } catch (error) {
         const permissionError = new FirestorePermissionError({
@@ -203,6 +232,47 @@ export default function TokensPage() {
         errorEmitter.emit('permission-error', permissionError);
     } finally {
         setIsApplyingCode(false);
+    }
+  };
+
+  const handleRequestPayout = async () => {
+    if (!user || !firestore || !userData || !upiId.trim()) {
+        toast({ title: 'UPI ID is required.', variant: 'destructive' });
+        return;
+    }
+
+    setIsRequestingPayout(true);
+    const batch = writeBatch(firestore);
+    
+    const userDocRef = doc(firestore, 'users', user.uid);
+    batch.update(userDocRef, { upiId: upiId.trim() });
+    
+    const payoutRequestRef = doc(collection(firestore, 'payoutRequests'));
+    const requestData: Omit<PayoutRequest, 'id'> = {
+        userId: user.uid,
+        amount: userData.referralEarnings,
+        upiId: upiId.trim(),
+        status: 'pending',
+        requestedAt: serverTimestamp() as any,
+    };
+    batch.set(payoutRequestRef, requestData);
+
+    try {
+        await batch.commit();
+        toast({
+            title: 'Payout Request Submitted!',
+            description: 'Your request is being reviewed. You will be notified upon completion.'
+        });
+        setIsPayoutDialogOpen(false);
+    } catch (error) {
+         const permissionError = new FirestorePermissionError({
+            path: payoutRequestRef.path,
+            operation: 'create',
+            requestResourceData: requestData
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    } finally {
+        setIsRequestingPayout(false);
     }
   };
 
@@ -250,7 +320,7 @@ export default function TokensPage() {
                     <CardTitle className="text-2xl flex items-center gap-2">
                         <Ticket /> Your Referral Voucher
                     </CardTitle>
-                    <CardDescription className="text-primary-foreground/80 mt-1">Share this code with friends. You'll both get 30 tokens!</CardDescription>
+                    <CardDescription className="text-primary-foreground/80 mt-1">Share this code. You get rewards, your friend gets 30 tokens!</CardDescription>
                 </div>
                 <div className="flex items-center gap-2 mt-6 p-3 rounded-lg bg-black/20 border border-dashed border-white/30">
                     <Input readOnly value={userData.referralCode} className="bg-transparent border-0 text-2xl font-mono tracking-widest flex-1 text-white placeholder:text-white/70 focus-visible:ring-0 focus-visible:ring-offset-0"/>
@@ -319,12 +389,20 @@ export default function TokensPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="text-center p-6 bg-muted rounded-xl">
-                        <p className="text-muted-foreground">Total Earnings</p>
+                        <p className="text-muted-foreground">Available to Withdraw</p>
                         <p className="text-4xl font-extrabold text-primary">₹{userData.referralEarnings || 0}</p>
                     </div>
-                    <div className="text-sm text-muted-foreground space-y-1">
-                        <p><span className="font-semibold text-card-foreground">How it works:</span> You earn ₹10 for every person you referred who purchases a Premium membership.</p>
-                        <p><span className="font-semibold text-card-foreground">Payouts:</span> Your first payout is available once you reach ₹100. Contact support to claim your earnings.</p>
+                     <Button
+                        className="w-full"
+                        size="lg"
+                        onClick={() => setIsPayoutDialogOpen(true)}
+                        disabled={(userData.referralEarnings || 0) < 50 || hasPendingPayout}
+                    >
+                        {hasPendingPayout ? 'Payout Request Pending...' : 'Request Payout'}
+                    </Button>
+                    <div className="text-sm text-muted-foreground space-y-1 text-center">
+                        <p><span className="font-semibold text-card-foreground">How it works:</span> You earn ₹5 for every referred user who purchases Premium.</p>
+                        <p><span className="font-semibold text-card-foreground">Payouts:</span> Your first payout is available once you reach ₹50. Payouts are processed by admin.</p>
                     </div>
                 </CardContent>
             </Card>
@@ -338,6 +416,35 @@ export default function TokensPage() {
             </p>
           </div>
       )}
+       <Dialog open={isPayoutDialogOpen} onOpenChange={setIsPayoutDialogOpen}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Request Payout</DialogTitle>
+                    <DialogDescription>
+                        Enter your UPI ID to receive your payment of ₹{userData?.referralEarnings || 0}. The UPI ID will be saved for future requests.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="upiId">UPI ID</Label>
+                        <Input
+                            id="upiId"
+                            placeholder="yourname@bank"
+                            value={upiId}
+                            onChange={(e) => setUpiId(e.target.value)}
+                        />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button variant="outline" disabled={isRequestingPayout}>Cancel</Button>
+                    </DialogClose>
+                    <Button onClick={handleRequestPayout} disabled={isRequestingPayout || !upiId.trim()}>
+                        {isRequestingPayout ? "Requesting..." : "Confirm & Request Payout"}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     </div>
   );
 }

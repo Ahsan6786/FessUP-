@@ -42,7 +42,7 @@ export default function AdminPage() {
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
     const [tokenAmounts, setTokenAmounts] = useState<Record<string, number>>({});
     const [collegeNames, setCollegeNames] = useState<Record<string, string>>({});
-    const [payoutRequestDetails, setPayoutRequestDetails] = useState<(PayoutRequestType & { ambassador?: AppUser })[]>([]);
+    const [payoutRequestDetails, setPayoutRequestDetails] = useState<(PayoutRequestType & { user?: AppUser })[]>([]);
 
 
     const usersQuery = useMemoFirebase(() => {
@@ -70,16 +70,16 @@ export default function AdminPage() {
             return;
         };
 
-        const fetchAmbassadorDetails = async () => {
+        const fetchUserDetails = async () => {
             const requestsWithDetails = await Promise.all(
                 payoutRequests.map(async (req) => {
-                    const userDoc = await getDoc(doc(firestore, 'users', req.ambassadorId));
-                    return { ...req, ambassador: userDoc.exists() ? {id: userDoc.id, ...userDoc.data()} as AppUser : undefined };
+                    const userDoc = await getDoc(doc(firestore, 'users', req.userId));
+                    return { ...req, user: userDoc.exists() ? {id: userDoc.id, ...userDoc.data()} as AppUser : undefined };
                 })
             );
             setPayoutRequestDetails(requestsWithDetails);
         }
-        fetchAmbassadorDetails();
+        fetchUserDetails();
     }, [payoutRequests, firestore]);
 
      useEffect(() => {
@@ -193,7 +193,7 @@ export default function AdminPage() {
         } else { // Grant premium
             const now = new Date();
             const endDate = add(now, { months: 1 });
-            const premiumPayload = { 
+            const premiumPayload: any = { 
                 premiumStartDate: Timestamp.fromDate(now),
                 premiumEndDate: Timestamp.fromDate(endDate),
                 tokens: increment(150),
@@ -204,9 +204,15 @@ export default function AdminPage() {
             // If user was referred, credit the referrer
             if (targetUser.referredBy) {
                 const referrerDocRef = doc(firestore, 'users', targetUser.referredBy);
-                batch.update(referrerDocRef, {
-                    referralEarnings: increment(10)
-                });
+                const referrerDoc = await getDoc(referrerDocRef);
+                if (referrerDoc.exists()) {
+                    const referrerData = referrerDoc.data() as AppUser;
+                    // Ambassadors get 10, regular users get 5
+                    const earnings = referrerData.role === 'ambassador' ? 10 : 5;
+                     batch.update(referrerDocRef, {
+                        referralEarnings: increment(earnings)
+                    });
+                }
             }
         }
     
@@ -236,8 +242,8 @@ export default function AdminPage() {
             completedAt: serverTimestamp(),
         });
 
-        const ambassadorRef = doc(firestore, 'users', request.ambassadorId);
-        batch.update(ambassadorRef, {
+        const userRef = doc(firestore, 'users', request.userId);
+        batch.update(userRef, {
             referralEarnings: increment(-request.amount),
         });
 
@@ -398,7 +404,7 @@ export default function AdminPage() {
                                                             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                                             <AlertDialogDescription>
                                                                 You are about to {isPremium ? 'revoke' : 'grant'} premium status for {appUser.email}.
-                                                                {isPremium ? '' : ' This will grant a 1-month subscription and 150 tokens. If the user was referred, the referrer will earn ₹10.'}
+                                                                {isPremium ? '' : ' This will grant a 1-month subscription and 150 tokens. If the user was referred, the referrer will earn a reward.'}
                                                             </AlertDialogDescription>
                                                             </AlertDialogHeader>
                                                             <AlertDialogFooter>
@@ -423,7 +429,7 @@ export default function AdminPage() {
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead>Ambassador</TableHead>
+                                            <TableHead>User</TableHead>
                                             <TableHead>UPI ID</TableHead>
                                             <TableHead>Amount</TableHead>
                                             <TableHead>Requested On</TableHead>
@@ -434,7 +440,7 @@ export default function AdminPage() {
                                     <TableBody>
                                         {payoutRequestDetails.map((req) => (
                                             <TableRow key={req.id}>
-                                                <TableCell className="font-medium">{req.ambassador?.name || req.ambassador?.email}</TableCell>
+                                                <TableCell className="font-medium">{req.user?.name || req.user?.email}</TableCell>
                                                 <TableCell>{req.upiId}</TableCell>
                                                 <TableCell>₹{req.amount}</TableCell>
                                                 <TableCell>{req.requestedAt?.toDate().toLocaleDateString()}</TableCell>
@@ -454,7 +460,7 @@ export default function AdminPage() {
                                                                 <AlertDialogHeader>
                                                                     <AlertDialogTitle>Confirm Payout</AlertDialogTitle>
                                                                     <AlertDialogDescription>
-                                                                        Have you completed the manual payment of ₹{req.amount} to {req.ambassador?.name}? This action will deduct the amount from their earnings balance and cannot be undone.
+                                                                        Have you completed the manual payment of ₹{req.amount} to {req.user?.name}? This action will deduct the amount from their earnings balance and cannot be undone.
                                                                     </AlertDialogDescription>
                                                                 </AlertDialogHeader>
                                                                 <AlertDialogFooter>
@@ -479,6 +485,3 @@ export default function AdminPage() {
         </div>
     );
 }
-
-    
-    

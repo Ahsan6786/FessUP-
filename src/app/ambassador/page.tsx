@@ -8,10 +8,10 @@ import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc, u
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Copy, Check, Users, BarChart, Trash2, LineChart, UsersRound, Wallet, Share2, Ticket, Gem, ArrowLeft, Banknote, IndianRupee } from 'lucide-react';
+import { Copy, Check, Users, BarChart, Trash2, LineChart, UsersRound, Wallet, Share2, Ticket, Gem, ArrowLeft, Banknote, IndianRupee, History } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import type { User as AppUser } from '@/lib/types';
+import type { User as AppUser, PayoutRequest } from '@/lib/types';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -41,6 +41,7 @@ import { Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 import { startOfWeek, startOfMonth, format, subDays, subMonths, eachDayOfInterval, eachMonthOfInterval, add, isBefore, isEqual } from 'date-fns';
 import { Input } from '@/components/ui/input';
 import { AmbassadorWelcomeScreen } from '@/components/AmbassadorWelcomeScreen';
+import { Badge } from '@/components/ui/badge';
 
 
 interface AmbassadorData extends AppUser {
@@ -83,11 +84,18 @@ export default function AmbassadorPage() {
 
     const pendingPayoutQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
-        return query(collection(firestore, 'payoutRequests'), where('ambassadorId', '==', user.uid), where('status', '==', 'pending'));
+        return query(collection(firestore, 'payoutRequests'), where('userId', '==', user.uid), where('status', '==', 'pending'));
     }, [firestore, user?.uid]);
+
+    const completedPayoutsQuery = useMemoFirebase(() => {
+        if (!firestore || !user?.uid) return null;
+        return query(collection(firestore, 'payoutRequests'), where('userId', '==', user.uid), where('status', '==', 'completed'), orderBy('completedAt', 'desc'));
+    }, [firestore, user?.uid]);
+
 
     const { data: referredUsers, isLoading: areUsersLoading } = useCollection<AppUser>(referredUsersQuery);
     const { data: pendingPayouts } = useCollection(pendingPayoutQuery);
+    const { data: completedPayouts, isLoading: arePayoutsLoading } = useCollection<PayoutRequest>(completedPayoutsQuery);
 
 
     useEffect(() => {
@@ -291,7 +299,7 @@ export default function AmbassadorPage() {
         // 2. Create the payout request
         const payoutRequestRef = doc(collection(firestore, 'payoutRequests'));
         const requestData = {
-            ambassadorId: user.uid,
+            userId: user.uid,
             amount: ambassadorData.referralEarnings,
             upiId: upiId.trim(),
             status: 'pending',
@@ -359,7 +367,7 @@ export default function AmbassadorPage() {
                                         <CardTitle className="text-2xl flex items-center gap-2">
                                             <Ticket /> Your Referral Voucher
                                         </CardTitle>
-                                        <CardDescription className="text-primary-foreground/80 mt-1">Share this code with friends. You'll both get 30 tokens!</CardDescription>
+                                        <CardDescription className="text-primary-foreground/80 mt-1">Share this code with friends. You get rewards, they get 30 tokens!</CardDescription>
                                     </div>
                                     <div className="flex items-center gap-2 mt-6 p-1.5 rounded-lg bg-black/20 border border-dashed border-white/30">
                                         <Input readOnly value={ambassadorData.referralCode} className="bg-transparent border-0 text-xl font-mono tracking-widest flex-1 text-white placeholder:text-white/70 focus-visible:ring-0 focus-visible:ring-offset-0 h-auto"/>
@@ -464,36 +472,85 @@ export default function AmbassadorPage() {
                             </Card>
                         </TabsContent>
                          <TabsContent value="earnings" className="mt-8">
-                             <Card>
-                                <CardHeader>
-                                    <CardTitle className="text-primary">Referral Earnings</CardTitle>
-                                    <CardDescription className="text-blue-400">Track and withdraw your earnings from premium referrals.</CardDescription>
-                                </CardHeader>
-                                <CardContent className="space-y-6">
-                                    <div className="text-center p-8 bg-muted rounded-xl">
-                                        <p className="text-muted-foreground">Available to Withdraw</p>
-                                        <p className="text-5xl font-extrabold text-primary">₹{ambassadorData.referralEarnings || 0}</p>
-                                    </div>
-                                    <Button
-                                        className="w-full"
-                                        size="lg"
-                                        onClick={() => setIsPayoutDialogOpen(true)}
-                                        disabled={(ambassadorData.referralEarnings || 0) < 30 || hasPendingPayout}
-                                    >
-                                        {hasPendingPayout ? 'Payout Request Pending...' : 'Request Payout'}
-                                    </Button>
+                            <Tabs defaultValue="withdraw">
+                                <TabsList className="grid w-full grid-cols-2">
+                                    <TabsTrigger value="withdraw">Withdraw</TabsTrigger>
+                                    <TabsTrigger value="history">History</TabsTrigger>
+                                </TabsList>
+                                <TabsContent value="withdraw" className="mt-4">
                                     <Card>
                                         <CardHeader>
-                                            <CardTitle className="text-lg">How it works</CardTitle>
+                                            <CardTitle className="text-primary">Referral Earnings</CardTitle>
+                                            <CardDescription className="text-blue-400">Track and withdraw your earnings from premium referrals.</CardDescription>
                                         </CardHeader>
-                                        <CardContent className="text-muted-foreground space-y-2">
-                                            <p><span className="font-semibold text-primary">Earn ₹10</span> for every referred user who upgrades to Premium.</p>
-                                            <p><span className="font-semibold text-primary">First Payout at ₹100.</span> You can withdraw your earnings once you reach ₹100.</p>
-                                            <p>Payout requests are processed by admins within 3-5 business days.</p>
+                                        <CardContent className="space-y-6">
+                                            <div className="text-center p-8 bg-muted rounded-xl">
+                                                <p className="text-muted-foreground">Available to Withdraw</p>
+                                                <p className="text-5xl font-extrabold text-primary">₹{ambassadorData.referralEarnings || 0}</p>
+                                            </div>
+                                            <Button
+                                                className="w-full"
+                                                size="lg"
+                                                onClick={() => setIsPayoutDialogOpen(true)}
+                                                disabled={(ambassadorData.referralEarnings || 0) < 100 || hasPendingPayout}
+                                            >
+                                                {hasPendingPayout ? 'Payout Request Pending...' : 'Request Payout'}
+                                            </Button>
+                                            <Card>
+                                                <CardHeader>
+                                                    <CardTitle className="text-lg">How it works</CardTitle>
+                                                </CardHeader>
+                                                <CardContent className="text-muted-foreground space-y-2">
+                                                    <p><span className="font-semibold text-primary">Earn ₹10</span> for every referred user who upgrades to Premium.</p>
+                                                    <p><span className="font-semibold text-primary">First Payout at ₹100.</span> You can withdraw your earnings once you reach ₹100.</p>
+                                                    <p>Payout requests are processed by admins within 3-5 business days.</p>
+                                                </CardContent>
+                                            </Card>
                                         </CardContent>
                                     </Card>
-                                </CardContent>
-                             </Card>
+                                </TabsContent>
+                                <TabsContent value="history" className="mt-4">
+                                    <Card>
+                                        <CardHeader>
+                                            <CardTitle>Payout History</CardTitle>
+                                            <CardDescription>A record of all your completed payouts.</CardDescription>
+                                        </CardHeader>
+                                        <CardContent>
+                                            {arePayoutsLoading ? (
+                                                <Skeleton className="h-24 w-full" />
+                                            ) : completedPayouts && completedPayouts.length > 0 ? (
+                                                <Table>
+                                                    <TableHeader>
+                                                        <TableRow>
+                                                            <TableHead>Date</TableHead>
+                                                            <TableHead>Amount</TableHead>
+                                                            <TableHead>UPI ID</TableHead>
+                                                            <TableHead>Status</TableHead>
+                                                        </TableRow>
+                                                    </TableHeader>
+                                                    <TableBody>
+                                                        {completedPayouts.map(payout => (
+                                                            <TableRow key={payout.id}>
+                                                                <TableCell>{payout.completedAt?.toDate().toLocaleDateString()}</TableCell>
+                                                                <TableCell>₹{payout.amount}</TableCell>
+                                                                <TableCell>{payout.upiId}</TableCell>
+                                                                <TableCell>
+                                                                    <Badge variant="secondary">{payout.status}</Badge>
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                    </TableBody>
+                                                </Table>
+                                            ) : (
+                                                <div className="text-center py-10 text-muted-foreground">
+                                                    <History className="mx-auto h-10 w-10" />
+                                                    <p className="mt-2">No completed payouts yet.</p>
+                                                </div>
+                                            )}
+                                        </CardContent>
+                                    </Card>
+                                </TabsContent>
+                            </Tabs>
                          </TabsContent>
                         <TabsContent value="users" className="mt-8">
                             <Card>
