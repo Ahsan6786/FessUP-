@@ -189,12 +189,12 @@ export default function LandingPage() {
         {/* Features Section */}
         <AppleScrollAnimation>
           {features.map((feature, i) => (
-            <Card key={i} className="border-none bg-transparent shadow-none text-center w-full max-w-md mx-auto">
-                <div className="mx-auto bg-gradient-to-br from-primary/20 to-purple-500/20 text-primary w-24 h-24 rounded-full flex items-center justify-center mb-6">
-                    {React.cloneElement(feature.icon, { size: 48 })}
+            <Card key={i} className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-card border shadow-xl">
+                <div className="mx-auto bg-gradient-to-br from-primary/20 to-purple-500/20 text-primary w-20 h-20 rounded-full flex items-center justify-center mb-6">
+                    {React.cloneElement(feature.icon, { size: 40 })}
                 </div>
-                <h3 className="text-3xl font-bold font-heading mb-4">{feature.title}</h3>
-                <p className="text-foreground/70 text-lg">{feature.text}</p>
+                <h3 className="text-2xl font-bold font-heading mb-3">{feature.title}</h3>
+                <p className="text-foreground/70 text-base">{feature.text}</p>
             </Card>
           ))}
         </AppleScrollAnimation>

@@ -35,38 +35,56 @@ const AppleScrollAnimation: React.FC<AppleScrollAnimationProps> = ({ children })
     <div
       ref={containerRef}
       className="relative w-full"
-      style={{ height: `${numChildren * 100}vh` }}
+      style={{ height: `${numChildren * 50}vh` }} // Reduce scroll length
     >
       <div className="sticky top-0 h-screen w-full overflow-hidden">
-        <div className="absolute inset-0 flex items-center justify-center">
+        <div className="absolute inset-0 flex items-center justify-center p-4">
           {React.Children.map(children, (child, index) => {
             const start = index * segment;
             const end = start + segment;
             
-            // Progress within the current child's segment (from 0 to 1)
             const childProgress = (scrollY - start) / (end - start);
 
-            // Refined Animations
-            // Opacity: Fade in for first 20%, stay at 1, fade out for last 20%
             let opacity = 0;
-            if (childProgress >= 0 && childProgress <= 0.2) {
-                opacity = childProgress / 0.2;
-            } else if (childProgress > 0.2 && childProgress < 0.8) {
+            if (scrollY >= start && scrollY < end) {
+                // Fade in for the first half of the segment
+                if (childProgress < 0.5) {
+                    opacity = childProgress / 0.5;
+                } else {
+                    opacity = 1;
+                }
+            } else if (scrollY >= end) {
                 opacity = 1;
-            } else if (childProgress >= 0.8 && childProgress <= 1) {
-                opacity = (1 - childProgress) / 0.2;
             }
 
-            // Scale: Start at 0.9, grow to 1.05 at center, shrink back to 0.9
-            const scale = 0.9 + (0.15 * (1 - Math.abs(childProgress - 0.5) * 2));
+            const isPast = scrollY >= end;
+            const finalScale = 1 - (numChildren - 1 - index) * 0.05;
+            const finalTranslateY = -index * 16;
             
+            let scale, translateY;
+
+            if (isPast) {
+                scale = finalScale;
+                translateY = finalTranslateY;
+            } else if (scrollY >= start && scrollY < end) {
+                const progress = (scrollY - start) / (end - start);
+                scale = 1 + (finalScale - 1) * progress;
+                translateY = finalTranslateY * progress;
+            } else {
+                scale = 1;
+                translateY = 0;
+                opacity = 0;
+            }
+
 
             return (
               <div
-                className="absolute inset-0 flex items-center justify-center"
+                className="absolute"
                 style={{
-                  opacity: Math.max(0, Math.min(1, opacity)),
-                  transform: `scale(${scale})`,
+                  opacity,
+                  transform: `scale(${scale}) translateY(${translateY}px)`,
+                  transition: 'transform 0.3s ease-out, opacity 0.3s ease-out',
+                  zIndex: index,
                   pointerEvents: scrollY >= start && scrollY < end ? 'auto' : 'none',
                 }}
               >
@@ -81,4 +99,3 @@ const AppleScrollAnimation: React.FC<AppleScrollAnimationProps> = ({ children })
 };
 
 export default AppleScrollAnimation;
-
