@@ -69,7 +69,7 @@ const LandingNav = () => {
     }
 
     return (
-        <nav className="fixed top-0 left-0 w-full z-50 bg-background/70 backdrop-blur-md dark:bg-transparent">
+        <nav className="fixed top-0 left-0 w-full z-50 bg-background/70 backdrop-blur-md">
             <div className="flex justify-between items-center w-full px-4 sm:px-6 lg:px-8 py-4">
                 <div className="flex items-center">
                     <Image src="/logo.png" alt="FessUp! Logo" width={40} height={40} />
@@ -89,15 +89,9 @@ const LandingNav = () => {
                     <Button asChild variant="ghost" className="text-foreground hover:bg-accent hover:text-accent-foreground text-sm sm:text-base">
                         <Link href="/login">Login</Link>
                     </Button>
-                    <div className="relative flex items-center">
-                        <div className="hidden sm:flex absolute -left-24 top-1/2 -translate-y-1/2 items-center gap-1 animate-point-right">
-                           <span className="text-xs font-semibold text-primary">Click here!</span>
-                           <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
-                        </div>
-                        <Button size="sm" className="bg-gradient-to-r from-primary to-purple-600 text-white font-bold transition-all duration-300 hover:shadow-lg hover:shadow-primary/50 rounded-full sm:size-auto sm:px-4 sm:py-2 text-sm sm:text-base neon-glow-primary animate-pulse-slow" onClick={() => setCollegeSelectionOpen(true)}>
-                            Join Now
-                        </Button>
-                    </div>
+                    <Button size="sm" className="bg-gradient-to-r from-primary to-purple-600 text-white font-bold transition-all duration-300 hover:shadow-lg hover:shadow-primary/50 rounded-full sm:size-auto sm:px-4 sm:py-2 text-sm sm:text-base neon-glow-primary animate-pulse-slow" onClick={() => setCollegeSelectionOpen(true)}>
+                        Join Now
+                    </Button>
                 </div>
             </div>
         </nav>
@@ -175,7 +169,7 @@ export default function LandingPage() {
   const featuredColleges = colleges.filter(college => featuredCollegeIds.includes(college.id));
 
   return (
-    <div className="bg-background dark:bg-black text-foreground font-body">
+    <div className="bg-background text-foreground font-body">
         <LandingNav />
         
         {/* Hero Section */}
@@ -205,7 +199,7 @@ export default function LandingPage() {
                 <Image src="/logo.png" alt="FessUp! Logo" width={200} height={200} className="mx-auto transition-transform duration-300 hover:scale-110" />
             </Card>
             {features.map((feature, i) => (
-                <Card key={i} className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-card border shadow-xl dark:bg-card">
+                <Card key={i} className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-card border shadow-xl">
                     <div className="mx-auto bg-gradient-to-br from-primary/20 to-purple-500/20 text-primary w-20 h-20 rounded-full flex items-center justify-center mb-6">
                         {React.cloneElement(feature.icon, { size: 40 })}
                     </div>
@@ -234,7 +228,7 @@ export default function LandingPage() {
                         "FessUp! ne boring lectures ko 10x masaledaar bana diya hai 💅"
                     ].map((item, i) => (
                         <div key={i} className="animate-fade-in-up is-visible [animation-delay:var(--delay)] [animation-timeline:view()] [animation-range:entry_10%_cover_50%]" style={{'--delay': `${i * 200}ms`} as React.CSSProperties}>
-                            <Card className="bg-card border p-6 rounded-xl dark:bg-transparent h-full">
+                            <Card className="bg-card border p-6 rounded-xl h-full">
                                 <CardContent className="p-0">
                                     <p className="text-lg italic">"{item}"</p>
                                 </CardContent>
