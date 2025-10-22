@@ -88,8 +88,10 @@ const InteractiveDemo = () => {
     }, []);
 
     return (
-        <div className="relative w-full max-w-sm mx-auto h-[600px] bg-gray-900 rounded-[40px] border-8 border-gray-800 shadow-2xl overflow-hidden">
-            <div className="absolute top-2 left-1/2 -translate-x-1/2 w-20 h-5 bg-gray-800 rounded-b-lg z-10"></div>
+        <div className="relative w-[300px] h-[600px] sm:w-full sm:max-w-sm sm:h-[600px] mx-auto bg-gray-900 rounded-[40px] border-8 border-gray-800 shadow-2xl overflow-hidden">
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-28 h-7 bg-gray-800 rounded-b-xl z-20 flex items-center justify-center">
+              <div className="w-16 h-1.5 bg-gray-700/50 rounded-full"></div>
+            </div>
 
             {/* Screen Content */}
             <div className="h-full bg-background dark:bg-black text-foreground overflow-hidden">
@@ -100,7 +102,7 @@ const InteractiveDemo = () => {
                     '-translate-x-full': step >= 2,
                 })}>
                     {/* Feed View */}
-                    <div className="p-4 space-y-4">
+                    <div className="p-4 space-y-4 pt-10">
                         <h2 className="text-xl font-bold px-2">Campus Feed</h2>
                         {confessions.map((c, i) => (
                             <Card key={i} className="p-4 bg-card shadow-sm">
@@ -122,7 +124,7 @@ const InteractiveDemo = () => {
 
                 {/* Step 2: College Selection */}
                 <div className={cn(
-                    "absolute inset-0 bg-background dark:bg-black p-4 transition-transform duration-700 ease-in-out",
+                    "absolute inset-0 bg-background dark:bg-black p-4 transition-transform duration-700 ease-in-out pt-10",
                     step >= 2 ? 'transform-none' : 'translate-x-full'
                 )}>
                     <div className={cn("transition-opacity duration-500", step === 2 ? 'opacity-100' : 'opacity-0')}>
@@ -143,7 +145,7 @@ const InteractiveDemo = () => {
 
                     {/* Step 3 & 4: Posting a Confession */}
                      <div className={cn(
-                        "absolute inset-0 bg-background dark:bg-black p-4 transition-opacity duration-500 space-y-4",
+                        "absolute inset-0 bg-background dark:bg-black p-4 transition-opacity duration-500 space-y-4 pt-10",
                         step >= 3 ? "opacity-100" : "opacity-0 pointer-events-none"
                     )}>
                         <h2 className="text-xl font-bold">Share Your Secret</h2>
