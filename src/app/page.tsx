@@ -189,7 +189,7 @@ export default function LandingPage() {
         {/* Features Section */}
         <AppleScrollAnimation>
           {features.map((feature, i) => (
-            <Card key={i} className="bg-card border rounded-2xl p-6 text-center w-full max-w-md mx-auto">
+            <Card key={i} className="bg-muted/50 dark:bg-muted/10 border rounded-2xl p-6 text-center w-full max-w-md mx-auto">
                 <div className="flex justify-center mb-4 text-primary">{React.cloneElement(feature.icon, { size: 32 })}</div>
                 <h3 className="text-xl font-bold font-heading mb-2">{feature.title}</h3>
                 <p className="text-foreground/70">{feature.text}</p>
