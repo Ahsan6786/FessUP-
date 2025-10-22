@@ -120,6 +120,16 @@ export default {
             from: { transform: 'translateX(100%)' },
             to: { transform: 'translateX(0)' },
         },
+        'fade-in-scroll': {
+          from: {
+            opacity: '0',
+            transform: 'translateY(20px)',
+          },
+          to: {
+            opacity: '1',
+            transform: 'translateY(0)',
+          },
+        },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
@@ -134,6 +144,7 @@ export default {
         'bounce': 'bounce 1s infinite',
         'marquee-left': 'marquee-left 60s linear infinite',
         'marquee-left2': 'marquee-left2 60s linear infinite',
+        'fade-in-scroll': 'fade-in-scroll linear both',
       },
     },
   },
