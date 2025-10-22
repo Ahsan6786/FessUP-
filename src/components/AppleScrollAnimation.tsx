@@ -43,19 +43,21 @@ const AppleScrollAnimation: React.FC<AppleScrollAnimationProps> = ({ children })
             const start = index * segment;
             const end = start + segment;
             
-            const childProgress = (scrollY - start) / (end - start);
-
             let opacity = 0;
             if (scrollY >= start && scrollY < end) {
-                // Fade in for the first half of the segment
-                if (childProgress < 0.5) {
-                    opacity = childProgress / 0.5;
-                } else {
+                const progress = (scrollY - start) / segment;
+                 // Fade in quickly, stay visible, fade out quickly
+                if (progress < 0.2) { // Fade in
+                    opacity = progress / 0.2;
+                } else if (progress > 0.8) { // Fade out
+                    opacity = (1 - progress) / 0.2;
+                } else { // Stay visible
                     opacity = 1;
                 }
             } else if (scrollY >= end) {
-                opacity = 1;
+                opacity = 0;
             }
+
 
             const isPast = scrollY >= end;
             const finalScale = 1 - (numChildren - 1 - index) * 0.05;
@@ -66,8 +68,9 @@ const AppleScrollAnimation: React.FC<AppleScrollAnimationProps> = ({ children })
             if (isPast) {
                 scale = finalScale;
                 translateY = finalTranslateY;
+                opacity = 1;
             } else if (scrollY >= start && scrollY < end) {
-                const progress = (scrollY - start) / (end - start);
+                const progress = (scrollY - start) / segment;
                 scale = 1 + (finalScale - 1) * progress;
                 translateY = finalTranslateY * progress;
             } else {
