@@ -131,16 +131,12 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
     setSignupType: setSignupType,
   }), [isCollegeSelectionOpen]);
 
-  const isAuthPage = pathname === '/login' || pathname === '/signup';
   const isLandingPage = pathname === '/';
-  const isInfoPage = pathname === '/privacy' || pathname === '/terms' || pathname === '/payment';
-  const isAdminPage = pathname.startsWith('/admin');
-  const isAmbassadorPage = pathname.startsWith('/ambassador');
-  const showAppLayout = hasMounted && !isLandingPage && !isAuthPage && !isInfoPage && !isAdminPage && !isAmbassadorPage;
+  const showAppLayout = hasMounted && !isLandingPage;
 
   return (
     <CollegeSelectionContext.Provider value={contextValue}>
-        {hasMounted && showAppLayout ? <AppBody>{children}</AppBody> : children}
+        {showAppLayout ? <AppBody>{children}</AppBody> : children}
         {!hasMounted && <SplashScreen />}
       <Toaster />
       <Dialog open={isCollegeSelectionOpen} onOpenChange={setIsCollegeSelectionOpen}>
@@ -200,6 +196,9 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const pathname = usePathname();
+  const isLandingPage = pathname === '/';
+
   return (
     <html lang="en" suppressHydrationWarning>
        <head>
@@ -209,7 +208,10 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
       </head>
-      <body className={cn('antialiased bg-background font-body overflow-hidden')}>
+      <body className={cn(
+          'antialiased bg-background font-body',
+          !isLandingPage && 'overflow-hidden'
+        )}>
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
