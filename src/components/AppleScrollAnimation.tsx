@@ -60,15 +60,13 @@ const AppleScrollAnimation: React.FC<AppleScrollAnimationProps> = ({ children })
             // Scale: Start at 0.9, grow to 1.05 at center, shrink back to 0.9
             const scale = 0.9 + (0.15 * (1 - Math.abs(childProgress - 0.5) * 2));
             
-            // TranslateY: Move from +50px to -50px
-            const translateY = (0.5 - childProgress) * 100;
 
             return (
               <div
                 className="absolute inset-0 flex items-center justify-center"
                 style={{
                   opacity: Math.max(0, Math.min(1, opacity)),
-                  transform: `scale(${scale}) translateY(${translateY}px)`,
+                  transform: `scale(${scale})`,
                   pointerEvents: scrollY >= start && scrollY < end ? 'auto' : 'none',
                 }}
               >
@@ -83,3 +81,4 @@ const AppleScrollAnimation: React.FC<AppleScrollAnimationProps> = ({ children })
 };
 
 export default AppleScrollAnimation;
+
