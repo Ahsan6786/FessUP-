@@ -171,9 +171,7 @@ export default function LandingPage() {
     });
   };
 
-  const featuredCollegeIds = ['mit-wpu', 'symbiosis', 'bharatiya-vidyapeeth', 'modern-college', 'sppu', 'lnct-university-bhopal', 'iit-bombay', 'nit-trichy', 'iit-delhi'];
-  const featuredColleges = colleges
-    .filter(college => featuredCollegeIds.includes(college.id));
+  const featuredColleges = colleges.filter(college => college.logo !== '/logo.png');
 
   return (
     <div className="bg-background dark:bg-black text-foreground font-body">
@@ -256,11 +254,10 @@ export default function LandingPage() {
                             <Image
                                 src={college.logo}
                                 alt={college.name}
-                                width={60}
-                                height={60}
-                                className="flex-shrink-0"
+                                width={80}
+                                height={80}
+                                className="flex-shrink-0 object-contain h-20"
                             />
-                            <span className="text-lg font-semibold text-muted-foreground">{college.name}</span>
                         </div>
                     ))}
                 </Marquee>
