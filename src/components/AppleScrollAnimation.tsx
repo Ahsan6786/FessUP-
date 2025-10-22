@@ -15,6 +15,7 @@ const AppleScrollAnimation: React.FC<AppleScrollAnimationProps> = ({ children })
   const handleScroll = () => {
     if (containerRef.current) {
       const { top, height } = containerRef.current.getBoundingClientRect();
+      // Calculate progress from 0 to 1 as the container scrolls through the viewport
       const progress = -top / (height - window.innerHeight);
       setScrollY(Math.max(0, Math.min(1, progress)));
     }
@@ -29,54 +30,57 @@ const AppleScrollAnimation: React.FC<AppleScrollAnimationProps> = ({ children })
   }, []);
 
   const numChildren = React.Children.count(children);
-  const segment = 1 / numChildren;
+  const cardAngle = 360 / numChildren; // Angle between each card in the 3D circle
 
   return (
     <div
       ref={containerRef}
       className="relative w-full"
-      style={{ height: `${numChildren * 100}vh` }} // Gives enough scroll space for the effect
+      style={{ height: `${numChildren * 150}vh` }} // More scroll space for a smoother 3D effect
     >
       <div className="sticky top-0 h-screen w-full overflow-hidden">
-        <div className="absolute inset-0 flex items-center justify-center p-4">
-          {React.Children.map(children, (child, index) => {
-            const start = index * segment;
-            const end = start + segment;
-            
-            let progress = 0;
-            if (scrollY >= start && scrollY < end) {
-                progress = (scrollY - start) / segment;
-            } else if (scrollY >= end) {
-                progress = 1;
-            }
+        <div 
+          className="absolute inset-0 flex items-center justify-center"
+          style={{
+            perspective: '1000px', // Set the 3D perspective for the container
+          }}
+        >
+          <div
+            className="relative w-full h-full"
+            style={{
+              transformStyle: 'preserve-3d',
+              transform: `rotateX(${-90 + scrollY * 180}deg)`, // Rotate the entire carousel on scroll
+              transition: 'transform 150ms ease-out',
+            }}
+          >
+            {React.Children.map(children, (child, index) => {
+              const angle = index * cardAngle;
+              const zTranslate = 250; // Radius of the 3D circle
 
-            // Animate In (0% to 50% of progress)
-            const fadeInProgress = Math.min(progress / 0.5, 1);
-            const opacity = fadeInProgress;
-            const scale = 0.9 + fadeInProgress * 0.1; // Scale from 0.9 to 1
-            const translateY = 100 - fadeInProgress * 100; // Slide in from bottom
+              // Calculate the "activeness" of a card. 1 when it's at the front, 0 when at the back.
+              const rotationProgress = (scrollY * numChildren) % numChildren;
+              const cardDistance = Math.abs(rotationProgress - index);
+              const wrappedDistance = Math.min(cardDistance, numChildren - cardDistance);
+              const isActive = Math.max(0, 1 - wrappedDistance / 1.5);
 
-            // Animate Out (50% to 100% of progress)
-            const fadeOutProgress = Math.max(0, (progress - 0.5) / 0.5);
-            const outOpacity = 1 - fadeOutProgress;
-            const outScale = 1 - fadeOutProgress * 0.05; // Scale down to 0.95
-            const outTranslateY = -fadeOutProgress * 100; // Slide out to top
-
-
-            return (
-              <div
-                className="absolute"
-                style={{
-                  opacity: progress < 0.5 ? opacity : outOpacity,
-                  transform: `scale(${progress < 0.5 ? scale : outScale}) translateY(${progress < 0.5 ? translateY : outTranslateY}px)`,
-                  transition: 'transform 150ms ease-out, opacity 150ms ease-out',
-                  zIndex: index,
-                }}
-              >
-                {child}
-              </div>
-            );
-          })}
+              return (
+                <div
+                  className="absolute inset-0 flex items-center justify-center"
+                  style={{
+                    transform: `rotateX(${angle}deg) translateZ(${zTranslate}px)`,
+                    opacity: isActive ** 2, // Fade in faster, fade out slower
+                    filter: `blur(${(1 - isActive) * 5}px)`, // Blur when not active
+                    transformStyle: 'preserve-3d',
+                  }}
+                >
+                  {React.cloneElement(child, {
+                    // Counter-rotate the child to keep it facing the camera
+                    style: { transform: `rotateX(${-angle}deg)` },
+                  })}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
