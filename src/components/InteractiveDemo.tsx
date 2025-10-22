@@ -88,7 +88,7 @@ const InteractiveDemo = () => {
     }, []);
 
     return (
-        <div className="relative w-[300px] h-[600px] sm:w-full sm:max-w-sm sm:h-[600px] mx-auto bg-gray-900 rounded-[40px] border-8 border-gray-800 shadow-2xl overflow-hidden">
+        <div className="relative w-[300px] h-[600px] sm:w-full sm:max-w-sm sm:h-[600px] mx-auto bg-gray-900 rounded-[60px] border-4 border-gray-800 shadow-2xl overflow-hidden">
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-28 h-7 bg-gray-800 rounded-b-xl z-20 flex items-center justify-center">
               <div className="w-16 h-1.5 bg-gray-700/50 rounded-full"></div>
             </div>
