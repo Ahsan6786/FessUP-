@@ -105,6 +105,22 @@ const LandingNav = () => {
     )
 }
 
+const Marquee = ({ children, className }: { children: React.ReactNode, className?: string }) => {
+    return (
+        <div className={cn("relative flex w-full overflow-hidden", className)}>
+            <div className="flex w-max animate-marquee-left motion-reduce:animate-none">
+                {children}
+            </div>
+            <div
+                className="absolute top-0 flex w-max animate-marquee-left2 motion-reduce:animate-none"
+                aria-hidden="true"
+            >
+                {children}
+            </div>
+        </div>
+    );
+};
+
 export default function LandingPage() {
   const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
   const [showScrollToTop, setShowScrollToTop] = useState(false);
@@ -156,10 +172,9 @@ export default function LandingPage() {
     });
   };
 
-  const featuredCollegeIds = ['mit-wpu', 'symbiosis', 'bharatiya-vidyapeeth', 'modern-college', 'sppu', 'lnct-university-bhopal'];
-  const featuredCollegeLogos = colleges
-    .filter(college => featuredCollegeIds.includes(college.id))
-    .map(college => college.logo);
+  const featuredCollegeIds = ['mit-wpu', 'symbiosis', 'bharatiya-vidyapeeth', 'modern-college', 'sppu', 'lnct-university-bhopal', 'iit-bombay', 'nit-trichy', 'iit-delhi'];
+  const featuredColleges = colleges
+    .filter(college => featuredCollegeIds.includes(college.id));
 
   return (
     <div className="bg-background dark:bg-black text-foreground font-body">
@@ -231,14 +246,26 @@ export default function LandingPage() {
         </section>
 
         {/* Colleges Section */}
-        <section className="py-16 sm:py-20 fade-in-scroll">
-            <div className="container mx-auto px-4 text-center">
+        <section className="py-16 sm:py-20 fade-in-scroll relative">
+             <div className="absolute inset-0 z-0 bg-gradient-to-b from-transparent via-background/50 to-transparent"></div>
+             <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-background to-transparent z-10"></div>
+             <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent z-10"></div>
+            <div className="container mx-auto px-4 text-center relative z-10">
                 <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Colleges Jo Fess Up Kar Rahe Hain 💅</h2>
-                <div className="flex flex-wrap justify-center items-center gap-8">
-                     {featuredCollegeLogos.map((logo, i) => (
-                        <Image key={i} src={logo} alt="College Logo" width={60} height={60} className="transition-all duration-300" />
-                     ))}
-                </div>
+                <Marquee>
+                    {featuredColleges.map((college) => (
+                        <div key={college.id} className="mx-8 flex items-center justify-center gap-4">
+                            <Image
+                                src={college.logo}
+                                alt={college.name}
+                                width={60}
+                                height={60}
+                                className="flex-shrink-0"
+                            />
+                            <span className="text-lg font-semibold text-muted-foreground">{college.name}</span>
+                        </div>
+                    ))}
+                </Marquee>
                 <p className="mt-8 text-foreground/60">Aur bhi colleges har hafte jud rahe hain 🚀</p>
             </div>
         </section>
@@ -289,5 +316,3 @@ export default function LandingPage() {
     </div>
   );
 }
-
-    
