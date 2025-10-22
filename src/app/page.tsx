@@ -188,6 +188,9 @@ export default function LandingPage() {
 
         {/* Features Section */}
         <AppleScrollAnimation>
+            <Card className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-transparent border-none shadow-none flex items-center justify-center">
+                <Image src="/logo.png" alt="FessUp! Logo" width={200} height={200} className="transition-transform duration-300 hover:scale-110" />
+            </Card>
           {features.map((feature, i) => (
             <Card key={i} className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-card border shadow-xl">
                 <div className="mx-auto bg-gradient-to-br from-primary/20 to-purple-500/20 text-primary w-20 h-20 rounded-full flex items-center justify-center mb-6">
@@ -286,3 +289,5 @@ export default function LandingPage() {
     </div>
   );
 }
+
+    
