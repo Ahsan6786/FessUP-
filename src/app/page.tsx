@@ -171,7 +171,8 @@ export default function LandingPage() {
     });
   };
 
-  const featuredColleges = colleges.filter(college => college.logo !== '/logo.png');
+  const featuredCollegeIds = ['mit-wpu', 'symbiosis', 'nmit-bangalore', 'modern-college', 'sppu', 'bharatiya-vidyapeeth', 'coep', 'dypatil'];
+  const featuredColleges = colleges.filter(college => featuredCollegeIds.includes(college.id));
 
   return (
     <div className="bg-background dark:bg-black text-foreground font-body">
@@ -200,7 +201,7 @@ export default function LandingPage() {
 
         {/* Features Section */}
         <AppleScrollAnimation>
-            <Card className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-card border shadow-xl dark:bg-black">
+            <Card className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-card border shadow-xl dark:bg-card">
                 <Image src="/logo.png" alt="FessUp! Logo" width={200} height={200} className="mx-auto transition-transform duration-300 hover:scale-110" />
             </Card>
             {features.map((feature, i) => (
@@ -215,24 +216,24 @@ export default function LandingPage() {
         </AppleScrollAnimation>
 
         {/* How It Works Section */}
-        <section id="how_it_works" className="fade-in-scroll">
+        <section id="how_it_works">
             <div className="container mx-auto px-4 text-center">
-                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Tutorial</h2>
+                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12 animate-fade-in-up">Tutorial</h2>
                 <InteractiveDemo />
             </div>
         </section>
 
         {/* Sample Feed Section */}
-        <section id="feed" className="fade-in-scroll">
+        <section id="feed" className="py-16 sm:py-20">
             <div className="container mx-auto px-4 text-center">
-                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Campus Mein Batein Chal Rahi Hain... 👀</h2>
+                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12 animate-fade-in-up">Campus Mein Batein Chal Rahi Hain... 👀</h2>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {[
                         "I think my TA is cuter than my ex 😩",
                         "Canteen wale bhaiya ne aaj smile kiya. Main toh gayi.",
                         "FessUp! ne boring lectures ko 10x masaledaar bana diya hai 💅"
                     ].map((item, i) => (
-                        <div key={i} className="fade-in-scroll is-visible [animation-delay:var(--delay)] [animation-timeline:view()] [animation-range:entry_10%_cover_50%]" style={{'--delay': `${i * 200}ms`} as React.CSSProperties}>
+                        <div key={i} className="animate-fade-in-up is-visible [animation-delay:var(--delay)] [animation-timeline:view()] [animation-range:entry_10%_cover_50%]" style={{'--delay': `${i * 200}ms`} as React.CSSProperties}>
                             <Card className="bg-card border p-6 rounded-xl dark:bg-transparent h-full">
                                 <CardContent className="p-0">
                                     <p className="text-lg italic">"{item}"</p>
