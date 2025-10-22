@@ -218,7 +218,7 @@ export default function LandingPage() {
         </AppleScrollAnimation>
 
         {/* How It Works Section */}
-        <section id="how_it_works" className="py-16 sm:py-20 fade-in-scroll">
+        <section id="how_it_works" className="fade-in-scroll">
             <div className="container mx-auto px-4 text-center">
                 <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Tutorial</h2>
                 <InteractiveDemo />
