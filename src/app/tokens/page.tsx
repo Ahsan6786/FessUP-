@@ -206,14 +206,12 @@ export default function TokensPage() {
                 referredBy: referrerId,
             });
 
-            // Give reward to referrer
+            // Give token reward to referrer
             const rewardAmount = referrerData.role === 'ambassador' ? 30 : 30; // 30 tokens for both
-            const earningsAmount = referrerData.role === 'ambassador' ? 0 : 5; // 5 rupees for normal user
-
+            
             transaction.update(referrerDocRef, {
                 tokens: increment(rewardAmount),
                 totalTokensEarned: increment(rewardAmount),
-                referralEarnings: increment(earningsAmount),
                 referredUsersCount: increment(1),
             });
         });
