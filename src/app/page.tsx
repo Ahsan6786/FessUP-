@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -203,8 +202,8 @@ export default function LandingPage() {
 
         {/* Features Section */}
         <AppleScrollAnimation>
-            <Card className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-transparent border-none shadow-none flex items-center justify-center">
-                <Image src="/logo.png" alt="FessUp! Logo" width={200} height={200} className="transition-transform duration-300 hover:scale-110" />
+            <Card className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-card border shadow-xl">
+                <Image src="/logo.png" alt="FessUp! Logo" width={200} height={200} className="mx-auto transition-transform duration-300 hover:scale-110" />
             </Card>
             {features.map((feature, i) => (
                 <Card key={i} className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-card border shadow-xl">
@@ -218,7 +217,7 @@ export default function LandingPage() {
         </AppleScrollAnimation>
 
         {/* How It Works Section */}
-        <section id="how_it_works" className="fade-in-scroll">
+        <section id="how_it_works" className="fade-in-scroll py-16 sm:py-20">
             <div className="container mx-auto px-4 text-center">
                 <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Tutorial</h2>
                 <InteractiveDemo />
@@ -247,7 +246,6 @@ export default function LandingPage() {
 
         {/* Colleges Section */}
         <section className="py-16 sm:py-20 fade-in-scroll relative">
-             <div className="absolute inset-0 z-0 bg-gradient-to-b from-transparent via-background/50 to-transparent"></div>
              <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-background to-transparent z-10"></div>
              <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent z-10"></div>
             <div className="container mx-auto px-4 text-center relative z-10">
