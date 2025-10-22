@@ -69,7 +69,7 @@ const LandingNav = () => {
     }
 
     return (
-        <nav className="fixed top-0 left-0 w-full z-50 bg-background/70 dark:bg-black/70 backdrop-blur-md">
+        <nav className="fixed top-0 left-0 w-full z-50 bg-background/70 backdrop-blur-md dark:bg-black/70">
             <div className="flex justify-between items-center w-full px-4 sm:px-6 lg:px-8 py-4">
                 <div className="flex items-center">
                     <Image src="/logo.png" alt="FessUp! Logo" width={40} height={40} />
@@ -202,11 +202,11 @@ export default function LandingPage() {
 
         {/* Features Section */}
         <AppleScrollAnimation>
-            <Card className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-card border shadow-xl">
+            <Card className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-card border shadow-xl dark:bg-transparent">
                 <Image src="/logo.png" alt="FessUp! Logo" width={200} height={200} className="mx-auto transition-transform duration-300 hover:scale-110" />
             </Card>
             {features.map((feature, i) => (
-                <Card key={i} className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-card border shadow-xl">
+                <Card key={i} className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-card border shadow-xl dark:bg-transparent">
                     <div className="mx-auto bg-gradient-to-br from-primary/20 to-purple-500/20 text-primary w-20 h-20 rounded-full flex items-center justify-center mb-6">
                         {React.cloneElement(feature.icon, { size: 40 })}
                     </div>
@@ -217,7 +217,7 @@ export default function LandingPage() {
         </AppleScrollAnimation>
 
         {/* How It Works Section */}
-        <section id="how_it_works" className="fade-in-scroll py-16 sm:py-20">
+        <section id="how_it_works" className="fade-in-scroll">
             <div className="container mx-auto px-4 text-center">
                 <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Tutorial</h2>
                 <InteractiveDemo />
@@ -234,7 +234,7 @@ export default function LandingPage() {
                         "Canteen wale bhaiya ne aaj smile kiya. Main toh gayi.",
                         "FessUp! ne boring lectures ko 10x masaledaar bana diya hai 💅"
                     ].map((item, i) => (
-                        <Card key={i} className="bg-gradient-to-br from-primary/10 to-purple-500/10 border p-6 rounded-xl">
+                        <Card key={i} className="bg-card border p-6 rounded-xl dark:bg-transparent">
                             <CardContent className="p-0">
                                 <p className="text-lg italic">"{item}"</p>
                             </CardContent>
@@ -246,8 +246,8 @@ export default function LandingPage() {
 
         {/* Colleges Section */}
         <section className="py-16 sm:py-20 fade-in-scroll relative">
-             <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-background to-transparent z-10"></div>
-             <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent z-10"></div>
+             <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-background to-transparent z-10 dark:from-black dark:to-transparent"></div>
+             <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent z-10 dark:from-black dark:to-transparent"></div>
             <div className="container mx-auto px-4 text-center relative z-10">
                 <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">Colleges Jo Fess Up Kar Rahe Hain 💅</h2>
                 <Marquee>
