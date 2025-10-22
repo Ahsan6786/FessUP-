@@ -35,42 +35,41 @@ const AppleScrollAnimation: React.FC<AppleScrollAnimationProps> = ({ children })
     <div
       ref={containerRef}
       className="relative w-full"
-      style={{ height: `${numChildren * 100}vh` }}
+      style={{ height: `${numChildren * 50}vh` }}
     >
-      <div className="sticky top-0 h-screen w-full overflow-hidden">
-        <div className="absolute inset-0 flex flex-col items-center justify-start pt-20">
+      <div className="sticky top-0 h-screen w-full overflow-hidden flex items-center">
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
           {React.Children.map(children, (child, index) => {
             const startProgress = index * scrollPerCard;
             const endProgress = (index + 1) * scrollPerCard;
 
             // Progress within the card's own scroll section
-            const cardScrollProgress = (scrollY - startProgress) / scrollPerCard;
+            const cardScrollProgress = Math.max(0, Math.min(1, (scrollY - startProgress) / scrollPerCard));
+            
+            const isVisible = scrollY >= startProgress && scrollY < endProgress;
+            const hasBeenViewed = scrollY >= endProgress;
             
             let scale = 1;
             let opacity = 0;
             let translateY = 0;
-            let zIndex = 0;
+            const stackOffset = 10; // Vertical distance between stacked cards
 
-            if (scrollY >= startProgress && scrollY < endProgress) {
-              // Current active card
+            if (isVisible) {
+              // Current active card, comes up from bottom
               opacity = 1;
               scale = 1;
-              translateY = 0;
-              zIndex = numChildren;
-            } else if (scrollY >= endProgress) {
+              translateY = (1 - cardScrollProgress) * 50;
+            } else if (hasBeenViewed) {
               // Card is in the stack at the top
               const stackIndex = index;
-              const stackPosition = 1 - (numChildren - stackIndex) * 0.05;
-              scale = stackPosition;
               opacity = 1;
-              translateY = -index * 20;
-              zIndex = index;
+              scale = 1 - (numChildren - stackIndex) * 0.05;
+              translateY = -stackIndex * stackOffset;
             } else {
               // Card is waiting to come into view
               opacity = 0;
               scale = 1.1; // Start slightly larger
               translateY = 50; // Start slightly lower
-              zIndex = 0;
             }
 
 
@@ -80,7 +79,6 @@ const AppleScrollAnimation: React.FC<AppleScrollAnimationProps> = ({ children })
                 style={{
                   transform: `scale(${scale}) translateY(${translateY}px)`,
                   opacity: opacity,
-                  zIndex: zIndex,
                   transition: 'transform 500ms ease-out, opacity 500ms ease-out',
                 }}
               >
