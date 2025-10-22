@@ -13,6 +13,7 @@ import { useTheme } from "next-themes";
 import Link from 'next/link';
 import { colleges } from '@/lib/colleges';
 import InteractiveDemo from '@/components/InteractiveDemo';
+import AppleScrollAnimation from '@/components/AppleScrollAnimation';
 
 
 const Typewriter = ({ words }: { words: string[] }) => {
@@ -108,6 +109,12 @@ export default function LandingPage() {
   const { setIsOpen: setCollegeSelectionOpen } = useCollegeSelection();
   const [showScrollToTop, setShowScrollToTop] = useState(false);
 
+  const features = [
+    { icon: <Lock />, title: "Full Anonymous", text: "Dil khol ke bolo — koi nahi jaanega tum kaun ho 😏" },
+    { icon: <Flame />, title: "Only Your College", text: "Campus ki chai, campus mein hi. Full private scene." },
+    { icon: <Heart />, title: "Asli Reactions", text: "Flames, hearts, gasps — bas yahi validation chahiye." },
+    { icon: <Zap />, title: "No Filter, Just Fun.", text: "Kyunki fake filters Instagram pe hote hain, yahan nahi." }
+  ];
 
   useEffect(() => {
     const handleScroll = () => {
@@ -180,25 +187,15 @@ export default function LandingPage() {
         </section>
 
         {/* Features Section */}
-        <section id="features" className="py-16 sm:py-20 fade-in-scroll">
-            <div className="container mx-auto px-4 text-center">
-                <h2 className="text-3xl sm:text-4xl font-bold font-heading mb-12">FessUp! Kyun Hai Itna Hot? 🔥</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                    {[
-                        { icon: <Lock />, title: "Full Anonymous", text: "Dil khol ke bolo — koi nahi jaanega tum kaun ho 😏" },
-                        { icon: <Flame />, title: "Only Your College", text: "Campus ki chai, campus mein hi. Full private scene." },
-                        { icon: <Heart />, title: "Asli Reactions", text: "Flames, hearts, gasps — bas yahi validation chahiye." },
-                        { icon: <Zap />, title: "No Filter, Just Fun.", text: "Kyunki fake filters Instagram pe hote hain, yahan nahi." }
-                    ].map((feature, i) => (
-                        <Card key={i} className="bg-card border rounded-2xl p-6 text-center hover:border-primary hover:scale-105 transition-all duration-300 shadow-sm hover:shadow-lg">
-                            <div className="flex justify-center mb-4 text-primary">{React.cloneElement(feature.icon, { size: 32 })}</div>
-                            <h3 className="text-xl font-bold font-heading mb-2">{feature.title}</h3>
-                            <p className="text-foreground/70">{feature.text}</p>
-                        </Card>
-                    ))}
-                </div>
-            </div>
-        </section>
+        <AppleScrollAnimation>
+          {features.map((feature, i) => (
+            <Card key={i} className="bg-card border rounded-2xl p-6 text-center w-full max-w-md mx-auto">
+                <div className="flex justify-center mb-4 text-primary">{React.cloneElement(feature.icon, { size: 32 })}</div>
+                <h3 className="text-xl font-bold font-heading mb-2">{feature.title}</h3>
+                <p className="text-foreground/70">{feature.text}</p>
+            </Card>
+          ))}
+        </AppleScrollAnimation>
 
         {/* How It Works Section */}
         <section id="how_it_works" className="py-16 sm:py-20 fade-in-scroll">

@@ -230,6 +230,13 @@
   .animate-typing {
     animation: typing 3.5s steps(40, end), blink-caret .75s step-end infinite;
   }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none; /* IE and Edge */
+    scrollbar-width: none; /* Firefox */
+  }
 }
 
 @layer utilities {
