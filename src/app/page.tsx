@@ -206,15 +206,15 @@ export default function LandingPage() {
             <Card className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-transparent border-none shadow-none flex items-center justify-center">
                 <Image src="/logo.png" alt="FessUp! Logo" width={200} height={200} className="transition-transform duration-300 hover:scale-110" />
             </Card>
-          {features.map((feature, i) => (
-            <Card key={i} className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-card border shadow-xl">
-                <div className="mx-auto bg-gradient-to-br from-primary/20 to-purple-500/20 text-primary w-20 h-20 rounded-full flex items-center justify-center mb-6">
-                    {React.cloneElement(feature.icon, { size: 40 })}
-                </div>
-                <h3 className="text-2xl font-bold font-heading mb-3">{feature.title}</h3>
-                <p className="text-foreground/70 text-base">{feature.text}</p>
-            </Card>
-          ))}
+            {features.map((feature, i) => (
+                <Card key={i} className="text-center w-full max-w-md mx-auto p-8 rounded-2xl bg-card border shadow-xl">
+                    <div className="mx-auto bg-gradient-to-br from-primary/20 to-purple-500/20 text-primary w-20 h-20 rounded-full flex items-center justify-center mb-6">
+                        {React.cloneElement(feature.icon, { size: 40 })}
+                    </div>
+                    <h3 className="text-2xl font-bold font-heading mb-3">{feature.title}</h3>
+                    <p className="text-foreground/70 text-base">{feature.text}</p>
+                </Card>
+            ))}
         </AppleScrollAnimation>
 
         {/* How It Works Section */}
