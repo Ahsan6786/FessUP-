@@ -117,14 +117,15 @@ export default function OmeglePage() {
 
     try {
         await runTransaction(firestore, async (transaction) => {
-            const queueQuery = query(
-                collection(firestore, "random_chat_queue"),
-                where("status", "==", "waiting"),
-                orderBy("createdAt"),
-                limit(1)
-            );
-            const queueSnapshot = await getDocs(queueQuery);
-            const partnerDoc = queueSnapshot.docs.find(d => d.id !== user.uid);
+            const queueCollectionRef = collection(firestore, "random_chat_queue");
+            const queueSnapshot = await getDocs(queueCollectionRef);
+            
+            const waitingUsers = queueSnapshot.docs
+              .map(doc => ({ id: doc.id, ...doc.data() } as RandomChatQueueEntry))
+              .filter(u => u.status === 'waiting' && u.userId !== user.uid)
+              .sort((a, b) => a.createdAt.toMillis() - b.createdAt.toMillis());
+
+            const partnerDoc = waitingUsers.length > 0 ? queueSnapshot.docs.find(d => d.id === waitingUsers[0].id) : null;
             
             if (partnerDoc) {
                 // Found a partner, let's try to match
@@ -486,5 +487,3 @@ export default function OmeglePage() {
     </div>
   );
 }
-
-    
