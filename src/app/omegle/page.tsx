@@ -41,7 +41,7 @@ const servers = {
   iceCandidatePoolSize: 10,
 };
 
-type PageStatus = 'idle' | 'searching' | 'connecting' | 'connected' | 'error';
+type PageStatus = 'idle' | 'searching' | 'connecting' | 'connected' | 'error' | 'not_found';
 
 export default function OmeglePage() {
   const [hasCameraPermission, setHasCameraPermission] = useState(true);
@@ -56,6 +56,7 @@ export default function OmeglePage() {
   const localStreamRef = useRef<MediaStream | null>(null);
   const queueEntryRef = useRef<any>(null);
   const currentChatId = useRef<string | null>(null);
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const { toast } = useToast();
   const router = useRouter();
@@ -64,6 +65,10 @@ export default function OmeglePage() {
 
   const cleanupRTC = useCallback(() => {
     console.log("Cleaning up RTC resources...");
+    if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+        searchTimeoutRef.current = null;
+    }
     if (peerConnectionRef.current) {
         peerConnectionRef.current.ontrack = null;
         peerConnectionRef.current.onicecandidate = null;
@@ -111,6 +116,18 @@ export default function OmeglePage() {
     }
 
     try {
+      // Set a timeout for the search
+      searchTimeoutRef.current = setTimeout(() => {
+          if (pageStatus === 'searching') {
+            console.log("Search timed out.");
+            setPageStatus('not_found');
+            if (queueEntryRef.current) {
+                deleteDoc(queueEntryRef.current);
+                queueEntryRef.current = null;
+            }
+          }
+      }, 120000); // 2 minutes
+
       // Check for an existing entry for this user
       const existingEntryRef = doc(firestore, 'random_chat_queue', user.uid);
       const existingEntrySnap = await getDoc(existingEntryRef);
@@ -153,8 +170,8 @@ export default function OmeglePage() {
         });
 
         currentChatId.current = newChatId;
-        // Don't set status here, let the listener do it.
-        // We are now the 'callee'
+        setPageStatus('connecting');
+        initializeWebRTC(true);
         
       } else {
         // No partner found, we are now waiting
@@ -166,7 +183,7 @@ export default function OmeglePage() {
       setPageStatus('idle');
     }
 
-  }, [user, firestore, toast, cleanupRTC, cleanupFirestore]);
+  }, [user, firestore, toast, cleanupRTC, cleanupFirestore, pageStatus]);
 
 
   const handleSkip = useCallback(async () => {
@@ -267,6 +284,10 @@ export default function OmeglePage() {
       pc.onconnectionstatechange = () => {
           console.log("Connection state:", pc.connectionState);
           if (pc.connectionState === 'connected') {
+              if (searchTimeoutRef.current) {
+                clearTimeout(searchTimeoutRef.current);
+                searchTimeoutRef.current = null;
+              }
               setPageStatus('connected');
           } else if (['disconnected', 'closed', 'failed'].includes(pc.connectionState)) {
               handleSkip(); // Or a more specific "partner disconnected" state
@@ -421,6 +442,12 @@ export default function OmeglePage() {
                         <p className="text-muted-foreground mt-2">Click "Start" to find a random chat partner.</p>
                     </div>
                  )}
+                 {pageStatus === 'not_found' && (
+                    <div className="text-center">
+                        <h1 className="text-2xl font-bold">No one was found</h1>
+                        <p className="text-muted-foreground mt-2">Try searching again.</p>
+                    </div>
+                 )}
             </div>
             
             {/* Local Video */}
@@ -440,7 +467,7 @@ export default function OmeglePage() {
         </div>
         
         <div className="flex justify-center py-4 gap-4 bg-black">
-            {pageStatus === 'idle' ? (
+            {pageStatus === 'idle' || pageStatus === 'not_found' ? (
                 <Button size="lg" className="rounded-full font-bold" onClick={startSearch}>Start</Button>
             ) : (
                 <>
