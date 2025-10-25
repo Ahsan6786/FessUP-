@@ -76,3 +76,14 @@ export interface VideoCall {
     endTime?: Timestamp;
     duration?: number;
 }
+
+export interface RandomChatQueueEntry {
+    id: string;
+    userId: string;
+    status: 'waiting' | 'matched';
+    createdAt: Timestamp;
+    chatId?: string;
+    matchedAt?: Timestamp;
+    matchedUserId?: string;
+}
+
