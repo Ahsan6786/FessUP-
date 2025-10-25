@@ -116,64 +116,65 @@ export default function OmeglePage() {
     }
 
     try {
-        // Find a partner
-        const q = query(
-            collection(firestore, "random_chat_queue"),
-            where("status", "==", "waiting"),
-            orderBy("createdAt"),
-            limit(1)
-        );
-        
-        const querySnapshot = await getDocs(q);
-        const partnerDoc = querySnapshot.docs.find(d => d.id !== user.uid);
-
-        if (partnerDoc) {
-            // Found a partner, let's try to match
-            const partnerId = partnerDoc.id;
-            const newChatId = doc(collection(firestore, 'random_chats')).id;
-            const selfQueueRef = doc(firestore, 'random_chat_queue', user.uid);
-
-            await runTransaction(firestore, async (transaction) => {
-                const partnerQueueDoc = await transaction.get(partnerDoc.ref);
-                if (!partnerQueueDoc.exists() || partnerQueueDoc.data().status !== 'waiting') {
-                    throw new Error("Partner is no longer available.");
-                }
+        await runTransaction(firestore, async (transaction) => {
+            const queueQuery = query(
+                collection(firestore, "random_chat_queue"),
+                where("status", "==", "waiting"),
+                orderBy("createdAt"),
+                limit(1)
+            );
+            const queueSnapshot = await getDocs(queueQuery);
+            const partnerDoc = queueSnapshot.docs.find(d => d.id !== user.uid);
+            
+            if (partnerDoc) {
+                // Found a partner, let's try to match
+                const partnerId = partnerDoc.id;
+                const newChatId = doc(collection(firestore, 'random_chats')).id;
+                const selfQueueRef = doc(firestore, 'random_chat_queue', user.uid);
+                
                 // Match found, update both queue entries
                 transaction.update(partnerDoc.ref, { status: 'matched', chatId: newChatId, matchedUserId: user.uid, matchedAt: serverTimestamp() });
                 // Create an entry for the current user and mark it as matched
                 transaction.set(selfQueueRef, { userId: user.uid, status: 'matched', chatId: newChatId, matchedUserId: partnerId, createdAt: serverTimestamp(), matchedAt: serverTimestamp() });
-            });
-            
-            queueEntryRef.current = selfQueueRef;
-            currentChatId.current = newChatId;
-            setPageStatus('connecting');
-            initializeWebRTC(true); // This user is the caller
-
-        } else {
-            // No partner found, add self to queue
-            queueEntryRef.current = doc(firestore, 'random_chat_queue', user.uid);
-            await setDoc(queueEntryRef.current, {
-                userId: user.uid,
-                status: 'waiting',
-                createdAt: serverTimestamp()
-            });
-
-            console.log("No partner found, waiting for someone to connect.");
-
-            // Set a timeout for the search
-            searchTimeoutRef.current = setTimeout(() => {
-                if (pageStatus === 'searching') {
-                    console.log("Search timed out.");
-                    setPageStatus('not_found');
-                    if (queueEntryRef.current) {
-                        deleteDoc(queueEntryRef.current);
-                        queueEntryRef.current = null;
+                
+                // Set refs for the current user
+                queueEntryRef.current = selfQueueRef;
+                currentChatId.current = newChatId;
+                
+                // This will be executed after the transaction commits successfully
+                return { matched: true, isCaller: true };
+            } else {
+                // No partner found, add self to queue
+                const selfQueueRef = doc(firestore, 'random_chat_queue', user.uid);
+                transaction.set(selfQueueRef, {
+                    userId: user.uid,
+                    status: 'waiting',
+                    createdAt: serverTimestamp()
+                });
+                queueEntryRef.current = selfQueueRef;
+                return { matched: false };
+            }
+        }).then(({ matched, isCaller }) => {
+            if (matched) {
+                setPageStatus('connecting');
+                initializeWebRTC(isCaller as boolean); // This user is the caller
+            } else {
+                 console.log("No partner found, waiting for someone to connect.");
+                 searchTimeoutRef.current = setTimeout(() => {
+                    if (pageStatus === 'searching') {
+                        console.log("Search timed out.");
+                        setPageStatus('not_found');
+                        if (queueEntryRef.current) {
+                            deleteDoc(queueEntryRef.current);
+                            queueEntryRef.current = null;
+                        }
                     }
-                }
-            }, 120000); // 2 minutes
-        }
+                }, 120000); // 2 minutes
+            }
+        });
+
     } catch (error) {
-        console.error("Error during matching:", error);
+        console.error("Error during matching transaction:", error);
         toast({ title: "Matching Error", description: (error as Error).message || "Could not find a partner. Please try again.", variant: "destructive" });
         setPageStatus('idle');
     }
@@ -485,3 +486,5 @@ export default function OmeglePage() {
     </div>
   );
 }
+
+    
