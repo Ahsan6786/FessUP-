@@ -145,15 +145,15 @@ export default function OmeglePage() {
       const q = query(
         collection(firestore, 'random_chat_queue'),
         where('status', '==', 'waiting'),
-        where('userId', '!=', user.uid),
         orderBy('createdAt'),
-        limit(1)
+        limit(2)
       );
 
       const querySnapshot = await getDocs(q);
+      const waitingUsers = querySnapshot.docs.map(d => ({id: d.id, ...d.data()}));
+      const partnerDoc = waitingUsers.find(u => u.id !== user.uid);
 
-      if (!querySnapshot.empty) {
-        const partnerDoc = querySnapshot.docs[0];
+      if (partnerDoc) {
         const partnerId = partnerDoc.id;
 
         // Found a partner, let's try to match
