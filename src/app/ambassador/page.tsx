@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase, deleteDocumentNonBlocking, updateDocumentNonBlocking, commitBatchNonBlocking } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { doc, getDoc, collection, query, where, Timestamp, getDocs, deleteDoc, updateDoc, increment, writeBatch, onSnapshot, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -126,7 +126,7 @@ export default function AmbassadorPage() {
                     if (isCheckingAuth) { // Only do this on the initial load
                         if (userData.hasSeenWelcome === false) {
                             setShowWelcome(true);
-                            updateDoc(userDocRef, { hasSeenWelcome: true });
+                            updateDocumentNonBlocking(userDocRef, { hasSeenWelcome: true });
                         }
                     }
                 } else if (userData.role !== 'ambassador') {
@@ -220,26 +220,17 @@ export default function AmbassadorPage() {
         }
     };
 
-    const handleDeleteUser = async (userId: string) => {
+    const handleDeleteUser = (userId: string) => {
         if (!firestore) return;
         const userDocRef = doc(firestore, 'users', userId);
-        
-        try {
-            await deleteDoc(userDocRef);
-            toast({
-                title: 'User Deleted',
-                description: 'The user has been successfully deleted.',
-            });
-        } catch (error) {
-            const permissionError = new FirestorePermissionError({
-                path: userDocRef.path,
-                operation: 'delete',
-            });
-            errorEmitter.emit('permission-error', permissionError);
-        }
+        deleteDocumentNonBlocking(userDocRef);
+        toast({
+            title: 'User Deletion Initiated',
+            description: 'The user will be deleted shortly.',
+        });
     };
 
-    const handleAddTokens = async (userId: string) => {
+    const handleAddTokens = (userId: string) => {
         if (!firestore) return;
         const amount = tokenAmounts[userId];
         if (!amount || amount <= 0) {
@@ -257,22 +248,12 @@ export default function AmbassadorPage() {
             totalTokensEarned: increment(amount),
         };
 
-        updateDoc(userDocRef, updatePayload)
-            .then(() => {
-                 toast({
-                    title: "Tokens Added",
-                    description: `Successfully added ${amount} tokens to the user.`,
-                });
-                setTokenAmounts(prev => ({ ...prev, [userId]: 0 }));
-            })
-            .catch(error => {
-                const permissionError = new FirestorePermissionError({
-                    path: userDocRef.path,
-                    operation: 'update',
-                    requestResourceData: updatePayload,
-                });
-                errorEmitter.emit('permission-error', permissionError);
-            })
+        updateDocumentNonBlocking(userDocRef, updatePayload);
+        toast({
+            title: "Tokens Added",
+            description: `Successfully added ${amount} tokens to the user.`,
+        });
+        setTokenAmounts(prev => ({ ...prev, [userId]: 0 }));
     };
 
     const handleTokenAmountChange = (userId: string, value: string) => {
@@ -283,7 +264,7 @@ export default function AmbassadorPage() {
         }));
     };
 
-    const handleRequestPayout = async () => {
+    const handleRequestPayout = () => {
         if (!user || !firestore || !ambassadorData || !upiId.trim()) {
             toast({ title: 'UPI ID is required.', variant: 'destructive' });
             return;
@@ -307,23 +288,13 @@ export default function AmbassadorPage() {
         };
         batch.set(payoutRequestRef, requestData);
 
-        try {
-            await batch.commit();
-            toast({
-                title: 'Payout Request Submitted!',
-                description: 'Your request is being reviewed. You will be notified upon completion.'
-            });
-            setIsPayoutDialogOpen(false);
-        } catch (error) {
-             const permissionError = new FirestorePermissionError({
-                path: payoutRequestRef.path,
-                operation: 'create',
-                requestResourceData: requestData
-            });
-            errorEmitter.emit('permission-error', permissionError);
-        } finally {
-            setIsRequestingPayout(false);
-        }
+        commitBatchNonBlocking(batch);
+        toast({
+            title: 'Payout Request Submitted!',
+            description: 'Your request is being reviewed. You will be notified upon completion.'
+        });
+        setIsPayoutDialogOpen(false);
+        setIsRequestingPayout(false);
     };
 
 

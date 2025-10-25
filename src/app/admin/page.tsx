@@ -5,7 +5,7 @@ import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useMemo } from 'react';
 import { doc, getDoc, collection, query, updateDoc, increment, where, getDocs, Timestamp, writeBatch, serverTimestamp, orderBy } from 'firebase/firestore';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking, commitBatchNonBlocking } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -13,8 +13,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import type { User as AppUser, PayoutRequest as PayoutRequestType } from '@/lib/types';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { colleges } from '@/lib/colleges';
 import { Gem, ArrowLeft, CheckCircle, Clock } from 'lucide-react';
@@ -111,7 +109,7 @@ export default function AdminPage() {
         checkAdmin();
     }, [user, isUserLoading, firestore, router]);
     
-    const handleAddTokens = async (userId: string) => {
+    const handleAddTokens = (userId: string) => {
         if (!firestore) return;
         const amount = tokenAmounts[userId];
         if (!amount || amount <= 0) {
@@ -129,22 +127,12 @@ export default function AdminPage() {
             totalTokensEarned: increment(amount),
         };
 
-        updateDoc(userDocRef, updatePayload)
-            .then(() => {
-                 toast({
-                    title: "Tokens Added",
-                    description: `Successfully added ${amount} tokens to the user.`,
-                });
-                setTokenAmounts(prev => ({ ...prev, [userId]: 0 }));
-            })
-            .catch(error => {
-                const permissionError = new FirestorePermissionError({
-                    path: userDocRef.path,
-                    operation: 'update',
-                    requestResourceData: updatePayload,
-                });
-                errorEmitter.emit('permission-error', permissionError);
-            })
+        updateDocumentNonBlocking(userDocRef, updatePayload);
+        toast({
+            title: "Tokens Added",
+            description: `Successfully added ${amount} tokens to the user.`,
+        });
+        setTokenAmounts(prev => ({ ...prev, [userId]: 0 }));
     };
 
     const handleTokenAmountChange = (userId: string, value: string) => {
@@ -155,7 +143,7 @@ export default function AdminPage() {
         }));
     };
 
-    const handleAmbassadorRequest = async (ambassadorId: string, newStatus: 'approved' | 'rejected') => {
+    const handleAmbassadorRequest = (ambassadorId: string, newStatus: 'approved' | 'rejected') => {
         if (!firestore) return;
     
         const ambassadorDocRef = doc(firestore, 'users', ambassadorId);
@@ -164,21 +152,11 @@ export default function AdminPage() {
             ? { status: newStatus, hasSeenWelcome: false }
             : { status: newStatus };
     
-        updateDoc(ambassadorDocRef, updatePayload)
-            .then(() => {
-                toast({
-                    title: "Request Updated",
-                    description: `Ambassador has been ${newStatus}.`,
-                });
-            })
-            .catch(error => {
-                const permissionError = new FirestorePermissionError({
-                    path: ambassadorDocRef.path,
-                    operation: 'update',
-                    requestResourceData: updatePayload,
-                });
-                errorEmitter.emit('permission-error', permissionError);
-            });
+        updateDocumentNonBlocking(ambassadorDocRef, updatePayload);
+        toast({
+            title: "Request Updated",
+            description: `Ambassador has been ${newStatus}.`,
+        });
     };
 
     const handlePremiumToggle = async (targetUser: AppUser) => {
@@ -204,6 +182,7 @@ export default function AdminPage() {
             // If user was referred, credit the referrer
             if (targetUser.referredBy) {
                 const referrerDocRef = doc(firestore, 'users', targetUser.referredBy);
+                // We have to get this doc before we commit the batch
                 const referrerDoc = await getDoc(referrerDocRef);
                 if (referrerDoc.exists()) {
                     const referrerData = referrerDoc.data() as AppUser;
@@ -216,23 +195,14 @@ export default function AdminPage() {
             }
         }
     
-        try {
-            await batch.commit();
-            toast({
-                title: "Premium Status Updated",
-                description: `${targetUser.email} is ${!isCurrentlyPremium ? 'now a premium member for 1 month' : 'no longer a premium member'}.`,
-            });
-        } catch (error) {
-             const permissionError = new FirestorePermissionError({
-                path: userDocRef.path,
-                operation: 'update',
-                requestResourceData: { premiumToggle: true }, // Simplified payload
-            });
-            errorEmitter.emit('permission-error', permissionError);
-        }
+        commitBatchNonBlocking(batch);
+        toast({
+            title: "Premium Status Updated",
+            description: `${targetUser.email} is ${!isCurrentlyPremium ? 'now a premium member for 1 month' : 'no longer a premium member'}.`,
+        });
     };
 
-    const handleMarkAsPaid = async (request: PayoutRequestType) => {
+    const handleMarkAsPaid = (request: PayoutRequestType) => {
         if (!firestore) return;
         const batch = writeBatch(firestore);
 
@@ -247,20 +217,11 @@ export default function AdminPage() {
             referralEarnings: increment(-request.amount),
         });
 
-        try {
-            await batch.commit();
-            toast({
-                title: 'Payout Completed',
-                description: `Request has been marked as paid.`,
-            });
-        } catch (error) {
-            const permissionError = new FirestorePermissionError({
-                path: requestRef.path,
-                operation: 'update',
-                requestResourceData: { status: 'completed' },
-            });
-            errorEmitter.emit('permission-error', permissionError);
-        }
+        commitBatchNonBlocking(batch);
+        toast({
+            title: 'Payout Completed',
+            description: `Request has been marked as paid.`,
+        });
     }
 
 

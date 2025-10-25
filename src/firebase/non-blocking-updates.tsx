@@ -8,6 +8,10 @@ import {
   CollectionReference,
   DocumentReference,
   SetOptions,
+  writeBatch,
+  runTransaction,
+  WriteBatch,
+  Transaction,
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import {FirestorePermissionError} from '@/firebase/errors';
@@ -16,18 +20,18 @@ import {FirestorePermissionError} from '@/firebase/errors';
  * Initiates a setDoc operation for a document reference.
  * Does NOT await the write operation internally.
  */
-export function setDocumentNonBlocking(docRef: DocumentReference, data: any, options: SetOptions) {
-  setDoc(docRef, data, options).catch(error => {
+export function setDocumentNonBlocking(docRef: DocumentReference, data: any, options?: SetOptions) {
+  const promise = options ? setDoc(docRef, data, options) : setDoc(docRef, data);
+  promise.catch(error => {
     errorEmitter.emit(
       'permission-error',
       new FirestorePermissionError({
         path: docRef.path,
-        operation: 'write', // or 'create'/'update' based on options
+        operation: options && 'merge' in options ? 'update' : 'create',
         requestResourceData: data,
       })
     )
   })
-  // Execution continues immediately
 }
 
 
@@ -86,4 +90,41 @@ export function deleteDocumentNonBlocking(docRef: DocumentReference) {
         })
       )
     });
+}
+
+/**
+ * Commits a write batch non-blockingly.
+ */
+export function commitBatchNonBlocking(batch: WriteBatch) {
+    batch.commit().catch(error => {
+        // Batch errors don't give specific path info, so we create a general error.
+        errorEmitter.emit(
+            'permission-error',
+            new FirestorePermissionError({
+                path: 'batch_operation',
+                operation: 'write',
+                requestResourceData: { note: 'A batch operation failed.' }
+            })
+        );
+    });
+}
+
+/**
+ * Runs a transaction non-blockingly.
+ */
+export function runTransactionNonBlocking(
+  firestore: any, 
+  updateFunction: (transaction: Transaction) => Promise<unknown>
+) {
+  runTransaction(firestore, updateFunction).catch(error => {
+    console.error("Transaction failed: ", error);
+    errorEmitter.emit(
+        'permission-error',
+        new FirestorePermissionError({
+            path: 'transaction_operation',
+            operation: 'write',
+            requestResourceData: { note: 'A transaction failed.' }
+        })
+    );
+  });
 }
