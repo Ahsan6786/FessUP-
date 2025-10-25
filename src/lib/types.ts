@@ -1,4 +1,5 @@
 
+
 import type { Timestamp } from 'firebase/firestore';
 
 export interface Confession {
@@ -67,4 +68,11 @@ export interface PayoutRequest {
   status: 'pending' | 'completed';
   requestedAt: Timestamp;
   completedAt?: Timestamp;
+}
+
+export interface VideoCall {
+    id: string;
+    startTime: Timestamp;
+    endTime?: Timestamp;
+    duration?: number;
 }

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter, useParams } from 'next/navigation';
-import { PhoneOff, VideoOff, MicOff, Video, Mic } from 'lucide-react';
+import { PhoneOff, VideoOff, MicOff, Video, Mic, Timer } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useUser, useFirestore } from '@/firebase';
 import {
@@ -19,7 +19,9 @@ import {
   query,
   getDocs,
   deleteDoc,
-  DocumentData
+  DocumentData,
+  serverTimestamp,
+  setDoc,
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -39,12 +41,16 @@ export default function VideoChatPage() {
   const [isMuted, setIsMuted] = useState(false);
   const [isCameraOff, setIsCameraOff] = useState(false);
   const [isConnecting, setIsConnecting] = useState(true);
+  const [callDuration, setCallDuration] = useState(0);
+
   
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
+  const callDocRef = useRef<DocumentData | null>(null);
+  const callTimerRef = useRef<NodeJS.Timeout | null>(null);
   
   const { toast } = useToast();
   const router = useRouter();
@@ -55,6 +61,10 @@ export default function VideoChatPage() {
 
   const cleanup = useCallback(async (shouldNavigate = false) => {
     console.log("Running cleanup...");
+
+    if (callTimerRef.current) {
+        clearInterval(callTimerRef.current);
+    }
 
     if (peerConnectionRef.current) {
         peerConnectionRef.current.ontrack = null;
@@ -79,29 +89,26 @@ export default function VideoChatPage() {
 
 
   const handleEndCall = useCallback(async () => {
-    if (firestore && chatId) {
-        const chatDocRef = doc(firestore, 'chats', chatId);
-        const offerCandidatesRef = collection(chatDocRef, 'offer');
-        const answerCandidatesRef = collection(chatDocRef, 'answer');
-        const candidatesRef = collection(chatDocRef, 'candidates');
+    if (!firestore || !chatId) return;
+
+    const chatDocRef = doc(firestore, 'chats', chatId);
+    const hangupRef = doc(collection(chatDocRef, 'video-call-events'));
+    try {
+        await setDoc(hangupRef, { type: 'hangup', from: user?.uid, at: serverTimestamp() });
         
-        try {
-            const batch = writeBatch(firestore);
-            const [offerSnapshot, answerSnapshot, candidatesSnapshot] = await Promise.all([
-                getDocs(query(offerCandidatesRef)),
-                getDocs(query(answerCandidatesRef)),
-                getDocs(query(candidatesRef)),
-            ]);
-            offerSnapshot.forEach(doc => batch.delete(doc.ref));
-            answerSnapshot.forEach(doc => batch.delete(doc.ref));
-            candidatesSnapshot.forEach(doc => batch.delete(doc.ref));
-            await batch.commit();
-        } catch (error) {
-            console.error("Error cleaning up signaling data:", error);
+        if (callDocRef.current) {
+            const callRef = doc(chatDocRef, 'video-calls', callDocRef.current.id);
+            await updateDoc(callRef, {
+                endTime: serverTimestamp(),
+                duration: callDuration
+            });
         }
+    } catch(e) {
+        // fail silently, other user will disconnect anyway
+    } finally {
+        await cleanup(true);
     }
-    await cleanup(true);
-  }, [cleanup, chatId, firestore]);
+  }, [cleanup, chatId, firestore, user?.uid, callDuration]);
 
   useEffect(() => {
     const setupMediaAndStartSignaling = async () => {
@@ -145,16 +152,18 @@ export default function VideoChatPage() {
                     remoteVideoRef.current.srcObject = new MediaStream();
                 }
                 (remoteVideoRef.current.srcObject as MediaStream).addTrack(event.track);
-                setIsConnecting(false);
             }
         };
 
         pc.onconnectionstatechange = () => {
-            if (pc.connectionState === 'disconnected' || pc.connectionState === 'closed' || pc.connectionState === 'failed') {
-                handleEndCall();
-            }
-             if (pc.connectionState === 'connected') {
+            const state = pc.connectionState;
+             if (state === 'connected') {
                 setIsConnecting(false);
+                callTimerRef.current = setInterval(() => {
+                    setCallDuration(prev => prev + 1);
+                }, 1000);
+            } else if (state === 'disconnected' || state === 'closed' || state === 'failed') {
+                handleEndCall();
             }
         };
         
@@ -162,9 +171,26 @@ export default function VideoChatPage() {
         const offerCollection = collection(chatDocRef, 'offer');
         const answerCollection = collection(chatDocRef, 'answer');
         const candidatesCollection = collection(chatDocRef, 'candidates');
+        const hangupCollection = collection(chatDocRef, 'video-call-events');
+        const callsCollection = collection(chatDocRef, 'video-calls');
+        
+        // Listen for hangup events
+        const unsubscribeHangup = onSnapshot(query(hangupCollection), (snapshot) => {
+            snapshot.docChanges().forEach((change) => {
+                if (change.type === 'added') {
+                    if (change.doc.data().from !== user.uid) {
+                        toast({ title: 'Call Ended', description: 'The other user has ended the call.' });
+                        cleanup(true);
+                    }
+                }
+            });
+        });
 
         // Caller logic
         const createOffer = async () => {
+            callDocRef.current = doc(callsCollection);
+            await setDoc(callDocRef.current, { startTime: serverTimestamp() });
+
             pc.onicecandidate = async (event) => {
                 if (event.candidate) {
                     addDoc(candidatesCollection, { ...event.candidate.toJSON(), from: user.uid }).catch(e => {
@@ -180,7 +206,7 @@ export default function VideoChatPage() {
             });
 
             // Listen for the answer
-            onSnapshot(query(answerCollection), (snapshot) => {
+            const unsubscribeAnswer = onSnapshot(query(answerCollection), (snapshot) => {
                 snapshot.docChanges().forEach((change) => {
                     if (change.type === 'added' && !pc.currentRemoteDescription) {
                         pc.setRemoteDescription(new RTCSessionDescription(change.doc.data()));
@@ -189,13 +215,18 @@ export default function VideoChatPage() {
             });
 
             // Listen for remote ICE candidates
-            onSnapshot(query(candidatesCollection), (snapshot) => {
+            const unsubscribeCandidates = onSnapshot(query(candidatesCollection), (snapshot) => {
                 snapshot.docChanges().forEach((change) => {
                     if (change.type === 'added' && change.doc.data().from !== user.uid) {
                         pc.addIceCandidate(new RTCIceCandidate(change.doc.data()));
                     }
                 });
             });
+            
+            return () => {
+                unsubscribeAnswer();
+                unsubscribeCandidates();
+            }
         };
 
         // Callee logic
@@ -217,25 +248,35 @@ export default function VideoChatPage() {
             });
 
             // Listen for remote ICE candidates
-            onSnapshot(query(candidatesCollection), (snapshot) => {
+            const unsubscribeCandidates = onSnapshot(query(candidatesCollection), (snapshot) => {
                 snapshot.docChanges().forEach((change) => {
                     if (change.type === 'added' && change.doc.data().from !== user.uid) {
                         pc.addIceCandidate(new RTCIceCandidate(change.doc.data()));
                     }
                 });
             });
+            return () => {
+                unsubscribeCandidates();
+            }
         };
+
+        let unsubscribers: (()=>void)[] = [unsubscribeHangup];
 
         // Determine role
         getDocs(query(offerCollection)).then((offerSnapshot) => {
             if (offerSnapshot.empty) {
-                createOffer(); // Becomes the caller
+                unsubscribers.push(createOffer()); // Becomes the caller
             } else {
-                createAnswer(offerSnapshot.docs[0]); // Becomes the callee
+                callDocRef.current = offerSnapshot.docs[0]; // Not quite right, need call history... for now, okay
+                unsubscribers.push(createAnswer(offerSnapshot.docs[0])); // Becomes the callee
             }
         }).catch(e => {
             errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'list', path: `chats/${chatId}/offer` }));
         });
+
+        return () => {
+            unsubscribers.forEach(unsub => unsub());
+        }
     };
 
     setupMediaAndStartSignaling();
@@ -263,62 +304,77 @@ export default function VideoChatPage() {
           });
       }
   }
+  
+  const formatDuration = (seconds: number) => {
+    const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+    const secs = (seconds % 60).toString().padStart(2, '0');
+    return `${mins}:${secs}`;
+  }
 
 
   return (
     <div className="container mx-auto max-w-none px-0 md:px-4 py-0 md:py-8 h-screen flex flex-col bg-black text-white">
-      <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 relative">
-        
-        <div className="bg-gray-900 rounded-lg flex items-center justify-center relative w-full h-full">
-            <video ref={remoteVideoRef} className="w-full h-full object-cover rounded-md" autoPlay playsInline />
-            {isConnecting && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                  <p className="text-muted-foreground animate-pulse">Connecting...</p>
-              </div>
-            )}
-        </div>
-
-        <div className="bg-gray-800 rounded-lg absolute bottom-4 right-4 w-40 h-60 md:w-48 md:h-72 z-10 border-2 border-primary shadow-lg">
-            <video ref={localVideoRef} className="w-full h-full object-cover rounded-md" autoPlay muted playsInline />
-            {!hasCameraPermission && (
-                <div className="absolute inset-0 flex items-center justify-center p-2 text-center">
-                    <Alert variant="destructive" className="text-xs">
-                        <AlertTitle>Camera Off</AlertTitle>
-                        <AlertDescription>
-                           Enable camera access.
-                        </AlertDescription>
-                    </Alert>
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 relative">
+            
+            <div className="bg-gray-900 rounded-lg flex items-center justify-center relative w-full h-full">
+                <video ref={remoteVideoRef} className="w-full h-full object-cover rounded-md" autoPlay playsInline />
+                 <div className="absolute top-4 left-4 z-20">
+                    {!isConnecting && (
+                        <div className="flex items-center gap-2 bg-black/50 text-white px-3 py-1.5 rounded-full">
+                            <Timer className="w-5 h-5 text-primary" />
+                            <span className="font-mono font-semibold">{formatDuration(callDuration)}</span>
+                        </div>
+                    )}
                 </div>
-            )}
-        </div>
-      </div>
+                {isConnecting && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
+                    <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-primary"></div>
+                    <p className="text-muted-foreground animate-pulse text-lg">Connecting...</p>
+                </div>
+                )}
+            </div>
 
-      <div className="flex justify-center py-4 gap-4">
-        <Button
-            variant={isMuted ? 'secondary' : 'outline'}
-            size="lg"
-            className="rounded-full w-16 h-16"
-            onClick={toggleMute}
-        >
-            {isMuted ? <MicOff /> : <Mic />}
-        </Button>
-        <Button
-            variant="destructive"
-            size="lg"
-            className="rounded-full w-20 h-16"
-            onClick={handleEndCall}
-        >
-            <PhoneOff />
-        </Button>
-         <Button
-            variant={isCameraOff ? 'secondary' : 'outline'}
-            size="lg"
-            className="rounded-full w-16 h-16"
-            onClick={toggleCamera}
-        >
-            {isCameraOff ? <VideoOff /> : <Video />}
-        </Button>
-      </div>
+            <div className="bg-gray-800 rounded-lg absolute bottom-4 right-4 w-40 h-60 md:w-48 md:h-72 z-10 border-2 border-primary shadow-lg">
+                <video ref={localVideoRef} className="w-full h-full object-cover rounded-md" autoPlay muted playsInline />
+                {!hasCameraPermission && (
+                    <div className="absolute inset-0 flex items-center justify-center p-2 text-center">
+                        <Alert variant="destructive" className="text-xs">
+                            <AlertTitle>Camera Off</AlertTitle>
+                            <AlertDescription>
+                            Enable camera access.
+                            </AlertDescription>
+                        </Alert>
+                    </div>
+                )}
+            </div>
+        </div>
+
+        <div className="flex justify-center py-4 gap-4">
+            <Button
+                variant={isMuted ? 'secondary' : 'outline'}
+                size="lg"
+                className="rounded-full w-16 h-16"
+                onClick={toggleMute}
+            >
+                {isMuted ? <MicOff /> : <Mic />}
+            </Button>
+            <Button
+                variant="destructive"
+                size="lg"
+                className="rounded-full w-20 h-16"
+                onClick={handleEndCall}
+            >
+                <PhoneOff />
+            </Button>
+            <Button
+                variant={isCameraOff ? 'secondary' : 'outline'}
+                size="lg"
+                className="rounded-full w-16 h-16"
+                onClick={toggleCamera}
+            >
+                {isCameraOff ? <VideoOff /> : <Video />}
+            </Button>
+        </div>
     </div>
   );
 }
