@@ -29,6 +29,7 @@ import {
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import type { RandomChatQueueEntry } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 
 const servers = {
@@ -458,4 +459,3 @@ export default function OmeglePage() {
     </div>
   );
 }
-
