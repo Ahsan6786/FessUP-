@@ -22,6 +22,7 @@ import {
   DocumentData,
   serverTimestamp,
   setDoc,
+  limit,
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -51,6 +52,7 @@ export default function VideoChatPage() {
   const localStreamRef = useRef<MediaStream | null>(null);
   const callDocRef = useRef<DocumentData | null>(null);
   const callTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const signalingUnsubscribes = useRef<(() => void)[]>([]);
   
   const { toast } = useToast();
   const router = useRouter();
@@ -62,8 +64,12 @@ export default function VideoChatPage() {
   const cleanup = useCallback(async (shouldNavigate = false) => {
     console.log("Running cleanup...");
 
+    signalingUnsubscribes.current.forEach(unsub => unsub());
+    signalingUnsubscribes.current = [];
+
     if (callTimerRef.current) {
         clearInterval(callTimerRef.current);
+        callTimerRef.current = null;
     }
 
     if (peerConnectionRef.current) {
@@ -89,13 +95,15 @@ export default function VideoChatPage() {
 
 
   const handleEndCall = useCallback(async () => {
-    if (!firestore || !chatId) return;
+    if (!firestore || !chatId || !user?.uid) return;
 
     const chatDocRef = doc(firestore, 'chats', chatId);
     const hangupRef = doc(collection(chatDocRef, 'video-call-events'));
     try {
-        await setDoc(hangupRef, { type: 'hangup', from: user?.uid, at: serverTimestamp() });
+        // Send hangup signal
+        await setDoc(hangupRef, { type: 'hangup', from: user.uid, at: serverTimestamp() });
         
+        // Update the call record if it exists
         if (callDocRef.current) {
             const callRef = doc(chatDocRef, 'video-calls', callDocRef.current.id);
             await updateDoc(callRef, {
@@ -110,181 +118,143 @@ export default function VideoChatPage() {
     }
   }, [cleanup, chatId, firestore, user?.uid, callDuration]);
 
+  // Main useEffect for call setup
   useEffect(() => {
+    let isComponentMounted = true;
+    if (!user || !firestore) return;
+
     const setupMediaAndStartSignaling = async () => {
-        if (!user || !firestore) return;
-        
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-            if (localVideoRef.current) {
-                localVideoRef.current.srcObject = stream;
-            }
-            localStreamRef.current = stream;
-            setHasCameraPermission(true);
-
-            // Now that media is ready, initialize WebRTC
-            initializeWebRTC();
-
-        } catch (error) {
-            console.error('Error accessing camera:', error);
-            setHasCameraPermission(false);
-            toast({
-                variant: 'destructive',
-                title: 'Media Access Denied',
-                description: 'Please enable camera and microphone permissions in your browser settings.',
-            });
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        if (!isComponentMounted) {
+            stream.getTracks().forEach(track => track.stop());
+            return;
+        };
+        if (localVideoRef.current) {
+            localVideoRef.current.srcObject = stream;
         }
-    };
-    
-    const initializeWebRTC = () => {
-        if (!localStreamRef.current || !firestore || !user) return;
+        localStreamRef.current = stream;
+        setHasCameraPermission(true);
 
+        await initializeWebRTC();
+
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        toast({
+            variant: 'destructive',
+            title: 'Media Access Denied',
+            description: 'Please enable camera permissions to continue.',
+        });
+        cleanup(true);
+      }
+    };
+
+    const initializeWebRTC = async () => {
+        if (!localStreamRef.current || !firestore || !user) return;
+        
         const pc = new RTCPeerConnection(servers);
         peerConnectionRef.current = pc;
 
         localStreamRef.current.getTracks().forEach(track => {
             pc.addTrack(track, localStreamRef.current!);
         });
+        
+        const chatDocRef = doc(firestore, 'chats', chatId);
+        const offerCol = collection(chatDocRef, 'offer');
+        const answerCol = collection(chatDocRef, 'answer');
+        const candidatesCol = collection(chatDocRef, 'candidates');
 
-        pc.ontrack = (event) => {
-            if (remoteVideoRef.current) {
-                if (!remoteVideoRef.current.srcObject) {
-                    remoteVideoRef.current.srcObject = new MediaStream();
-                }
-                (remoteVideoRef.current.srcObject as MediaStream).addTrack(event.track);
+        // Clear previous signaling data
+        const batch = writeBatch(firestore);
+        const [offerSnap, answerSnap, candidatesSnap] = await Promise.all([
+            getDocs(offerCol), getDocs(answerCol), getDocs(candidatesCol)
+        ]);
+        offerSnap.forEach(d => batch.delete(d.ref));
+        answerSnap.forEach(d => batch.delete(d.ref));
+        candidatesSnap.forEach(d => batch.delete(d.ref));
+        await batch.commit();
+
+        pc.onicecandidate = event => {
+            if (event.candidate) {
+                addDoc(candidatesCol, { ...event.candidate.toJSON(), from: user.uid });
+            }
+        };
+
+        pc.ontrack = event => {
+            if (remoteVideoRef.current && event.streams[0]) {
+                remoteVideoRef.current.srcObject = event.streams[0];
             }
         };
 
         pc.onconnectionstatechange = () => {
-            const state = pc.connectionState;
-             if (state === 'connected') {
+            if (pc.connectionState === 'connected') {
                 setIsConnecting(false);
-                callTimerRef.current = setInterval(() => {
-                    setCallDuration(prev => prev + 1);
-                }, 1000);
-            } else if (state === 'disconnected' || state === 'closed' || state === 'failed') {
+                callTimerRef.current = setInterval(() => setCallDuration(prev => prev + 1), 1000);
+            } else if (['disconnected', 'closed', 'failed'].includes(pc.connectionState)) {
                 handleEndCall();
             }
         };
-        
-        const chatDocRef = doc(firestore, 'chats', chatId);
-        const offerCollection = collection(chatDocRef, 'offer');
-        const answerCollection = collection(chatDocRef, 'answer');
-        const candidatesCollection = collection(chatDocRef, 'candidates');
-        const hangupCollection = collection(chatDocRef, 'video-call-events');
-        const callsCollection = collection(chatDocRef, 'video-calls');
-        
-        // Listen for hangup events
-        const unsubscribeHangup = onSnapshot(query(hangupCollection), (snapshot) => {
+
+        const hangupCol = collection(chatDocRef, 'video-call-events');
+        const hangupUnsub = onSnapshot(query(hangupCol), (snapshot) => {
             snapshot.docChanges().forEach((change) => {
-                if (change.type === 'added') {
-                    if (change.doc.data().from !== user.uid) {
-                        toast({ title: 'Call Ended', description: 'The other user has ended the call.' });
-                        cleanup(true);
-                    }
+                if (change.type === 'added' && change.doc.data().from !== user.uid) {
+                    toast({ title: 'Call Ended', description: 'The other user has left.' });
+                    cleanup(true);
                 }
             });
         });
-
-        // Caller logic
-        const createOffer = async () => {
-            callDocRef.current = doc(callsCollection);
+        signalingUnsubscribes.current.push(hangupUnsub);
+        
+        // Role determination
+        const offerSnapshot = await getDocs(query(offerCol, limit(1)));
+        if (offerSnapshot.empty) {
+            // I am the caller
+            callDocRef.current = doc(collection(chatDocRef, 'video-calls'));
             await setDoc(callDocRef.current, { startTime: serverTimestamp() });
-
-            pc.onicecandidate = async (event) => {
-                if (event.candidate) {
-                    addDoc(candidatesCollection, { ...event.candidate.toJSON(), from: user.uid }).catch(e => {
-                        errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'create', path: `chats/${chatId}/candidates`, requestResourceData: event.candidate.toJSON() }));
-                    });
-                }
-            };
-
+            
             const offerDescription = await pc.createOffer();
             await pc.setLocalDescription(offerDescription);
-            addDoc(offerCollection, { sdp: offerDescription.sdp, type: offerDescription.type }).catch(e => {
-                errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'create', path: `chats/${chatId}/offer`, requestResourceData: { sdp: offerDescription.sdp, type: offerDescription.type } }));
-            });
+            await addDoc(offerCol, { sdp: offerDescription.sdp, type: offerDescription.type });
 
-            // Listen for the answer
-            const unsubscribeAnswer = onSnapshot(query(answerCollection), (snapshot) => {
+            // Listen for answer
+            const answerUnsub = onSnapshot(query(answerCol), (snapshot) => {
                 snapshot.docChanges().forEach((change) => {
                     if (change.type === 'added' && !pc.currentRemoteDescription) {
                         pc.setRemoteDescription(new RTCSessionDescription(change.doc.data()));
                     }
                 });
             });
-
-            // Listen for remote ICE candidates
-            const unsubscribeCandidates = onSnapshot(query(candidatesCollection), (snapshot) => {
-                snapshot.docChanges().forEach((change) => {
-                    if (change.type === 'added' && change.doc.data().from !== user.uid) {
-                        pc.addIceCandidate(new RTCIceCandidate(change.doc.data()));
-                    }
-                });
-            });
+            signalingUnsubscribes.current.push(answerUnsub);
+        } else {
+            // I am the callee
+            const offerDoc = offerSnapshot.docs[0];
+            callDocRef.current = offerDoc; // This is not quite right but we'll get call record later.
             
-            return () => {
-                unsubscribeAnswer();
-                unsubscribeCandidates();
-            }
-        };
-
-        // Callee logic
-        const createAnswer = async (offerDoc: DocumentData) => {
             await pc.setRemoteDescription(new RTCSessionDescription(offerDoc.data()));
-            
-            pc.onicecandidate = async (event) => {
-                if (event.candidate) {
-                    addDoc(candidatesCollection, { ...event.candidate.toJSON(), from: user.uid }).catch(e => {
-                        errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'create', path: `chats/${chatId}/candidates`, requestResourceData: event.candidate.toJSON() }));
-                    });
-                }
-            };
-            
             const answerDescription = await pc.createAnswer();
             await pc.setLocalDescription(answerDescription);
-            addDoc(answerCollection, { sdp: answerDescription.sdp, type: answerDescription.type }).catch(e => {
-                errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'create', path: `chats/${chatId}/answer`, requestResourceData: { sdp: answerDescription.sdp, type: answerDescription.type } }));
-            });
-
-            // Listen for remote ICE candidates
-            const unsubscribeCandidates = onSnapshot(query(candidatesCollection), (snapshot) => {
-                snapshot.docChanges().forEach((change) => {
-                    if (change.type === 'added' && change.doc.data().from !== user.uid) {
-                        pc.addIceCandidate(new RTCIceCandidate(change.doc.data()));
-                    }
-                });
-            });
-            return () => {
-                unsubscribeCandidates();
-            }
-        };
-
-        let unsubscribers: (()=>void)[] = [unsubscribeHangup];
-
-        // Determine role
-        getDocs(query(offerCollection)).then((offerSnapshot) => {
-            if (offerSnapshot.empty) {
-                unsubscribers.push(createOffer()); // Becomes the caller
-            } else {
-                callDocRef.current = offerSnapshot.docs[0]; // Not quite right, need call history... for now, okay
-                unsubscribers.push(createAnswer(offerSnapshot.docs[0])); // Becomes the callee
-            }
-        }).catch(e => {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'list', path: `chats/${chatId}/offer` }));
-        });
-
-        return () => {
-            unsubscribers.forEach(unsub => unsub());
+            await addDoc(answerCol, { sdp: answerDescription.sdp, type: answerDescription.type });
         }
+        
+        // Listen for candidates from the other user
+        const candidatesUnsub = onSnapshot(query(candidatesCol, where('from', '!=', user.uid)), (snapshot) => {
+            snapshot.docChanges().forEach((change) => {
+                if (change.type === 'added') {
+                    pc.addIceCandidate(new RTCIceCandidate(change.doc.data()));
+                }
+            });
+        });
+        signalingUnsubscribes.current.push(candidatesUnsub);
     };
 
     setupMediaAndStartSignaling();
 
     return () => {
-        cleanup();
+      isComponentMounted = false;
+      cleanup(false); // Do not navigate, just cleanup resources
     };
-
   }, [user, firestore, chatId, toast, handleEndCall, cleanup]);
 
   const toggleMute = () => {
