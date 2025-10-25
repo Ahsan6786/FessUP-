@@ -133,7 +133,7 @@ export default function AppSidebar() {
             <SidebarMenuButton asChild variant="default" size="default" onClick={handleMobileNav}>
               <Link href="/omegle">
                 <Shuffle />
-                <span>Random Chat</span>
+                <span>Omegle</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
