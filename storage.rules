@@ -1,12 +1,19 @@
 
 rules_version = '2';
+
 service firebase.storage {
   match /b/{bucket}/o {
-    match /profile-pictures/{userId} {
-      allow read;
-      allow write, delete: if request.auth != null && request.auth.uid == userId
-                    && request.resource.size < 1 * 1024 * 1024
-                    && request.resource.contentType.matches('image/.*');
+    
+    // Match files in the "profilePictures" folder
+    match /profilePictures/{userId}/{fileName} {
+      
+      // Allow the authenticated user to upload, update, or delete
+      // only their own profile picture
+      allow write: if request.auth != null && request.auth.uid == userId;
+      
+      // Allow anyone to read profile pictures.
+      // This is common for profile pictures that need to be publicly visible in the app.
+      allow read; 
     }
   }
 }
