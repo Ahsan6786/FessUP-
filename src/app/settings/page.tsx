@@ -74,7 +74,7 @@ export default function SettingsPage() {
     if (!photoFile || !user || !storage) return;
 
     setIsUploading(true);
-    const storageRef = ref(storage, `profile-pictures/${user.uid}`);
+    const storageRef = ref(storage, `profilePictures/${user.uid}/${photoFile.name}`);
 
     try {
         await uploadBytes(storageRef, photoFile);
@@ -82,7 +82,7 @@ export default function SettingsPage() {
 
         const userDocRef = doc(firestore, 'users', user.uid);
         await updateDoc(userDocRef, { photoURL: downloadURL });
-        if(auth.currentUser) {
+        if(auth?.currentUser) {
             await updateProfile(auth.currentUser, { photoURL: downloadURL });
         }
 
@@ -340,3 +340,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+    
