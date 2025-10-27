@@ -20,6 +20,7 @@
         "referralEarnings": { "type": "number", "description": "Total earnings in rupees from premium referrals." },
         "hasClaimedInitialReward": { "type": "boolean" },
         "photoURL": { "type": "string", "format": "uri" },
+        "upiId": { "type": "string", "description": "The user's UPI ID for payouts." },
         "role": { "type": "string", "enum": ["user", "admin", "ambassador"] },
         "status": { "type": "string", "enum": ["pending", "approved", "rejected"]},
         "referredUsersCount": { "type": "number" },
@@ -59,7 +60,9 @@
         "reportCount": { "type": "number" },
         "viewCount": { "type": "number" },
         "photoURL": { "type": "string", "format": "uri", "description": "URL of the photo attached to the confession." },
-        "isPremium": { "type": "boolean", "description": "Indicates if the confession was posted by a premium user." }
+        "audioURL": { "type": "string", "format": "uri", "description": "URL of the audio attached to the confession." },
+        "isPremium": { "type": "boolean", "description": "Indicates if the confession was posted by a premium user." },
+        "premiumBadge": { "type": "string", "description": "The selected premium badge of the user who posted." }
       },
       "required": ["id", "categoryId", "content", "submissionDate", "authorId"]
     },
@@ -170,6 +173,19 @@
       },
       "required": ["id", "participantIds"]
     },
+     "VideoCall": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "VideoCall",
+      "type": "object",
+      "description": "Represents a video call record within a chat.",
+      "properties": {
+        "id": { "type": "string" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "endTime": { "type": "string", "format": "date-time" },
+        "duration": { "type": "number", "description": "Duration of the call in seconds" }
+      },
+      "required": ["id", "startTime"]
+    },
     "FriendRequest": {
         "$schema": "http://json-schema.org/draft_07/schema#",
         "title": "FriendRequest",
@@ -201,13 +217,46 @@
         "viewedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["viewedAt"]
+    },
+    "PayoutRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PayoutRequest",
+      "type": "object",
+      "description": "Represents a user's request for payout.",
+      "properties": {
+        "userId": { "type": "string" },
+        "amount": { "type": "number" },
+        "upiId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "completed"] },
+        "requestedAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amount", "upiId", "status", "requestedAt"]
+    },
+     "RandomChatQueue": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "RandomChatQueue",
+      "type": "object",
+      "description": "An entry for a user waiting for a random chat partner.",
+      "properties": {
+        "userId": { "type": "string" },
+        "status": { "type": "string", "enum": ["waiting", "matched"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "chatId": { "type": "string" },
+        "matchedAt": { "type": "string", "format": "date-time" },
+        "matchedUserId": { "type": "string" }
+      },
+      "required": ["userId", "status", "createdAt"]
     }
   },
   "auth": {
     "providers": ["password", "google.com"]
   },
   "firestore": {
-    "rules": "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n\n    function isSignedIn() {\n      return request.auth != null;\n    }\n\n    function isOwner(userId) {\n      return isSignedIn() && request.auth.uid == userId;\n    }\n\n    function isExistingOwner(ownerId) {\n        return isSignedIn() && request.auth.uid == ownerId && resource != null;\n    }\n\n    function getUserData(userId) {\n      return get(/databases/$(database)/documents/users/$(userId)).data;\n    }\n\n    function isAdmin() {\n      let userData = getUserData(request.auth.uid);\n      return userData.role == 'admin' || request.auth.token.email == 'ahsan.khan@mitwpu.edu.in';\n    }\n\n    function isAmbassador() {\n      let userData = getUserData(request.auth.uid);\n      return userData.role == 'ambassador' && userData.status == 'approved';\n    }\n\n     function isTargetAdminOrAmbassador(userId) {\n      let userData = getUserData(userId);\n      return userData.role == 'admin' || userData.role == 'ambassador';\n    }\n\n    function isFriend(userId1, userId2) {\n      return exists(/databases/$(database)/documents/users/$(userId1)/friends/$(userId2));\n    }\n\n    match /colleges/{collegeId} {\n      allow read: if isSignedIn();\n      allow create, update, delete: if false;\n\n        match /confessions/{confessionId} {\n            allow read: if isSignedIn();\n            allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;\n            allow update: if isExistingOwner(resource.data.authorId) || isLikingOrUnliking(request.auth.uid, confessionId) || isCommenting() || isReporting() || isViewing();\n            allow delete: if isExistingOwner(resource.data.authorId) || isAdmin() || resource.data.reportCount >= 5;\n\n             match /comments/{commentId} {\n                allow read: if isSignedIn();\n                allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;\n                allow update, delete: if false;\n            }\n\n            match /reports/{reportId} {\n                allow read: if false; // Users cannot see who reported\n                allow create: if isSignedIn() && request.resource.data.reporterId == request.auth.uid;\n                allow update, delete: if false;\n            }\n\n            match /views/{userId} {\n                allow read: if isSignedIn();\n                allow create: if isOwner(userId);\n                allow update, delete: if false;\n            }\n        }\n    }\n\n    match /categories/{categoryId} {\n      allow read: if isSignedIn();\n      allow create, update, delete: if false;\n    }\n\n     match /leaderboard/{collegeId} {\n      allow read: if isSignedIn();\n      allow write: if isAdmin();\n    }\n\n     match /global_chat/{messageId} {\n      allow read, create: if isSignedIn();\n      allow update, delete: if false;\n    }\n\n    match /college_chats/{collegeId}/messages/{messageId} {\n       allow read: if isSignedIn() && getUserData(request.auth.uid).collegeId == collegeId;\n       allow create: if isSignedIn() && getUserData(request.auth.uid).collegeId == collegeId;\n       allow update, delete: if false;\n    }\n\n    match /chats/{chatId} {\n      allow read, update: if isSignedIn() && request.auth.uid in resource.data.participantIds;\n      allow create: if isSignedIn() && isFriend(request.resource.data.participantIds[0], request.resource.data.participantIds[1]);\n      \n      match /messages/{messageId} {\n        allow read, create: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds;\n        allow update, delete: if false;\n      }\n\n      match /offer/{docId} { allow read, write: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds; }\n      match /answer/{docId} { allow read, write: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds; }\n      match /candidates/{docId} { allow read, write: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds; }\n    }\n\n    match /users/{userId} {\n      allow get: if isSignedIn();\n      allow list: if isAdmin() || isAmbassador();\n      allow create: if isOwner(userId) || request.auth.token.email_verified == true;\n      allow update: if isOwner(userId) || isAdmin() || (isAmbassador() && !isTargetAdminOrAmbassador(userId));\n      allow delete: if isOwner(userId) || (isAmbassador() && !isTargetAdminOrAmbassador(userId));\n\n        match /bookmarks/{bookmarkId} {\n          allow read, write: if isOwner(userId);\n        }\n\n         match /likes/{likeId} {\n          allow read, write: if isOwner(userId);\n        }\n\n        match /friendRequests/{senderId} {\n            allow create: if isSignedIn() && request.auth.uid == senderId;\n            allow update: if isOwner(userId); // The recipient can update (accept/reject)\n            allow delete: if isOwner(userId) || isOwner(senderId);\n        }\n\n        match /friends/{friendId} {\n            allow read: if isOwner(userId);\n            allow create: if isOwner(userId);\n            allow delete: if isOwner(userId);\n        }\n\n    }\n\n    function isUpdatingTokens() {\n        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tokens']);\n    }\n    \n    function isLikingOrUnliking(userId, confessionId) {\n      let isLiking = existsAfter(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId));\n      let isUnliking = !existsAfter(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId)) && exists(/databases/$(database)/documents/users/$(userId)/likes/$(confessionId));\n      let likeCountDiff = request.resource.data.likeCount - resource.data.likeCount;\n      \n      return (isLiking && likeCountDiff == 1) || (isUnliking && likeCountDiff == -1);\n    }\n\n     function isCommenting() {\n      let commentCountDiff = request.resource.data.commentCount - resource.data.commentCount;\n      return isSignedIn() && commentCountDiff == 1;\n    }\n\n    function isReporting() {\n        let reportCountDiff = request.resource.data.reportCount - resource.data.reportCount;\n        return isSignedIn() && reportCountDiff == 1;\n    }\n\n    function isViewing() {\n      let viewCountDiff = request.resource.data.viewCount - resource.data.viewCount;\n      return isSignedIn() && viewCountDiff == 1;\n    }\n\n  }\n}\n",
+    "rules": "rules_version = '2';\n\nservice cloud.firestore {\n  match /databases/{database}/documents {\n\n    // Helper Functions\n    function isSignedIn() {\n      return request.auth != null;\n    }\n\n    function isOwner(userId) {\n      return request.auth.uid == userId;\n    }\n\n    function isPremiumUser(userId) {\n      let userData = getUserData(userId);\n      return userData.premiumEndDate != null && userData.premiumEndDate > request.time;\n    }\n\n    function getUserData(userId) {\n      return get(/databases/$(database)/documents/users/$(userId)).data;\n    }\n\n    function isAdmin() {\n      let userData = getUserData(request.auth.uid);\n      return userData.role == 'admin';\n    }\n\n    function isAmbassador() {\n      let userData = getUserData(request.auth.uid);\n      return userData.role == 'ambassador' && userData.status == 'approved';\n    }\n\n    function isFriend(userId1, userId2) {\n      return exists(/databases/$(database)/documents/users/$(userId1)/friends/$(userId2));\n    }\n\n    // Path Rules\n    match /colleges/{collegeId} {\n      allow read: if isSignedIn();\n      \n      match /confessions/{confessionId} {\n        allow read: if isSignedIn();\n        allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;\n        allow update: if isSignedIn(); // Allow updates for likes, comments, etc.\n        allow delete: if isAdmin() || isOwner(resource.data.authorId);\n\n        match /comments/{commentId} {\n          allow read: if isSignedIn();\n          allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;\n          allow delete: if false;\n        }\n\n        match /reports/{reportId} {\n          allow create: if isSignedIn() && request.resource.data.reporterId == request.auth.uid;\n          allow read, update, delete: if false;\n        }\n\n        match /views/{userId} {\n            allow create: if isOwner(userId);\n            allow read, update, delete: if false;\n        }\n      }\n    }\n\n    match /categories/{categoryId} {\n      allow read: if isSignedIn();\n    }\n\n    match /users/{userId} {\n      allow get: if isSignedIn();\n      allow list: if isAdmin() || isAmbassador();\n      allow create: if isOwner(userId);\n      allow update: if isOwner(userId) || isAdmin() || isAmbassador();\n      allow delete: if isOwner(userId) || isAdmin() || isAmbassador();\n\n      match /bookmarks/{bookmarkId} {\n        allow read, write: if isOwner(userId);\n      }\n\n      match /likes/{likeId} {\n        allow read, write: if isOwner(userId);\n      }\n\n      match /friendRequests/{senderId} {\n        allow create: if request.auth.uid == senderId;\n        allow update: if isOwner(userId); // Recipient can update status\n        allow read, delete: if isOwner(userId) || request.auth.uid == senderId;\n      }\n\n      match /friends/{friendId} {\n        allow read: if isOwner(userId);\n        allow create, delete: if isOwner(userId);\n      }\n    }\n\n    match /payoutRequests/{requestId} {\n      allow create: if request.resource.data.userId == request.auth.uid;\n      allow read, list, update: if isAdmin();\n    }\n\n    match /global_chat/{messageId} {\n      allow read, create: if isSignedIn();\n    }\n\n    match /college_chats/{collegeId}/messages/{messageId} {\n      allow read, create: if isSignedIn() && getUserData(request.auth.uid).collegeId == collegeId;\n    }\n\n    match /chats/{chatId} {\n      allow read, create, update: if request.auth.uid in resource.data.participantIds;\n      match /messages/{messageId} {\n        allow read, create: if request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds;\n      }\n       match /video-calls/{callId} { \n         allow read, write: if request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds; \n       }\n       match /video-call-events/{eventId} { \n         allow read, write: if request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds; \n       }\n    }\n\n    match /random_chat_queue/{userId} {\n      allow read, write, delete: if isOwner(userId);\n    }\n\n    match /random_chats/{chatId} {\n      allow read, write, delete: if isSignedIn(); // Simplified for random chat\n      match /offer/{docId} { allow read, write: if isSignedIn(); }\n      match /answer/{docId} { allow read, write: if isSignedIn(); }\n      match /candidates/{docId} { allow read, write: if isSignedIn(); }\n      match /video-call-events/{eventId} { allow read, write: if isSignedIn(); }\n    }\n\n  }\n}",
+    "storage": {
+      "rules": "rules_version = '2';\n\nservice firebase.storage {\n  match /b/{bucket}/o {\n    // Profile Pictures: Allow users to read/write their own pictures\n    match /profilePictures/{userId}/{fileName} {\n      allow read: if true; // Publicly readable\n      allow write: if request.auth != null && request.auth.uid == userId;\n    }\n\n    // Confession Media: Allow authenticated users to upload\n    match /confession-media/{userId}/{mediaId} {\n        allow read: if true; // Publicly readable\n        allow write: if request.auth != null && request.auth.uid == userId;\n    }\n  }\n}\n"
+    },
     "structure": [
       {
         "path": "/colleges/{collegeId}",
@@ -336,9 +385,43 @@
           "schema": { "$ref": "#/backend/entities/ChatMessage" },
           "description": "Stores messages for a specific private chat."
         }
+      },
+       {
+        "path": "/chats/{chatId}/video-calls/{callId}",
+        "definition": {
+          "entityName": "VideoCall",
+          "schema": { "$ref": "#/backend/entities/VideoCall" },
+          "description": "Stores video call history for a specific private chat."
+        }
+      },
+      {
+        "path": "/payoutRequests/{requestId}",
+        "definition": {
+          "entityName": "PayoutRequest",
+          "schema": { "$ref": "#/backend/entities/PayoutRequest" },
+          "description": "Stores user payout requests."
+        }
+      },
+       {
+        "path": "/random_chat_queue/{userId}",
+        "definition": {
+          "entityName": "RandomChatQueue",
+          "schema": { "$ref": "#/backend/entities/RandomChatQueue" },
+          "description": "A queue for users waiting to be matched for a random video chat."
+        }
+      },
+      {
+        "path": "/random_chats/{chatId}",
+        "definition": {
+          "entityName": "Chat",
+          "schema": { "$ref": "#/backend/entities/Chat" },
+          "description": "Represents a temporary, random chat session."
+        }
       }
     ]
   }
 }
     
     
+
+  
