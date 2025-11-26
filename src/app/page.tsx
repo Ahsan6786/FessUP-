@@ -176,7 +176,7 @@ export default function LandingPage() {
         <section className="flex flex-col items-center justify-center text-center pt-32 pb-16 md:pt-40 md:pb-24 relative min-h-screen">
             <div className="container mx-auto px-4 z-20">
                 <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter font-heading mb-4 animate-fade-in-down">
-                   Spill the Chai, Not Your ID. 🔥
+                   D ka tension mat le, yahan bas vibes aur secrets serve hote hain.
                 </h1>
                 <p className="text-lg md:text-2xl text-foreground/80 font-heading mb-6 animate-fade-in-up delay-200">
                     Your campus ka secret adda.
