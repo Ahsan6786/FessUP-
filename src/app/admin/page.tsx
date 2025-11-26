@@ -15,7 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { User as AppUser, PayoutRequest as PayoutRequestType } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { colleges } from '@/lib/colleges';
-import { Gem, ArrowLeft, CheckCircle, Clock } from 'lucide-react';
+import { Gem, ArrowLeft, CheckCircle, Clock, Search } from 'lucide-react';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -41,6 +41,7 @@ export default function AdminPage() {
     const [tokenAmounts, setTokenAmounts] = useState<Record<string, number>>({});
     const [collegeNames, setCollegeNames] = useState<Record<string, string>>({});
     const [payoutRequestDetails, setPayoutRequestDetails] = useState<(PayoutRequestType & { user?: AppUser })[]>([]);
+    const [searchTerm, setSearchTerm] = useState('');
 
 
     const usersQuery = useMemoFirebase(() => {
@@ -61,6 +62,11 @@ export default function AdminPage() {
     const { data: users, isLoading: areUsersLoading } = useCollection<AppUser>(usersQuery);
     const { data: ambassadors, isLoading: areAmbassadorsLoading } = useCollection<AppUser>(ambassadorsQuery);
     const { data: payoutRequests, isLoading: arePayoutsLoading } = useCollection<PayoutRequestType>(payoutRequestsQuery);
+
+    const filteredUsers = useMemo(() => {
+        if (!users) return [];
+        return users.filter(u => u.email.toLowerCase().includes(searchTerm.toLowerCase()));
+    }, [users, searchTerm]);
 
     useEffect(() => {
         if (!payoutRequests || !firestore) {
@@ -257,6 +263,15 @@ export default function AdminPage() {
                             <TabsTrigger value="payouts">Payouts ({payoutRequests?.filter(p => p.status === 'pending').length ?? 0})</TabsTrigger>
                         </TabsList>
                         <TabsContent value="users" className="mt-4">
+                            <div className="relative mb-4">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input 
+                                    placeholder="Search by email..."
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    className="pl-10"
+                                />
+                            </div>
                             {areUsersLoading ? (
                                 <div className="space-y-2 mt-4">
                                     <Skeleton className="h-10 w-full" />
@@ -274,7 +289,7 @@ export default function AdminPage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {users?.map((appUser) => (
+                                        {filteredUsers.map((appUser) => (
                                             <TableRow key={appUser.id}>
                                                 <TableCell className="font-medium">{appUser.email}</TableCell>
                                                 <TableCell className="capitalize">{appUser.role}</TableCell>
@@ -329,6 +344,15 @@ export default function AdminPage() {
                             )}
                         </TabsContent>
                         <TabsContent value="premium" className="mt-4">
+                             <div className="relative mb-4">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input 
+                                    placeholder="Search by email..."
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    className="pl-10"
+                                />
+                            </div>
                             {areUsersLoading ? (
                                 <div className="space-y-2 mt-4">
                                     <Skeleton className="h-10 w-full" />
@@ -344,7 +368,7 @@ export default function AdminPage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {users?.filter(u => u.role === 'user').map((appUser) => {
+                                        {filteredUsers.filter(u => u.role === 'user').map((appUser) => {
                                             const isPremium = appUser.premiumEndDate && appUser.premiumEndDate.toDate() > new Date();
                                             return (
                                             <TableRow key={appUser.id}>
