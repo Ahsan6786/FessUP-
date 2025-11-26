@@ -315,7 +315,7 @@ export default function ConfessPage() {
     const noCategoriesExist = !areCategoriesLoading && categories.length === 0;
 
     return (
-        <div className="container mx-auto max-w-2xl py-8">
+        <div className="w-full max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <form onSubmit={handleSubmit}>
                 <div className="flex justify-between items-center mb-4">
                     <h1 className="text-3xl font-bold">Share Your Secret</h1>
