@@ -318,19 +318,19 @@ export default function ConfessPage() {
         <div className="w-full max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <form onSubmit={handleSubmit}>
                 <div className="flex justify-between items-center mb-4">
-                    <h1 className="text-3xl font-bold">Share Your Secret</h1>
+                    <h1 className="text-2xl font-bold">Share Your Secret</h1>
                     <Button type="button" variant="ghost" size="icon" onClick={() => router.back()}>
                         <X />
                     </Button>
                 </div>
-                <p className="text-muted-foreground mb-6">Your confession will be posted anonymously. A text confession costs 5 tokens, and a photo confession costs 10 tokens.</p>
+                <p className="text-sm text-muted-foreground mb-6">Your confession will be posted anonymously. Costs 5 tokens (10 with photo).</p>
                 
-                <div className="grid gap-6">
+                <div className="grid gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="category">Category</Label>
                       <Select onValueChange={setSelectedCategory} value={selectedCategory} disabled={noCategoriesExist || areCategoriesLoading}>
                         <SelectTrigger id="category" className="rounded-xl">
-                          <SelectValue placeholder={areCategoriesLoading ? "Loading categories..." : (noCategoriesExist ? "No categories available" : "Select a category")} />
+                          <SelectValue placeholder={areCategoriesLoading ? "Loading..." : "Select a category"} />
                         </SelectTrigger>
                         <SelectContent>
                           {categories.map((category) => (
@@ -340,9 +340,6 @@ export default function ConfessPage() {
                           ))}
                         </SelectContent>
                       </Select>
-                      {noCategoriesExist && (
-                        <p className="text-xs text-muted-foreground">No categories found.</p>
-                      )}
                     </div>
 
                     <div className="space-y-2">
@@ -352,53 +349,42 @@ export default function ConfessPage() {
                         value={newConfession}
                         onChange={(e) => setNewConfession(e.target.value)}
                         placeholder="I need to confess that..."
-                        rows={6}
+                        rows={4}
                         className="rounded-xl"
                       />
                     </div>
 
-                     <div className="space-y-4">
-                        <Label>Attachments</Label>
-                        <div className="flex gap-4">
-                            <div className="flex-1 space-y-2">
-                                <Button type="button" variant="outline" onClick={handleAddPhotoClick} className="w-full flex items-center gap-2">
-                                    <Camera />
-                                    {isPremium ? 'Add Photo' : 'Unlock with Premium'}
+                     <div className="space-y-3">
+                        <Label>Attachments (Premium)</Label>
+                        <div className="grid grid-cols-2 gap-2">
+                            <Button type="button" variant="outline" size="sm" onClick={handleAddPhotoClick} className="w-full flex items-center gap-2">
+                                <Camera className="w-4 h-4"/>
+                                {isPremium ? 'Add Photo' : 'Unlock'}
+                            </Button>
+                            <Button type="button" variant="outline" size="sm" onClick={handleRecordAudioClick} className="w-full flex items-center gap-2">
+                                <Mic className="w-4 h-4" /> 
+                                {isPremium ? (isRecording ? 'Recording...' : 'Record') : 'Unlock'}
+                            </Button>
+                        </div>
+                        {isRecording && (
+                            <div className="flex flex-col items-center gap-2">
+                                <Button type="button" variant="destructive" size="sm" onClick={stopRecording} className="w-full">
+                                    Stop ({new Date(recordingTime * 1000).toISOString().substr(14, 5)})
                                 </Button>
-                                <Input 
-                                    id="photo"
-                                    type="file"
-                                    accept="image/png, image/jpeg, image/gif"
-                                    ref={fileInputRef}
-                                    onChange={handleFileChange}
-                                    className="hidden"
-                                />
+                            </div>
+                        )}
+                        {(photoPreview || audioPreviewUrl) && (
+                            <div className="flex items-center gap-2">
                                 {photoPreview && isPremium && (
                                     <div className="relative w-fit">
-                                        <Image src={photoPreview} alt="Preview" width={100} height={100} className="rounded-md object-cover h-24 w-24" />
+                                        <Image src={photoPreview} alt="Preview" width={80} height={80} className="rounded-md object-cover h-20 w-20" />
                                         <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={removePhoto}>
                                             <XCircle className="h-4 w-4" />
                                         </Button>
                                     </div>
                                 )}
-                            </div>
-                            <div className="flex-1 space-y-2">
-                                {!isRecording && !audioBlob && (
-                                    <Button type="button" variant="outline" onClick={handleRecordAudioClick} className="w-full flex items-center gap-2">
-                                        <Mic /> 
-                                        {isPremium ? 'Record Audio' : 'Unlock with Premium'}
-                                    </Button>
-                                )}
-                                {isRecording && (
-                                    <div className="flex flex-col items-center gap-2">
-                                        <Button type="button" variant="destructive" onClick={stopRecording} className="w-full">
-                                            Stop ({new Date(recordingTime * 1000).toISOString().substr(14, 5)})
-                                        </Button>
-                                        <p className="text-xs text-muted-foreground animate-pulse">Recording...</p>
-                                    </div>
-                                )}
-                                {audioPreviewUrl && (
-                                    <div className="flex items-center gap-2">
+                                 {audioPreviewUrl && (
+                                    <div className="flex items-center gap-2 w-full">
                                         <AudioPlayer src={audioPreviewUrl} />
                                         <Button type="button" variant="ghost" size="icon" onClick={removeAudio}>
                                             <Trash className="w-4 h-4 text-destructive" />
@@ -406,19 +392,19 @@ export default function ConfessPage() {
                                     </div>
                                 )}
                             </div>
-                        </div>
-                        <p className="text-xs text-muted-foreground">Max 1MB for photos. Audio has no time limit.</p>
+                        )}
+                        <p className="text-xs text-muted-foreground">Max 1MB for photos.</p>
                     </div>
                 </div>
 
-                <div className="mt-8 flex justify-end gap-2">
-                    <Button type="button" variant="secondary" className="rounded-full" onClick={() => router.back()}>Cancel</Button>
-                    <Button type="submit" disabled={isSubmitting || noCategoriesExist || (userData?.tokens ?? 0) < (photoFile ? 10 : 5)} className="rounded-full">
-                      {isSubmitting ? 'Submitting...' : 'Confess Anonymously'}
+                <div className="mt-6 flex justify-end gap-2">
+                    <Button type="button" variant="secondary" onClick={() => router.back()}>Cancel</Button>
+                    <Button type="submit" disabled={isSubmitting || noCategoriesExist || (userData?.tokens ?? 0) < (photoFile ? 10 : 5)}>
+                      {isSubmitting ? 'Submitting...' : 'Confess'}
                     </Button>
                 </div>
             </form>
-             <p className="text-center text-xs text-muted-foreground mt-8 opacity-50 font-bold tracking-widest uppercase">FessUp!</p>
+             <p className="text-center text-xs text-muted-foreground mt-6 opacity-50 font-bold tracking-widest uppercase">FessUp!</p>
         </div>
     )
 }
