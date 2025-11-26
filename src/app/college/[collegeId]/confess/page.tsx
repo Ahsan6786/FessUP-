@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -235,9 +236,9 @@ export default function ConfessPage() {
             toast({ title: 'Insufficient Tokens', description: `You need at least ${confessionCost} tokens to post this confession.`, variant: 'destructive' });
             return;
         }
-        if (newConfession.trim().length < 10 && !photoFile && !audioBlob) {
-          toast({ title: 'Too short!', description: 'Confession must be at least 10 characters long, or include media.', variant: 'destructive' });
-          return;
+        if (newConfession.trim() === '' && !photoFile && !audioBlob) {
+            toast({ title: 'Empty Confession', description: 'Your confession cannot be empty.', variant: 'destructive' });
+            return;
         }
         if (!selectedCategory) {
           toast({ title: 'No category selected', description: 'Please select a category for your confession.', variant: 'destructive' });
@@ -275,7 +276,7 @@ export default function ConfessPage() {
                     commentCount: 0,
                     reportCount: 0,
                     viewCount: 0,
-                    isPremium: isPremium,
+                    isPremium: !!isPremium,
                 };
                 if(isPremium && userData?.premiumBadge) {
                     confessionData.premiumBadge = userData.premiumBadge;
@@ -325,7 +326,7 @@ export default function ConfessPage() {
                 </div>
                 <p className="text-sm text-muted-foreground mb-6">Text: 5 tokens • Photo: 10 tokens</p>
                 
-                <div className="grid gap-4">
+                <div className="grid gap-6">
                     <div className="space-y-2">
                       <Label htmlFor="category">Category</Label>
                       <Select onValueChange={setSelectedCategory} value={selectedCategory} disabled={noCategoriesExist || areCategoriesLoading}>
@@ -355,7 +356,12 @@ export default function ConfessPage() {
                     </div>
 
                      <div className="space-y-3">
-                        <Label>Attachments (Premium)</Label>
+                        <div className="flex items-center gap-2">
+                            <Label>Attachments</Label>
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-yellow-400 text-yellow-900 shadow-md">
+                                Premium
+                            </span>
+                        </div>
                         <div className="grid grid-cols-2 gap-2">
                             <Button type="button" variant="outline" size="sm" onClick={handleAddPhotoClick} className="w-full flex items-center gap-2">
                                 <Camera className="w-4 h-4"/>
