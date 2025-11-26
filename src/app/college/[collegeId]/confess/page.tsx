@@ -323,7 +323,7 @@ export default function ConfessPage() {
                         <X />
                     </Button>
                 </div>
-                <p className="text-sm text-muted-foreground mb-6">Your confession will be posted anonymously. Costs 5 tokens (10 with photo).</p>
+                <p className="text-sm text-muted-foreground mb-6">Text: 5 tokens • Photo: 10 tokens</p>
                 
                 <div className="grid gap-4">
                     <div className="space-y-2">
