@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { colleges } from '@/lib/colleges';
 import InteractiveDemo from '@/components/InteractiveDemo';
 import AppleScrollAnimation from '@/components/AppleScrollAnimation';
+import { ThemeSwitcher } from '@/components/ThemeSwitcher';
 
 
 const Typewriter = ({ words }: { words: string[] }) => {
@@ -76,6 +77,7 @@ const LandingNav = () => {
                     <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-wider">FessUp!</h1>
                 </div>
                 <div className="flex items-center gap-1 sm:gap-2">
+                     <ThemeSwitcher />
                      <Button
                         variant="ghost"
                         size="icon"
@@ -245,13 +247,15 @@ export default function LandingPage() {
                 <Marquee>
                     {featuredColleges.map((college) => (
                         <div key={college.id} className="mx-8 flex items-center justify-center gap-4">
-                            <Image
-                                src={college.logo}
-                                alt={college.name}
-                                width={80}
-                                height={80}
-                                className="flex-shrink-0 object-contain h-20"
-                            />
+                            <div className="p-2 bg-card rounded-xl border-2 border-border shadow-md">
+                                <Image
+                                    src={college.logo}
+                                    alt={college.name}
+                                    width={80}
+                                    height={80}
+                                    className="flex-shrink-0 object-contain h-20"
+                                />
+                            </div>
                         </div>
                     ))}
                 </Marquee>
@@ -262,10 +266,10 @@ export default function LandingPage() {
         {/* CTA Section */}
         <section className="py-16 sm:py-20 fade-in-scroll">
             <div className="container mx-auto px-4 text-center">
-                 <div className="bg-gradient-to-r from-primary via-purple-500 to-indigo-500 rounded-2xl p-8 sm:p-12 relative overflow-hidden">
-                    <h2 className="text-3xl sm:text-4xl font-bold font-heading text-white mb-4">Kuch Kehna Hai? 👀</h2>
-                    <p className="text-base sm:text-lg text-white/80 mb-8">Join FessUp! — India's boldest confession space for college students.</p>
-                    <Button size="lg" className="bg-white text-black font-bold text-lg px-8 py-6 rounded-full transition-all duration-300 hover:scale-105 animate-pulse-slow" onClick={() => setCollegeSelectionOpen(true)}>
+                 <div className="bg-primary rounded-2xl p-8 sm:p-12 relative overflow-hidden">
+                    <h2 className="text-3xl sm:text-4xl font-bold font-heading text-primary-foreground mb-4">Kuch Kehna Hai? 👀</h2>
+                    <p className="text-base sm:text-lg text-primary-foreground/80 mb-8">Join FessUp! — India's boldest confession space for college students.</p>
+                    <Button size="lg" className="bg-background text-foreground font-bold text-lg px-8 py-6 rounded-full transition-all duration-300 hover:scale-105" onClick={() => setCollegeSelectionOpen(true)}>
                         Join the Hype 💋
                     </Button>
                 </div>
