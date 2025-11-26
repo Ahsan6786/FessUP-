@@ -134,10 +134,10 @@ export default function ConfessPage() {
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (file) {
-            if (file.size > 1 * 1024 * 1024) { // 1MB limit
+            if (file.size > 10 * 1024 * 1024) { // 10MB limit
                 toast({
                     title: "Image Too Large",
-                    description: "Please select an image smaller than 1MB.",
+                    description: "Please select an image smaller than 10MB.",
                     variant: "destructive",
                 });
                 return;
@@ -393,7 +393,7 @@ export default function ConfessPage() {
                                 )}
                             </div>
                         )}
-                        <p className="text-xs text-muted-foreground">Max 1MB for photos.</p>
+                        <p className="text-xs text-muted-foreground">Max 10MB for photos.</p>
                     </div>
                 </div>
 
