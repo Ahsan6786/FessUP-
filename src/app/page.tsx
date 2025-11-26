@@ -13,7 +13,6 @@ import Link from 'next/link';
 import { colleges } from '@/lib/colleges';
 import InteractiveDemo from '@/components/InteractiveDemo';
 import AppleScrollAnimation from '@/components/AppleScrollAnimation';
-import { ThemeSwitcher } from '@/components/ThemeSwitcher';
 
 
 const Typewriter = ({ words }: { words: string[] }) => {
@@ -77,7 +76,7 @@ const LandingNav = () => {
                     <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-wider">FessUp!</h1>
                 </div>
                 <div className="flex items-center gap-1 sm:gap-2">
-                     <ThemeSwitcher />
+                     
                      <Button
                         variant="ghost"
                         size="icon"
