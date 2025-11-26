@@ -149,18 +149,18 @@ export default function PremiumPage() {
 
   return (
     <div className="px-4 py-8 sm:px-6 lg:px-8">
-      <header className="text-center mb-10">
-        <h1 className="text-4xl font-extrabold tracking-tighter bg-gradient-to-r from-yellow-400 via-yellow-500 to-orange-500 text-transparent bg-clip-text">
+      <header className="text-center mb-8">
+        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-yellow-400 via-yellow-500 to-orange-500 text-transparent bg-clip-text">
             FessUp! Premium
         </h1>
-        <p className="text-muted-foreground mt-2 max-w-xl mx-auto">Unlock exclusive features, get more tokens, and stand out from the crowd.</p>
+        <p className="text-muted-foreground mt-2 max-w-lg mx-auto text-sm sm:text-base">Unlock exclusive features, get bonus tokens, and stand out.</p>
       </header>
 
       {isPremium && userData?.premiumEndDate ? (
         <div className="space-y-8">
-            <Card className="max-w-3xl mx-auto">
+            <Card className="max-w-2xl mx-auto">
                 <CardHeader className="text-center">
-                    <CardTitle className="text-2xl flex items-center justify-center gap-2">
+                    <CardTitle className="text-xl flex items-center justify-center gap-2">
                         <CheckCircle className="text-green-500"/>
                         You are a Premium Member!
                     </CardTitle>
@@ -173,32 +173,32 @@ export default function PremiumPage() {
                 </CardContent>
             </Card>
 
-            <Card className="max-w-3xl mx-auto">
+            <Card className="max-w-2xl mx-auto">
                 <CardHeader className="text-center">
-                    <h3 className="text-2xl font-bold">Choose Your Badge</h3>
-                    <p className="text-muted-foreground">Select a badge to show off your premium status.</p>
+                    <h3 className="text-xl font-bold">Choose Your Badge</h3>
+                    <p className="text-muted-foreground text-sm">Select a badge to show off your premium status.</p>
                 </CardHeader>
                 <CardContent>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
                         {badges.map(badge => (
                             <div 
                                 key={badge.id}
                                 onClick={() => handleSelectBadge(badge.id)}
                                 className={cn(
-                                    'relative p-4 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all duration-300 rounded-xl border-2',
+                                    'relative p-3 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all duration-300 rounded-lg border-2',
                                     'bg-card hover:border-primary/50',
                                     selectedBadge === badge.id 
-                                        ? 'border-primary ring-4 ring-primary/30' 
-                                        : 'border-transparent'
+                                        ? 'border-primary ring-2 ring-primary/20' 
+                                        : 'border-border'
                                 )}
                             >
-                                <div className="text-yellow-400 p-4 bg-gradient-to-br from-yellow-400/10 to-transparent rounded-full">
-                                    {badge.icon}
+                                <div className="text-yellow-400 p-3 bg-gradient-to-br from-yellow-400/10 to-transparent rounded-full">
+                                    {React.cloneElement(badge.icon, { className: 'w-6 h-6' })}
                                 </div>
-                                <p className="font-semibold text-lg">{badge.label}</p>
+                                <p className="font-semibold text-sm sm:text-base">{badge.label}</p>
                                 {selectedBadge === badge.id && (
-                                    <div className="absolute top-2 right-2 p-1 bg-primary rounded-full text-primary-foreground">
-                                        <CheckCircle className="w-4 h-4"/>
+                                    <div className="absolute top-1 right-1 p-0.5 bg-primary rounded-full text-primary-foreground">
+                                        <CheckCircle className="w-3 h-3"/>
                                     </div>
                                 )}
                             </div>
@@ -208,46 +208,46 @@ export default function PremiumPage() {
             </Card>
         </div>
       ) : (
-        <Card className="max-w-3xl mx-auto overflow-hidden shadow-2xl">
-            <div className="p-8 bg-gradient-to-br from-gray-900 to-black text-white">
-                <h2 className="text-3xl font-bold mb-2">Upgrade to Premium</h2>
-                <p className="text-5xl font-extrabold mb-4">₹29 <span className="text-lg font-normal text-muted-foreground">/ month</span></p>
-                <p className="text-muted-foreground mb-6">Get all premium benefits with a monthly subscription.</p>
-                <ul className="space-y-4">
+        <Card className="max-w-md mx-auto overflow-hidden shadow-2xl">
+            <div className="p-6 bg-gradient-to-br from-gray-900 to-black text-white">
+                <h2 className="text-2xl font-bold mb-1">Upgrade to Premium</h2>
+                <p className="text-4xl font-extrabold mb-2">₹29 <span className="text-base font-normal text-muted-foreground">/ month</span></p>
+                <p className="text-muted-foreground text-sm mb-4">Get all premium benefits with a monthly subscription.</p>
+                <ul className="space-y-3 text-sm">
                     <li className="flex items-center gap-3">
-                        <Gem className="text-yellow-400 w-5 h-5"/>
-                        <span><span className="font-bold">150 Bonus Tokens</span> Instantly</span>
+                        <Gem className="text-yellow-400 w-4 h-4"/>
+                        <span><span className="font-semibold">150 Bonus Tokens</span> Instantly</span>
                     </li>
                     <li className="flex items-center gap-3">
-                        <CheckCircle className="text-yellow-400 w-5 h-5"/>
-                        <span>Exclusive <span className="font-bold">Premium Badge</span> next to your name</span>
+                        <CheckCircle className="text-yellow-400 w-4 h-4"/>
+                        <span>Exclusive <span className="font-semibold">Premium Badge</span></span>
                     </li>
                      <li className="flex items-center gap-3">
-                        <Camera className="text-yellow-400 w-5 h-5"/>
-                        <span>Confess with <span className="font-bold">Photos</span></span>
+                        <Camera className="text-yellow-400 w-4 h-4"/>
+                        <span>Confess with <span className="font-semibold">Photos & Audio</span></span>
                     </li>
                     <li className="flex items-center gap-3">
-                        <Paintbrush className="text-yellow-400 w-5 h-5"/>
-                        <span>Exclusive <span className="font-bold">App Themes</span></span>
+                        <Paintbrush className="text-yellow-400 w-4 h-4"/>
+                        <span>Exclusive <span className="font-semibold">App Themes</span></span>
                     </li>
                     <li className="flex items-center gap-3">
-                        <Shield className="text-yellow-400 w-5 h-5"/>
-                        <span>Become eligible for the <span className="font-bold">College Ambassador</span> role</span>
+                        <Shield className="text-yellow-400 w-4 h-4"/>
+                        <span>Eligible for <span className="font-semibold">Ambassador</span> role</span>
                     </li>
                     <li className="flex items-center gap-3">
-                        <LifeBuoy className="text-yellow-400 w-5 h-5"/>
-                        <span><span className="font-bold">Priority Support</span></span>
+                        <LifeBuoy className="text-yellow-400 w-4 h-4"/>
+                        <span><span className="font-semibold">Priority Support</span></span>
                     </li>
                      <li className="flex items-center gap-3">
-                        <Sparkles className="text-yellow-400 w-5 h-5"/>
+                        <Sparkles className="text-yellow-400 w-4 h-4"/>
                         <span>More features coming soon!</span>
                     </li>
                 </ul>
             </div>
-            <div className="p-8 bg-card">
+            <div className="p-6 bg-card">
                 <Button 
                     size="lg" 
-                    className="w-full font-bold text-lg bg-yellow-500 text-black hover:bg-yellow-600"
+                    className="w-full font-bold text-base bg-yellow-500 text-black hover:bg-yellow-600"
                     onClick={handleUpgradeClick}
                     disabled={isUpgrading}
                 >
@@ -259,3 +259,5 @@ export default function PremiumPage() {
     </div>
   );
 }
+
+    
