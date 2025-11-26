@@ -283,7 +283,7 @@ export default function LandingPage() {
         {/* Footer */}
         <footer className="py-8 border-t border-border fade-in-scroll">
             <div className="container mx-auto px-4 text-center text-foreground/60">
-                <p>Made with 🔥 by college kids with too many secrets.</p>
+                <p>Made with 🔥 by a cse student with too many secrets.</p>
                 <div className="flex justify-center gap-4 mt-4">
                     <Link href="/privacy" className="hover:text-primary">Privacy</Link>
                     <Link href="/terms" className="hover:text-primary">Terms</Link>
